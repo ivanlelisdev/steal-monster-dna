@@ -115,6 +115,36 @@ local function spriglet(skin, base, scale, pose, t, step)
 	end
 end
 
+-- The long forearms reach forward at rest. Swing forward from the
+-- shoulder and back from the opposite hip, keeping the planted pair down.
+local function gorilla(skin, base, scale, pose, t, step)
+	local stride = math.sin(t * step * 0.73)
+	local breath = math.sin(t * 2)
+	local reaction = pose == "extract" and math.sin(18 * t) or 0
+	local roar = pose == "attack" and (1 + math.sin(9 * t)) * 0.5 or 0
+	local cheer = pose == "celebrate" and math.sin(4 * t) ^ 2 or 0
+	local nod = pose == "sleep" and -0.19 or 0.035 * breath + 0.16 * roar + 0.12 * cheer
+	local look = (pose == "idle" and 0.13 or 0.038) * math.sin(t * 1.25)
+	local chest = CFrame.new(skin.Body:GetAttribute("Rest").Position * scale)
+	local torso = base * chest * CFrame.Angles(0.021 * breath, 0, 0.026 * reaction) * chest:Inverse()
+	for _, part in skin:GetChildren() do
+		local rest = CFrame.new(part:GetAttribute("Rest").Position * scale)
+		local name = part.Name
+		if name == "Head" then
+			part:PivotTo(torso * rest * CFrame.Angles(nod, look, 0.056 * reaction))
+		elseif name == "Body" or name == "Back" then
+			part:PivotTo(torso * rest)
+		else
+			local arm = name:sub(1, 3) == "Arm"
+			local side = name:match("Left$") and 1 or -1
+			local lift = math.max(0, stride * side * (arm and 1 or -1))
+			local reach = lift * (pose == "run" and 0.32 or 0.18)
+			local angle = arm and (reach + 0.28 * roar + 0.45 * cheer) or -reach
+			part:PivotTo(base * rest * CFrame.Angles(angle, 0, 0))
+		end
+	end
+end
+
 function Models.animate(model, pose, t, origin)
 	if sculpt then
 		sculpt(model)
@@ -124,6 +154,8 @@ function Models.animate(model, pose, t, origin)
 	local step = pose == "run" and 12 or pose == "walk" and 6 or 0
 	if skin and model:GetAttribute("DNA") == 1 then
 		return spriglet(skin, base, scale, pose, t, step)
+	elseif skin and model:GetAttribute("DNA") == 31 then
+		return gorilla(skin, base, scale, pose, t, step)
 	end
 	local breath = math.sin(t * 2.5)
 	local look = math.sin(t * 1.35)
