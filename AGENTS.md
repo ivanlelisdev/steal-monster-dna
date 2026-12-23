@@ -6,7 +6,10 @@ Use both [Scenario's Roblox skills](https://github.com/scenario-labs/skills/tree
 2. Call `list_roblox_studios` and identify the intended place. In a connected session call `list_roblox_skills` and load the applicable built-in skills with `get_roblox_skill` before implementation. Use `roblox-get-started/SKILL.md` for missing or broken connections. If Studio is unavailable, continue offline checks and say which Studio checks remain.
 3. Test changes in play mode and check Output. Review motion and VFX over time at gameplay speed, including turns, stops and restarts. For trails, compare the static shop preview against the moving in-game effect. A still image alone cannot verify motion.
 
-4. Before finishing each task, close every Roblox Studio window opened or used for that task. Never use the Computer Use skill or GUI automation for cleanup. Track the relevant process IDs, stop playtests through Studio MCP, and preserve unsaved work. On Windows, call PowerShell `(Get-Process -Id $studioPid).CloseMainWindow()` for each verified Studio process and confirm it exits. MCP `close_place` alone leaves the start window open. Never force-quit or discard edits. If a save prompt blocks closure, report which window remains open.
+4. Before finishing each task, save and fully exit every Roblox Studio instance opened or used for that task. Track each process ID, start time and place. Never use the Computer Use skill or GUI automation for cleanup.
+   - Stop playtests, then call Studio MCP `save_place` in Edit mode for each open task place. Verify the save succeeded before closing. Never publish as part of cleanup. If saving fails or needs a destination, leave the affected instance open and report the blocker.
+   - Exit the application directly. Skip `close_place` because it returns to the start screen. On Windows, verify the tracked process identity, call `$proc.CloseMainWindow()` and wait up to 30 seconds with `$proc.WaitForExit(30000)`. If still running, refresh the process, recheck its identity and retry a graceful close.
+   - Verify each tracked process has exited, including any instance showing the start screen. An empty Studio MCP list alone is insufficient. Never force-quit or discard edits. Report any remaining process ID and window title.
 
 # Blender work in Steal Monster DNA
 
