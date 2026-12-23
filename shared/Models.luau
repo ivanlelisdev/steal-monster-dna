@@ -82,6 +82,39 @@ function Models.make(id, mutation)
 	return model
 end
 
+-- The artist's rest pose is mid-bound. Unwind the forelegs around the
+-- shoulders for stance, then rotate diagonal pairs without translating joints.
+local function spriglet(skin, base, scale, pose, t, step)
+	local stride = math.sin(t * step)
+	local breath = math.sin(t * 2.5)
+	local bounce = pose == "celebrate" and math.abs(math.sin(t * 6)) * 0.55 or 0
+	local root = base * CFrame.new(0, (bounce + 0.035 * stride ^ 2) * scale, 0)
+	local nod = pose == "sleep" and -0.18 or pose == "attack" and -0.16 * (1 + math.sin(t * 12)) or 0
+	for _, part in skin:GetChildren() do
+		local pivot = root * CFrame.new(part:GetAttribute("Rest").Position * scale)
+		local name = part.Name
+		if name == "Head" then
+			local shake = pose == "extract" and 0.07 * math.sin(t * 22) or 0
+			pivot *= CFrame.Angles(nod + 0.045 * breath, 0.1 * math.sin(t * 1.35), shake + 0.03 * breath)
+		elseif name == "Tail" then
+			pivot *= CFrame.Angles(0.08 * breath, 0.24 * math.sin(t * 4), 0)
+		elseif name == "Body" then
+			pivot *= CFrame.Angles(0.025 * breath, 0, 0)
+		else
+			local left = name:match("Left$") ~= nil
+			local rear = name:match("^Rear") ~= nil
+			local stance = rear and 0.17 or left and -0.96 or -0.66
+			local swing = (left == rear and 1 or -1) * stride
+			local angle = stance + swing * (pose == "run" and 0.51 or 0.34)
+			if not rear and pose == "celebrate" then
+				angle = stance * (1 - bounce / 0.55)
+			end
+			pivot *= CFrame.Angles(angle, 0, 0)
+		end
+		part:PivotTo(pivot)
+	end
+end
+
 function Models.animate(model, pose, t, origin)
 	if sculpt then
 		sculpt(model)
@@ -89,6 +122,9 @@ function Models.animate(model, pose, t, origin)
 	local skin = model:FindFirstChild("Sculpt")
 	local base, scale = origin or model:GetPivot(), model:GetScale()
 	local step = pose == "run" and 12 or pose == "walk" and 6 or 0
+	if skin and model:GetAttribute("DNA") == 1 then
+		return spriglet(skin, base, scale, pose, t, step)
+	end
 	local breath = math.sin(t * 2.5)
 	local look = math.sin(t * 1.35)
 	local wave = math.sin(t * step)

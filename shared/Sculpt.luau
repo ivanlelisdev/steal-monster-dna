@@ -25,11 +25,24 @@ local function partFrom(data)
 	for i, hex in data[3] do
 		colors[i - 1] = edit:AddColor(Color3.fromHex(hex), 1)
 	end
+	local normals = data[6] and decode(data[6])
+	local ids = {}
+	local function normal(i)
+		local v = Vector3.new(buffer.readi8(normals, i), buffer.readi8(normals, i + 1), buffer.readi8(normals, i + 2))
+		if not ids[v] then
+			ids[v] = edit:AddNormal(v.Unit)
+		end
+		return ids[v]
+	end
 	for i = 0, buffer.len(triangles) - 1, 7 do
 		local a, b, c = buffer.readu16(triangles, i), buffer.readu16(triangles, i + 2), buffer.readu16(triangles, i + 4)
 		local face = edit:AddTriangle(vertices[a], vertices[b], vertices[c])
 		local color = colors[buffer.readu8(triangles, i + 6)]
 		edit:SetFaceColors(face, { color, color, color })
+		if normals then
+			local j = i / 7 * 9
+			edit:SetFaceNormals(face, { normal(j), normal(j + 3), normal(j + 6) })
+		end
 	end
 	-- EditableMesh keeps the source origin. Center vertices once so bounds and pivots agree.
 	local center = edit:GetCenter()
@@ -43,6 +56,9 @@ local function partFrom(data)
 	local pivot = Vector3.new(table.unpack(data[2]))
 
 	part.Name = data[1]
+	if normals then
+		part.Material = Enum.Material.SmoothPlastic
+	end
 	part.CFrame = CFrame.new(center)
 	part.PivotOffset = CFrame.new(pivot - center)
 	part:SetAttribute("Rest", CFrame.new(pivot))

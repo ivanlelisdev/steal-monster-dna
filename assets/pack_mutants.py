@@ -55,7 +55,10 @@ folder.mkdir(exist_ok=True)
 for root in scene.objects:
     if root.parent: continue
     idx=root["species"]
+    if idx == 1:
+        continue  # Spriglet has a dedicated source and joint layout.
     path=folder/(str(idx)+".txt")
     print(idx,root.name)
     path.write_text(json.dumps(pack(root),separators=(',',':')),encoding="ascii")
+import pack_spriglet
 assert len(list(folder.glob("*.txt")))==40
