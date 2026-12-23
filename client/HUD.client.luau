@@ -11,6 +11,7 @@ local Layout = require(shared:WaitForChild("Layout"))
 local Models = require(shared:WaitForChild("Models"))
 local offlineRewards = require(script.Parent:WaitForChild("Offline"))
 local dailyRewards = require(script.Parent:WaitForChild("Daily"))
+local mutantIndex = require(script.Parent:WaitForChild("Index"))
 local trailShop = require(script.Parent:WaitForChild("TrailShop"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local remote = RS:WaitForChild("Action")
@@ -80,7 +81,7 @@ local previews = {}
 local function preview(parent, id, mutation, x, y, w, h)
 	previews[parent] = { id, mutation, x, y, w, h }
 end
-local function renderPreview(parent, id, mutation, x, y, w, h)
+local function renderPreview(parent, id, mutation, x, y, w, h, distance)
 	local vp = new("ViewportFrame", parent, {
 		Size = UDim2.fromOffset(w, h),
 		Position = UDim2.fromOffset(x, y),
@@ -93,9 +94,10 @@ local function renderPreview(parent, id, mutation, x, y, w, h)
 	local cf, size = model:GetBoundingBox()
 	local camera = new("Camera", vp, {
 		FieldOfView = 34,
-		CFrame = CFrame.lookAt(cf.Position + Vector3.new(-0.56, 0.38, -1).Unit * size.Magnitude * 1.8, cf.Position),
+		CFrame = CFrame.lookAt(cf.Position + Vector3.new(-0.56, 0.38, -1).Unit * size.Magnitude * (distance or 1.8), cf.Position),
 	})
 	vp.CurrentCamera = camera
+	return vp
 end
 local top = pin(
 	new("CanvasGroup", hud, {
@@ -230,6 +232,12 @@ close = function()
 		end
 	end)
 end
+local indexHeader = box(head, 0, 0, 640, 58, K.ink)
+indexHeader.BackgroundTransparency = 1
+K.icon(indexHeader, "Index").Position = UDim2.fromOffset(0, 2)
+label(indexHeader, "Mutant Index", 70, 1, 240, 54, 36)
+button(indexHeader, "Recipes", 368, 10, 116, 38, K.violet, function() jump("Recipes") end)
+button(indexHeader, "Creatures", 499, 10, 132, 38, K.green, function() jump("Creatures") end)
 local function show(name, draw)
 	local changed = active ~= name
 	local pos = changed and Vector2.zero or scroll.CanvasPosition
@@ -237,12 +245,14 @@ local function show(name, draw)
 	table.clear(timers)
 	table.clear(previews)
 	scroll:ClearAllChildren()
-	title.Text = name
+	local index = name == "Index"
+	indexHeader.Visible = index
+	title.Text = index and "" or name
 	local sprint = name == "Trails"
-	window.Size = sprint and UDim2.fromOffset(710, 382) or UDim2.fromOffset(612, 438)
+	window.Size = index and UDim2.fromOffset(710, 474) or sprint and UDim2.fromOffset(710, 382) or UDim2.fromOffset(612, 438)
 	head.Size = UDim2.new(1, 0, 0, 58)
 	exit.Position = UDim2.new(1, -32.5, 0, 29)
-	scroll.Size = sprint and UDim2.fromOffset(692, 304) or UDim2.fromOffset(594, 356)
+	scroll.Size = index and UDim2.fromOffset(692, 396) or sprint and UDim2.fromOffset(692, 304) or UDim2.fromOffset(594, 356)
 	local banner = head:FindFirstChild("SprintHeader")
 	if banner then banner.Visible = sprint end
 	head.BackgroundColor3 = sprint and K.violet or name == "Daily" and K.gold or name == "Offline" and K.green or K.blue
@@ -555,28 +565,7 @@ open = function(name)
 				end)
 			end
 		elseif name == "Index" then
-			tabs({ "Recipes", "Creatures" }, jump)
-			for i, z in ipairs(C.zones) do
-				local count = 0
-				for j = i * 6 - 5, i * 6 do
-					if data.seen[tostring(j)] then
-						count += 1
-					end
-				end
-				item(
-					z.name,
-					count .. "/6  •  " .. (data.completed[tostring(i)] and "Bonus claimed" or "Complete for bonus")
-				)
-				for j = i * 6 - 5, i * 6 do
-					local c = C.creatures[j]
-					local known = data.seen[tostring(j)]
-					local f =
-						item(known and c.name or "???", C.rarities[c.rarity].name .. " • $" .. num(c.income) .. "/s")
-					if known then
-						preview(f, j, 1, 365, 0, 195, 72)
-					end
-				end
-			end
+			mutantIndex(scroll, data, selected, renderPreview)
 		elseif name == "Recipes" then
 			tabs({ "Hybrid", "Index" }, jump)
 			for _, r in ipairs(C.recipes) do

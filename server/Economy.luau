@@ -108,7 +108,7 @@ local function add(d, id, mutation, size, stage, send)
 		end
 	end
 	d.completed[tostring(zone)] = true
-	local bonus = 5000 * 4 ^ (zone - 1)
+	local bonus = C.indexBonus(zone)
 	d.money += bonus
 	send("toast", C.zones[zone].name .. " complete! +$" .. bonus)
 end

@@ -138,6 +138,9 @@ for _, r in C.recipes do
 	c.zone = math.max(a.zone, b.zone)
 	c.income = (a.income + b.income) * 5
 end
+function C.indexBonus(zone)
+	return 5000 * 4 ^ (zone - 1)
+end
 function C.income(p)
 	return math.floor(
 		C.creatures[p.id].income * C.stages[p.stage].mult * C.mutations[p.mutation].mult * (p.size or 1) + 0.5
