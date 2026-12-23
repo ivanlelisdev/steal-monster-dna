@@ -141,11 +141,12 @@ function Hunt.step(p, root, now, dt)
 	if not g then
 		return
 	end
-	local zone = Layout.zone(root.Position)
+	local section = Layout.zone(root.Position)
+	local zone = g.zone
 	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
 	local offset = pos - g.pos
-	if zone ~= g.zone then
-		if zone == 0 and p.percent then
+	if section <= 0 or (not p.percent and section ~= zone) then
+		if section == 0 and p.percent then
 			E.escape(p.data, g.zone, p.percent)
 			p.send("toast", "Escaped! DNA secured • Open Clone")
 		end
@@ -161,7 +162,7 @@ function Hunt.step(p, root, now, dt)
 		return
 	end
 	local t = now - p.released
-	if t > 25 then
+	if t > 25 + Layout.depth / 16 then
 		Hunt.clear(p)
 		return
 	end

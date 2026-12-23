@@ -742,7 +742,7 @@ UIS.InputEnded:Connect(function(input)
 end)
 UIS.WindowFocusReleased:Connect(release)
 local tutorials = {
-	"Train for speed or find the green Grasslands gate",
+	"Train or run straight to the Grasslands gorilla",
 	"Approach the gorilla • hold Extract to 25%, then release",
 	"Run back to the safe plaza!",
 	"Open Clone and choose bottled DNA",
@@ -836,7 +836,7 @@ Run.RenderStepped:Connect(function()
 		or "Hold E / RT • Extract"
 	local place = C.zones[z] and C.zones[z].name or "Lab Plaza"
 	status.Text = place .. (data.event ~= "" and "  •  " .. data.event or "")
-	guide.Text = chasing and "RUN!  Return to the plaza!"
+	guide.Text = chasing and root and "RUN!  Safe zone • " .. math.ceil(math.max(0, -root.Position.Z)) .. " studs"
 		or (z == 1 and data.tutorial == 1 and tutorials[2])
 		or z > data.zone and "Unlock this territory in Shop"
 		or tutorials[data.tutorial]

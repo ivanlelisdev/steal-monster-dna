@@ -1,0 +1,4 @@
+interface:
+  display_name: "Roblox Monster Route"
+  short_description: "Build straight Roblox courses with themed sections"
+  default_prompt: "Use $roblox-monster-route to build a single continuous monster course with a shared safe zone."

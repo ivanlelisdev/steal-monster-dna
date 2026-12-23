@@ -17,6 +17,17 @@ local function reject(cmd, arg)
 	assert(serde.encode("json", d) == before, cmd .. " modified state")
 end
 assert(#parts == 46 and #C.creatures == 40)
+local Route = require("../skills/roblox-monster-route/scripts/Route")
+for _, layout in { L, Route.new(2048, 2048, 5) } do
+	for i, center in layout.centers do
+		assert(center.X == 0 and layout.zone(center) == i)
+		assert(layout.zone({ X = 0, Z = -(i - 1) * layout.span - 0.1 }) == i)
+		assert(layout.zone({ X = 0, Z = -(i - 1) * layout.span + 0.1 }) == i - 1)
+	end
+	assert(layout.zone({ X = 0, Z = 0 }) == 0)
+	assert(layout.zone({ X = layout.width / 2 + 1, Z = -5 }) == -1)
+	assert(layout.zone({ X = 0, Z = -layout.depth - 1 }) == -1)
+end
 for i, c in C.creatures do
 	assert(#parts[i] > 10 and C.rarities[c.rarity] and C.zones[c.zone] and c.income > 0)
 end

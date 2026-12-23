@@ -73,175 +73,224 @@ local function prop(parent, pos, id, scale, yaw, mutation)
 end
 
 local terrain = {
-	{ rgb(125, 215, 55), rgb(70, 162, 65), rgb(115, 83, 61) },
+	{ rgb(99, 214, 53), rgb(64, 192, 50), rgb(198, 130, 70) },
 	{ rgb(255, 203, 105), rgb(244, 158, 76), rgb(189, 91, 56) },
 	{ rgb(222, 250, 255), rgb(133, 220, 251), rgb(83, 142, 222) },
 	{ rgb(85, 63, 89), rgb(245, 74, 27), rgb(55, 41, 73) },
 	{ rgb(103, 128, 76), rgb(168, 246, 33), rgb(71, 63, 98) },
 }
 
-local function biome(i, center)
-	local zone = Config.zones[i]
-	local ground, trim, rock = table.unpack(terrain[i])
-	local length = 24 - center.Z
-	local origin = v(center.X, 0, 0)
-	local rng = Random.new(i)
-	block(map, origin + v(0, -3, -length / 2), v(56, 6, length), ground, Enum.Material.Plastic, true)
-	for side = -1, 1, 2 do
-		local post = origin + v(side * 18, 0, -2)
-		block(map, post + v(0, 7, 0), v(3, 14, 3), ink, nil, true)
-		block(map, post + v(0, 7, 1.55), v(0.7, 11, 0.25), zone.color, glow)
-		for j = 1, math.ceil(length / 12) do
-			local h = rng:NextInteger(6, 15)
-			local cliff = origin + v(side * 26, 0, -12 * j + 6)
-			block(map, cliff + v(0, h / 2, 0), v(4, h, 12), rock, Enum.Material.Plastic, true)
-			block(map, cliff + v(0, h, 0), v(4.2, 1, 12), trim, Enum.Material.Plastic)
-			if j % 2 == 1 then
-				prop(map, cliff + v(-side * 5, 0, 0), 40 + i, rng:NextNumber(1.2, 2.4), j)
+local grass = rgb(145, 220, 48)
+local clay = rgb(199, 133, 74)
+local wood = rgb(155, 79, 41)
+local darkWood = rgb(85, 51, 47)
+local function landscape()
+	Layout.build(map, terrain, function(i, side, j, p, rng)
+		local _, trim, rock = table.unpack(terrain[i])
+		if i == 2 and j == 3 then
+			for k = 1, 5 do
+				block(
+					map,
+					p + v(-side * 4, k * 2 - 1, 0),
+					v(24 - k * 4, 2, 24 - k * 4),
+					trim,
+					Enum.Material.Plastic,
+					true
+				)
 			end
-		end
-		for j = 1, math.floor(-center.Z / 19) do
-			local pos = origin + v(side * rng:NextInteger(10, 16), 0, -16 * j)
-			local h = rng:NextInteger(2, 4)
-			block(map, pos + v(0, h / 2, 0), v(5, h, 4), rock, Enum.Material.Plastic, true)
-			block(map, pos + v(0, h, 0), v(5.3, 0.45, 4.3), trim, i >= 4 and glow or Enum.Material.Plastic)
-			block(map, pos + v(-side * 4, 0.02, -4), v(4, 0.08, 3), trim)
-		end
-	end
-	block(map, origin + v(0, 14, -2), v(40, 5, 3), zone.color)
-	local board = block(map, origin + v(0, 14, -0.45), v(38, 4.2, 0.35), ink)
-	sign(
-		board,
-		i .. "   " .. string.upper(zone.name) .. (i == 1 and "   •   START HERE" or "   •   $" .. zone.price)
-	)
-	sign(block(map, origin + v(0, 14, -3.6), v(37, 4, 0.3), ink), "SAFE ZONE", Enum.NormalId.Front)
-	block(map, origin + v(0, 0.05, 0), v(56, 0.12, 1), aqua, glow)
-	local shrine = center + v(0, 0, -13)
-	if i == 1 then
-		for side = -1, 1, 2 do
-			block(map, shrine + v(9 * side, 7, 0), v(3, 14, 4), rock, Enum.Material.Plastic, true)
-			prop(map, shrine + v(9 * side, 14, 0), 41, 1.4, 0)
-		end
-		block(map, shrine + v(0, 13, 0), v(19, 3, 4), trim, Enum.Material.Plastic)
-	elseif i == 2 then
-		for level = 1, 7 do
-			block(
-				map,
-				shrine + v(0, level * 2 - 1, 0),
-				v(32 - level * 4, 2, 16 - level * 2),
-				level == 7 and gold or ground,
-				Enum.Material.Plastic,
-				true
-			)
-		end
-	elseif i == 3 then
-		for j = -2, 2 do
-			prop(map, shrine + v(6 * j, 0, 0), 43, 4 - math.abs(j), j)
-		end
-	elseif i == 4 then
-		for level = 1, 6 do
-			block(
-				map,
-				shrine + v(0, level * 3 - 1.5, 0),
-				v(30 - level * 3, 3, 18 - level),
-				rock,
-				Enum.Material.Plastic,
-				true
-			)
-			block(map, shrine + v(0, level * 3, 9 - level * 0.5), v(4, 4, 1.5), trim, glow)
-		end
-	else
-		for j = -1, 1 do
-			local stack = shrine + v(j * 9, 0, 0)
-			block(map, stack + v(0, 8, 0), v(6, 16, 6), rock, nil, true)
+		elseif i == 4 and j % 2 == 0 then
+			block(map, p + v(side * 7, 12, 0), v(1, 24, 3), trim, glow)
+			block(map, p + v(2 * side, 0.1, 0), v(13, 0.25, 6), trim, glow)
+			prop(map, p + v(-side * 7, 0, 2), 44, 1.35, side)
+		else
+			prop(map, p, 40 + i, rng:NextNumber(1.35, 2.65), rng:NextNumber(-1, 1))
 			for k = 1, 3 do
-				block(map, stack + v(0, 5 * k, 0), v(6.3, 1, 6.3), trim, glow)
+				local size = rng:NextNumber(1, 3)
+				block(
+					map,
+					p + v(-side * (4 + k * 2), size / 2, k * 1.6),
+					v(size, size, size * 1.25),
+					k == 1 and rock or trim,
+					Enum.Material.Plastic
+				)
 			end
-			prop(map, stack + v(0, 16, 0), 45, 1.8, 0)
+		end
+	end)
+	for i in Layout.centers do
+		local zone = Config.zones[i]
+		local z = -(i - 1) * Layout.span
+		if i > 1 then
+			block(map, v(0, 0.06, z), v(Layout.width - 8, 0.08, 1), zone.color)
+		end
+		for side = -1, 1, 2 do
+			local p = v(side * 44, 0, z - 6)
+			for dx = -1, 1, 2 do
+				block(map, p + v(7 * dx, 3, 0), v(1, 6, 1), darkWood)
+			end
+			block(map, p + v(0, 6, 0), v(20, 5.5, 1), zone.color)
+			local face = block(map, p + v(0, 6, 0.55), v(19, 4.6, 0.3), ink)
+			sign(face, string.upper(zone.name) .. (i == 1 and "" or "  •  $" .. zone.price))
+			sign(
+				block(map, p + v(0, 6, -0.55), v(19, 4.6, 0.3), ink),
+				i == 1 and "SAFE ZONE" or "LAB   •   " .. math.abs(z) .. " studs",
+				Enum.NormalId.Front
+			)
 		end
 	end
-	local endPos = origin + v(0, 0, -length + 2)
-	block(map, endPos + v(0, 4, 0), v(56, 8, 4), rock, nil, true)
-	-- A stepped skyline behind each guardian.
-	for j = -2, 2 do
-		local height = ({ 14, 26, 20, 32, 18 })[i] - math.abs(j) * 5
-		local base = endPos + v(10 * j, 8, 0)
-		block(map, base + v(0, height / 2, 0), v(10, height, 4), rock)
-		block(map, base + v(0, height, 0), v(10, 2, 5), trim, Enum.Material.Plastic)
-		if j == 0 then
-			prop(map, base + v(0, height + 1, 0), 40 + i, 2.6, math.pi)
-		end
-	end
+	block(map, v(0, 0.085, 0), v(Layout.width, 0.12, 0.65), rgb(255, 71, 95), glow)
+	local paint = block(map, v(0, 0.08, 6), v(6, 0.1, 34), grass)
+	paint.Orientation = v(0, 90, 0)
+	sign(paint, "SAFE ZONE", Enum.NormalId.Top)
 end
 
 local function station(pos, menu, name, color, index)
-	block(map, pos + v(0, 0.35, 0), v(12, 0.7, 9), ink, nil, true)
-	block(map, pos + v(0, 0.72, 0), v(11, 0.15, 8), color, glow)
-	block(map, pos + v(0, 3, 0), v(7, 5, 4), snow, nil, true)
-	local screen = block(map, pos + v(0, 3, 2), v(6, 3, 0.4), ink)
-	for n = -1, 1 do
-		block(map, pos + v(n * 1.6, 3, 2.25), v(0.9, 1.5, 0.2), color, glow).Orientation = v(0, 0, -20)
+	block(map, pos + v(0, 0.1, 1), v(16, 0.2, 13), snow, Enum.Material.Plastic)
+	local shop = menu == "Sell" or menu == "Trails"
+	if shop then
+		for side = -1, 1, 2 do
+			block(map, pos + v(5 * side, 3, 0), v(1, 6, 1), wood, nil, true)
+		end
+		for j = -3, 3 do
+			local c = j % 2 == 0 and snow or color
+			block(map, pos + v(j * 1.9, 6, 1), v(1.91, 0.6, 8), c, Enum.Material.Plastic).Orientation = v(18, 0, 0)
+			block(map, pos + v(j * 1.9, 4.65, 4.8), v(1.9, 0.8, 0.5), c)
+		end
+		block(map, pos + v(0, 1.25, 3), v(12, 2.5, 2), wood, nil, true)
+		block(map, pos + v(0, 2.6, 3), v(13, 0.45, 2.4), color)
+	else
+		block(map, pos + v(0, 3.4, 0), v(10, 6.5, 5), ink, nil, true)
+		for side = -1, 1, 2 do
+			block(map, pos + v(5 * side, 3, 0), v(2, 6, 6), color, Enum.Material.Plastic)
+			block(map, pos + v(5 * side, 3, 3), v(0.55, 4, 0.2), snow, glow)
+		end
+		local icon = block(map, pos + v(0, 3.6, 3), v(2.5, 2.5, 2.5), color, Enum.Material.Plastic)
+		icon:SetAttribute("Offset", index)
+		icon:AddTag("PrizeCube")
 	end
-	interact(screen, name, menu)
-	block(map, pos + v(0, 6, 0), v(12, 2.8, 5), color)
-	sign(block(map, pos + v(0, 6, 2.6), v(11, 2.2, 0.3), ink), name)
-	local icon = block(map, pos + v(0, 9, 0), v(3, 3, 3), color, Enum.Material.Plastic)
-	icon.Orientation = v(0, 45, 45)
-	icon:SetAttribute("Offset", index)
-	icon:AddTag("PrizeCube")
+	local board = block(map, pos + v(0, 8, 0), v(13, 2.8, 1), ink)
+	sign(board, name).TextColor3 = color
+	sign(board, name, Enum.NormalId.Front).TextColor3 = color
+	local pad = block(map, pos + v(0, 0.22, 6), v(9, 0.2, 4), color, glow)
+	interact(pad, name, menu)
 end
-
+local function lawn(parent, center, nx, nz, size, color)
+	block(parent, center - v(0, 2, 0), v(nx * size, 4, nz * size), color, Enum.Material.Plastic, true)
+	for x = 1, nx do
+		for z = 1 + x % 2, nz, 2 do
+			block(
+				parent,
+				center + v((x - (nx + 1) / 2) * size, 0.01, (z - (nz + 1) / 2) * size),
+				v(size, 0.05, size),
+				color:Lerp(snow, 0.085),
+				Enum.Material.Plastic
+			)
+		end
+	end
+end
+local function lamp(parent, p)
+	block(parent, p + v(0, 4, 0), v(0.65, 8, 0.65), ink)
+	block(parent, p + v(0, 8, 0), v(1.9, 0.5, 1.9), ink)
+	block(parent, p + v(0, 9.4, 0), v(1.5, 2.4, 1.5), rgb(255, 221, 124), glow)
+	block(parent, p + v(0, 10.8, 0), v(2.1, 0.5, 2.1), ink)
+	block(parent, p + v(0, 11.4, 0), v(1.2, 0.8, 1.2), ink)
+end
+local function fence(parent, origin, axis, count)
+	local alongX = axis.X ~= 0
+	for k = 0, count do
+		local p = origin + axis * k * 8
+		block(parent, p + v(0, 1.55, 0), v(0.9, 3.1, 0.9), darkWood)
+		if k == count then
+			break
+		end
+		for _, height in { 0.55, 2.55 } do
+			block(parent, p + axis * 4 + v(0, height, 0), alongX and v(8, 0.5, 0.45) or v(0.45, 0.5, 8), wood)
+		end
+		local brace =
+			block(parent, p + axis * 4 + v(0, 1.55, 0), alongX and v(8.2, 0.5, 0.42) or v(0.42, 0.5, 8.2), wood)
+		brace.Orientation = alongX and v(0, 0, 14) or v(-14, 0, 0)
+	end
+end
+local plots = {}
 local rows = 0
 local rear
 local function row()
-	local z = 32 + rows * 42
-	block(map, v(0, -3, z + 21), v(280, 6, 42), rgb(164, 208, 229), Enum.Material.Plastic, true)
-	for x = -112, 112, 56 do
-		block(map, v(x, 0.01, z + 4), v(18, 0.1, 8), snow)
+	local z = 60 + rows * 80
+	for _, x in { 0, -56, 56, -112, 112 } do
+		local pos = v(x, 0, z + 28)
+		table.insert(plots, pos)
+		local yard = Instance.new("Model")
+		yard.Name = "Paddock " .. #plots
+		lawn(yard, pos + v(0, 0.12, 0), 6, 6, 8, rgb(159, 231, 50))
+		fence(yard, pos + v(-24, 0, 24), v(1, 0, 0), 6)
+		for side = -1, 1, 2 do
+			fence(yard, pos + v(side * 24, 0, -24), v(0, 0, 1), 6)
+			fence(yard, pos + v(side * 8, 0, -24), v(side, 0, 0), 2)
+			local planter = pos + v(side * 21, 0, 20)
+			prop(yard, planter, 41, 1.35, x)
+			for k = 1, 3 do
+				block(yard, planter + v(-side * k, 0.6, -3), v(1.5, 1.2, 2), rgb(56, 169, 58), Enum.Material.Plastic)
+				block(yard, planter + v(-side * k, 1.5, -3), v(0.8, 0.65, 0.8), k == 2 and gold or snow)
+			end
+		end
+		yard.Parent = map
 	end
+	lawn(map, v(0, 0, z + 40), 30, 8, 10, grass)
 	for side = -1, 1, 2 do
-		block(map, v(side * 139, 2, z + 21), v(2, 4, 42), ink, nil, true)
+		block(map, v(side * 148, 11, z + 40), v(4, 22, 80), clay, Enum.Material.Plastic, true)
+		block(map, v(side * 148, 22, z + 40), v(4, 1, 80), grass, Enum.Material.Plastic)
 	end
-	if not rear then
-		rear = block(map, v(0, 2, 0), v(280, 5, 2), ink, nil, true)
+	if rear then
+		rear:Destroy()
 	end
-	rear.Position = v(0, 2, z + 41)
+	rear = Instance.new("Model")
+	rear.Name = "Orchard"
+	for j = -7, 7 do
+		local x = j * 20
+		block(rear, v(x, 10, z + 78), v(20, 20, 4), clay, Enum.Material.Plastic, true)
+		block(rear, v(x, 20, z + 78), v(20, 1, 4), grass, Enum.Material.Plastic)
+		if j % 2 == 0 then
+			prop(rear, v(x, 0, z + 72), 41, 3.2, j)
+		end
+	end
+	rear.Parent = map
 	rows += 1
 end
-
 function World.build(callback)
 	open = callback
 	local lighting = game:GetService("Lighting")
-	lighting.ClockTime = 13.5
-	lighting.Brightness = 2.4
-	lighting.OutdoorAmbient = rgb(160, 165, 195)
+	lighting.ClockTime = 14
+	lighting.Brightness = 2
+	lighting.OutdoorAmbient = rgb(140, 153, 185)
 	lighting.GlobalShadows = true
-	block(map, v(0, -3, 16), v(280, 6, 32), rgb(164, 208, 229), Enum.Material.Plastic, true)
-	for i, center in Layout.centers do
-		biome(i, center)
-		block(map, v(center.X, 0.01, 16), v(18, 0.1, 31), snow)
+	lawn(map, v(0, 0, 30), 30, 6, 10, grass)
+	landscape()
+	for side = -1, 1, 2 do
+		block(map, v(side * 110, 12, 0), v(80, 24, 4), clay, Enum.Material.Plastic, true)
+		block(map, v(side * 110, 24, 0), v(80, 1, 4), grass, Enum.Material.Plastic)
+		block(map, v(side * 148, 11, 30), v(4, 22, 60), clay, Enum.Material.Plastic, true)
+		block(map, v(side * 148, 22, 30), v(4, 1, 60), grass, Enum.Material.Plastic)
 		for j = 1, 3 do
-			for side = -1, 1, 2 do
-				block(map, v(center.X + side * 1.6, 0.08, j * 9), v(4, 0.1, 1.3), Config.zones[i].color).Orientation =
-					v(0, -side * 32, 0)
-			end
+			prop(map, v(side * 139, 0, j * 16), 41, 2.3, j)
+		end
+		for j = 0, 2 do
+			lamp(map, v(side * (39 + j * 37), 0, 32))
 		end
 	end
 	for i, entry in
 		{
-			{ "Trails", "TRAILS", aqua },
-			{ "Sell", "SELL", lime },
-			{ "Fusion", "FUSION", plum },
-			{ "Hybrid", "HYBRIDS", gold },
-			{ "Daily", "DAILY", gold },
-			{ "Index", "INDEX", aqua },
+			{ "Sell", "SELL", rgb(255, 103, 63) },
+			{ "Fusion", "FUSION", aqua },
+			{ "Hybrid", "HYBRIDS", plum },
+			{ "Index", "INDEX", lime },
+			{ "Trails", "TRAILS", gold },
+			{ "Daily", "DAILY", lime },
 			{ "Events", "EVENTS", plum },
-			{ "Leaders", "RANKS", lime },
+			{ "Leaders", "RANKS", aqua },
 		}
 	do
-		station(v(-84 + 56 * ((i - 1) % 4), 0, i <= 4 and 8 or 24), entry[1], entry[2], entry[3], i)
+		local side = i <= 4 and -1 or 1
+		station(v(side * (48 + 22 * ((i - 1) % 4)), 0, 12), entry[1], entry[2], entry[3], i)
 	end
-	row()
 	row()
 	map.Parent = workspace
 end
@@ -270,7 +319,7 @@ local function treadmill(lab, tier)
 			block(machine, anchor + v(side * 4.1, 1, n - 4.5), v(0.35, 1.6, 0.6), color, glow)
 		end
 	end
-	local panel = block(machine, anchor + v(0, 4, -4.8), v(8, 2, 0.8), ink)
+	local panel = block(machine, anchor + v(0, 5.2, -4.8), v(8, 2, 0.8), ink)
 	sign(panel, "RUN  " .. tier .. "   +" .. Config.treadmill[tier].gain)
 	interact(panel, "Upgrade", "Train", lab.player)
 	machine.Parent = lab.model
@@ -282,34 +331,50 @@ function World.base(player, index)
 	while r >= rows do
 		row()
 	end
-	local pos = v(-112 + ((index - 1) % 5) * 56, 0, 53 + 42 * r)
+	local pos = plots[index]
 	local model = Instance.new("Model")
 	model.Name = player.Name .. "'s Lab"
-	local lab = { model = model, player = player, pos = pos, belt = pos + v(-17, 0, -7), pets = {}, tanks = {} }
+	local lab = { model = model, player = player, pos = pos, belt = pos + v(-16, 0, -17), pets = {}, tanks = {} }
 	labs[player] = lab
-	block(model, pos + v(0, 0.16, 0), v(51, 0.32, 34), ink, nil, true)
-	block(model, pos + v(0, 0.35, 0), v(50, 0.15, 33), snow, nil, true)
-	block(model, pos + v(0, 0.43, 9), v(45, 0.15, 13), rgb(120, 221, 148), Enum.Material.Plastic)
 	for side = -1, 1, 2 do
-		block(model, pos + v(side * 24, 1.4, 0), v(1.5, 2, 33), ink, nil, true)
-		block(model, pos + v(side * 24, 2.5, 0), v(1.5, 0.25, 33), aqua, glow)
-		block(model, pos + v(side * 23, 5, 15), v(3, 10, 3), snow, nil, true)
-		block(model, pos + v(side * 23, 10, 15), v(3, 1, 3), aqua, glow)
+		lamp(model, pos + v(side * 8, 0, -24))
+		block(model, pos + v(side * 16, 0.19, -18), v(15, 0.15, 14), snow, Enum.Material.Plastic)
 	end
-	block(model, pos + v(0, 2, 16), v(46, 3, 1), ink, nil, true)
-	block(model, pos + v(0, 9, 16), v(46, 1, 2), aqua)
-	local plate = block(model, pos + v(0, 9, 15), v(32, 4, 1), ink)
-	sign(plate, player.DisplayName .. "  •  DNA LAB")
-	sign(plate, player.DisplayName .. "  •  DNA LAB", Enum.NormalId.Front)
-	local terminal = block(model, pos + v(0, 2, 1), v(10, 3, 1), ink, nil, true)
+	for j = 1, 5 do
+		block(model, pos + v(math.sin(j * 2), 0.2, -12 - j * 3.5), v(6, 0.1, 3), snow, Enum.Material.Plastic).Orientation =
+			v(0, (-1) ^ j * 10, 0)
+	end
+	local plate = block(model, pos + v(0, 12.8, -24), v(18, 2.8, 0.8), ink)
+	sign(plate, player.DisplayName .. " • DNA LAB", Enum.NormalId.Front)
+	sign(plate, "MONSTER RUN")
+	local terminal = block(model, pos + v(15, 4.8, -24.5), v(11, 3, 0.7), ink)
 	lab.income = sign(terminal, "", Enum.NormalId.Front)
+	lab.income.TextColor3 = lime
+	sign(terminal, "UPGRADE LAB").TextColor3 = gold
 	interact(terminal, "Upgrade lab", "Base", player)
+	-- A back wall with a double helix and two specimen tanks frames the pasture.
+	local hub = pos + v(0, 0, 21)
+	block(model, hub + v(0, 4, 0), v(16, 8, 3), ink)
+	for side = -1, 1, 2 do
+		local p = hub + v(side * 7, 0, 0)
+		block(model, p + v(0, 5, 0), v(3, 10, 5), snow, Enum.Material.Plastic)
+		block(model, p + v(0, 5, -2.55), v(1, 7, 0.3), aqua, glow)
+		prop(model, hub + v(side * 12, 0, 0), 46, 2.1, 0)
+	end
+	for j = 1, 9 do
+		local offset = math.cos(j * 0.78) * 3.7
+		local p = hub + v(0, j * 0.78, -1.8)
+		block(model, p, v(math.abs(offset) * 2 + 0.2, 0.22, 0.35), snow)
+		for side = -1, 1, 2 do
+			block(model, p + v(side * offset, 0, -0.3), v(0.8, 0.8, 0.8), side == 1 and aqua or lime, glow)
+		end
+	end
 	model.Parent = map
 	return World.spawn(player)
 end
 
 function World.spawn(player)
-	return labs[player].pos + v(0, 4, -10)
+	return labs[player].pos + v(0, 4, -14)
 end
 
 function World.belt(player)
@@ -335,7 +400,7 @@ function World.update(player, data)
 	end
 	for i = 1, data.chambers do
 		if not lab.tanks[i] then
-			local pos = lab.pos + v(19 - (i - 1) * 6, 0.5, -7)
+			local pos = lab.pos + v(20 - (i - 1) * 5.5, 0.5, -16)
 			local vial = prop(lab.model, pos, 46, 1.15, 0)
 			vial.Base.PrimaryPart.Transparency = 0.48
 			local sample = block(lab.model, pos + v(0, 1, 0), v(1, 1, 1), lime, glow)
@@ -376,8 +441,22 @@ function World.update(player, data)
 		if old then
 			old.model:Destroy()
 		end
-		local home = lab.pos + v(-15 + 10 * ((count - 1) % 4), 0.55, 6 + 6 * math.floor((count - 1) / 4))
-		local model = prop(lab.model, home, pet.id, (0.58 + 0.095 * pet.stage) * (pet.size or 1), 0, pet.mutation)
+		local home = lab.pos + v(-16.5 + 11 * ((count - 1) % 4), 0.18, -4 + 13 * math.floor((count - 1) / 4))
+		local model = prop(lab.model, home, pet.id, (1.1 + 0.18 * pet.stage) * (pet.size or 1), 0, pet.mutation)
+		local title = Instance.new("BillboardGui")
+		title.Size = UDim2.fromScale(7, 1.8)
+		title.StudsOffsetWorldSpace = v(0, model:GetExtentsSize().Y + 1, 0)
+		title.MaxDistance = 65
+		title.Parent = model.PrimaryPart
+		local text = Instance.new("TextLabel")
+		text.Size = UDim2.fromScale(1, 1)
+		text.BackgroundTransparency = 1
+		text.Font = Enum.Font.FredokaOne
+		text.TextScaled = true
+		text.TextColor3 = lime
+		text.TextStrokeTransparency = 0
+		text.Text = Config.creatures[pet.id].name .. "\n$" .. Config.income(pet) .. "/s"
+		text.Parent = title
 		model:SetAttribute("Home", home)
 		model:SetAttribute("Phase", count * 2.4)
 		model:AddTag("LabPet")

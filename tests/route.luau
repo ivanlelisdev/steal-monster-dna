@@ -16,8 +16,13 @@ for i = 1, 5 do
 	H.release(a, 4)
 	H.step(a, r, 5, 0.1)
 	assert(a.guardian.pos ~= L.centers[i], "pursuit")
+	for j = i - 1, 1, -1 do
+		r.Position = L.centers[j]
+		H.step(a, r, 6, 0.1)
+		assert(a.guardian and a.guardian.zone == i and #a.data.dna == i - 1, "early reward or lost pursuit")
+	end
 	r.Position = Vector3.new(r.Position.X, 2, 1)
 	H.step(a, r, 6, 0.1)
 	assert(#a.data.dna == i and a.data.dna[i].percent == 100 and #b.data.dna == 0, "reward isolation")
 end
-return "5 lane simulations passed"
+return "5 route simulations passed"
