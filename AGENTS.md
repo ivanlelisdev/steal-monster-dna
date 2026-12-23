@@ -6,6 +6,8 @@ Use both [Scenario's Roblox skills](https://github.com/scenario-labs/skills/tree
 2. Call `list_roblox_studios` and identify the intended place. In a connected session call `list_roblox_skills` and load the applicable built-in skills with `get_roblox_skill` before implementation. Use `roblox-get-started/SKILL.md` for missing or broken connections. If Studio is unavailable, continue offline checks and say which Studio checks remain.
 3. Test changes in play mode and check Output. Review motion and VFX over time at gameplay speed, including turns, stops and restarts. For trails, compare the static shop preview against the moving in-game effect. A still image alone cannot verify motion.
 
+4. Before finishing each task, close every Roblox Studio window opened or used for that task. Never use the Computer Use skill or GUI automation for cleanup. Track the relevant process IDs, stop playtests through Studio MCP, and preserve unsaved work. On Windows, call PowerShell `(Get-Process -Id $studioPid).CloseMainWindow()` for each verified Studio process and confirm it exits. MCP `close_place` alone leaves the start window open. Never force-quit or discard edits. If a save prompt blocks closure, report which window remains open.
+
 # Blender work in Steal Monster DNA
 
 Use the [EL4CTEO Blender skills](https://github.com/EL4CTEO/blender-skills). Read `$CODEX_HOME/skills/blender-core/SKILL.md` first (default path `~/.codex/skills`). Read the matching sibling SKILL.md before each stage.
