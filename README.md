@@ -61,4 +61,4 @@ See [testing and limitations](TESTING.md).
 
 ## Trail Shop
 
-The [shop cards](assets/TrailShop.jpg) use static Studio captures. [TrailFX](client/TrailFX.luau) uses native trails, particles, lights and lightning beams in gameplay and [the capture scene](assets/capture_trail.luau). The scene extends ribbon lifetime and pauses particles for the screenshot. After changing an effect, recapture that ID into assets/trails, run `./assets/pack_trails.ps1` and rebuild with Rojo. Published experiences need Mesh / Image APIs enabled for these local images. If the client cannot allocate an image the name, multiplier and purchase controls remain available.
+The [Sprint Cards](assets/TrailShop.jpg) use static illustrations from assets/SprintCards.png and assets/SprintAtlas.png. Run `./assets/pack_trails.ps1` after updating either sheet, then rebuild with Rojo. Prices, stats and ownership controls are live. Published experiences need Mesh / Image APIs enabled for local images. Controls remain available without art.

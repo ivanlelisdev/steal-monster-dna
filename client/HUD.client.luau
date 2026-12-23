@@ -229,7 +229,14 @@ local function show(name, draw)
 	table.clear(previews)
 	scroll:ClearAllChildren()
 	title.Text = name
-	head.BackgroundColor3 = name == "Trails" and K.violet or K.blue
+	local sprint = name == "Trails"
+	window.Size = sprint and UDim2.fromOffset(710, 382) or UDim2.fromOffset(612, 438)
+	head.Size = UDim2.new(1, 0, 0, 58)
+	exit.Position = UDim2.new(1, -32.5, 0, 29)
+	scroll.Size = sprint and UDim2.fromOffset(692, 304) or UDim2.fromOffset(594, 356)
+	local banner = head:FindFirstChild("SprintHeader")
+	if banner then banner.Visible = sprint end
+	head.BackgroundColor3 = sprint and K.violet or K.blue
 	window.BackgroundColor3 = name == "Trails" and Color3.fromHex("7522cf") or K.panel
 	y = 0
 	draw()
@@ -523,7 +530,7 @@ open = function(name)
 			tabs({ "Clone", "Creatures", "Train" }, jump)
 		elseif name == "Trails" then
 			title.Text = "Trail Shop"
-			trailShop(scroll, data, send, changed)
+			trailShop(scroll, data, send, changed, head)
 		elseif name == "DNA" or name == "Clone" then
 			title.Text = "Cloning   " .. #data.jobs .. " / " .. data.chambers
 			tabs({ "Base", "Creatures" }, jump)
