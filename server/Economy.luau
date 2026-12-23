@@ -10,7 +10,6 @@ function E.defaults()
 		chambers = 1,
 		jobs = {},
 		pets = {},
-		zone = 1,
 		dna = {},
 		seen = {},
 		trails = {},
@@ -44,7 +43,7 @@ function E.load(old, now)
 	if old then
 		assert((old.version or 0) <= d.version, "Profile needs a newer server")
 		for k, v in old do
-			if k ~= "version" then
+			if k ~= "version" and k ~= "zone" then
 				d[k] = v
 			end
 		end
@@ -292,7 +291,6 @@ function E.action(d, cmd, arg, now, send)
 		d.money = 0
 		d.speed = 20
 		d.tier = 1
-		d.zone = 1
 	elseif cmd == "trail" then
 		if arg ~= 0 then
 			local trail = C.trails[arg]
@@ -308,10 +306,10 @@ function E.action(d, cmd, arg, now, send)
 			end
 		end
 		d.trail = arg
-	elseif cmd == "zone" or cmd == "treadmill" or cmd == "slot" or cmd == "chamber" then
-		local key = ({ zone = "zone", treadmill = "tier", slot = "slots", chamber = "chambers" })[cmd]
+	elseif cmd == "treadmill" or cmd == "slot" or cmd == "chamber" then
+		local key = ({ treadmill = "tier", slot = "slots", chamber = "chambers" })[cmd]
 		local nextLevel = d[key] + 1
-		local item = ({ zone = C.zones, treadmill = C.treadmill, slot = C.slots, chamber = C.chambers })[cmd][nextLevel]
+		local item = ({ treadmill = C.treadmill, slot = C.slots, chamber = C.chambers })[cmd][nextLevel]
 		local err = pay(d, if type(item) == "table" then item.price else item)
 		if err then
 			return err

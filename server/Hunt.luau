@@ -44,7 +44,7 @@ end
 function Hunt.start(p, root, now)
 	local zone = Layout.zone(root.Position)
 	local g = guardians[zone]
-	if p.guardian or not g or zone > p.data.zone or (root.Position - g.pos).Magnitude > C.range + 1 then
+	if p.guardian or not g or (root.Position - g.pos).Magnitude > C.range + 1 then
 		return
 	end
 	if g.owner then

@@ -83,7 +83,7 @@ local function landscape()
 			end
 			block(map, p + v(0, 5.5, 0), v(16, 4.5, 1), zone.color)
 			local face = block(map, p + v(0, 5.5, 0.55), v(15, 3.8, 0.3), ink)
-			sign(face, string.upper(zone.name) .. (i == 1 and "" or "  •  $" .. zone.price))
+			sign(face, string.upper(zone.name))
 			sign(
 				block(map, p + v(0, 5.5, -0.55), v(15, 3.8, 0.3), ink),
 				i == 1 and "SAFE ZONE" or "LAB   •   " .. math.abs(z) .. " studs",

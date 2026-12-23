@@ -427,12 +427,6 @@ open = function(name)
 		if name == "Shop" then
 			tabs({ "Train", "Base", "Trails", "Leaders" }, jump)
 			tabs({ "Clone", "Fusion", "Hybrid", "Sell" }, jump)
-			local z = C.zones[data.zone + 1]
-			if z then
-				upgrade(z.name, "Unlock next territory", z.price, "zone")
-			else
-				item("All territories open", "Collect every mutant!")
-			end
 			item(
 				"Rebirth " .. (data.rebirths + 1),
 				"Permanent bonus",
@@ -441,7 +435,7 @@ open = function(name)
 				function()
 					confirm(
 						"Rebirth",
-						"Reset money, speed, treadmill and zones? Keep pets and gain +50% permanent earnings.",
+						"Reset money, speed and treadmill? Keep pets and gain +50% permanent earnings.",
 						"rebirth"
 					)
 				end
@@ -598,7 +592,7 @@ open = function(name)
 	end)
 end
 local hints = {
-	Shop = "Upgrades, trails and territories",
+	Shop = "Upgrades, trails and rebirths",
 	Index = "See discoveries and recipes",
 	Slow = "Toggle precise movement",
 	DNA = "Grow a mutant from bottled DNA",
@@ -818,7 +812,7 @@ Run.RenderStepped:Connect(function()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local z = root and Layout.zone(root.Position) or 0
 	near = false
-	if z > 0 and data.zone >= z and not chasing then
+	if z > 0 and not chasing then
 		for _, m in ipairs(game:GetService("CollectionService"):GetTagged("Guardian")) do
 			if m:GetAttribute("Zone") == z and (m:GetPivot().Position - root.Position).Magnitude <= C.range then
 				near = true
@@ -842,7 +836,6 @@ Run.RenderStepped:Connect(function()
 	status.Text = place .. (data.event ~= "" and "  •  " .. data.event or "")
 	guide.Text = chasing and root and "RUN!  Safe zone • " .. math.ceil(math.max(0, -root.Position.Z)) .. " studs"
 		or (z == 1 and data.tutorial == 1 and tutorials[2])
-		or z > data.zone and "Unlock this territory in Shop"
 		or tutorials[data.tutorial]
 		or ""
 	guide.Visible = guide.Text ~= "" and not extracting and not active

@@ -6,8 +6,9 @@ local E = require(S.Economy)
 local L = require(game.ReplicatedStorage.Shared.Layout)
 H.build()
 local a, b = { data = E.defaults(), send = function() end }, { data = E.defaults(), send = function() end }
-a.data.zone = 5
-b.data.zone = 5
+a.data.slow = true
+a.data.money = 0
+b.data.money = 0
 for i = 1, 5 do
 	local r = { Position = L.centers[i] + Vector3.new(0, 2, 15) }
 	H.start(a, r, 0)

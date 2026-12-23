@@ -260,11 +260,8 @@ local function step(player, p, dt, now, tickDue)
 		local delta = (pos - (p.lastPos or pos)) * Vector3.new(1, 0, 1)
 		p.budget = math.min(12 + speed * 0.35, (p.budget or 10) + dt * speed * 1.22) - delta.Magnitude
 		p.lastPos = pos
-		if z < 0 or z > d.zone or pos.Y < -12 or pos.Y > 50 or (p.budget < 0 and not p.stunned) then
+		if z < 0 or pos.Y < -12 or pos.Y > 50 or (p.budget < 0 and not p.stunned) then
 			Hunt.clear(p)
-			if z > d.zone then
-				p.send("toast", "Unlock " .. C.zones[z].name .. " in Shop")
-			end
 			move(p, World.spawn(player))
 		else
 			Hunt.step(p, root, now, dt)

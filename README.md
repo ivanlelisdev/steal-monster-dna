@@ -10,7 +10,7 @@ Open [StealMonsterDNA.rbxl](StealMonsterDNA.rbxl) in Roblox Studio and press **P
 2. Run straight across the red line into Grasslands. Approach the gorilla, hold **E**, **RT** or the green touch button, then release after 25%. Higher grades raise the odds of a valuable hatch and make the chase faster. At 150% the chase starts automatically.
 3. Run back through the earlier sections and cross the red line into the plaza. Getting caught loses that sample. Open **Clone**, choose the sample and wait eight seconds. The new mutant earns cash automatically if a slot is open.
 4. Use **Creatures** to manage your team. Protect favorites before selling or merging. Fusion consumes three matching species, mutations and stages. Hybrid recipes consume both parents and reset evolution. Find recipes in **Index**.
-5. Buy the next zone in **Shop**. Rebirth resets money, treadmill tier, speed and territory access. Your collection stays and each rebirth adds 50% to base earnings.
+5. All five biomes are free from spawn. Try any guardian at any speed. Rebirth resets money, treadmill tier and speed. Your collection stays and each rebirth adds 50% to base earnings.
 
 **Y** focuses the menu controls on gamepad. **B** closes a window. Use Settings for music, sounds, shake and visual effects.
 
@@ -52,3 +52,5 @@ The scene contains 30 collectible species, five guardians, five hybrids and six 
 To regenerate, use an isolated Python 3.11 environment with `pip install "numpy<2" bpy==4.3.0` and run `python assets/build.py`. This resets the generator's Blender scene and replaces the roster, preview and shared/Parts.luau. Back up hand edits first. Rebuild with Rojo afterward.
 
 See [testing and limitations](TESTING.md).
+
+[Mutant concept sheets and modular build guide](assets/concepts/README.md)

@@ -72,7 +72,6 @@ end
 for i, name in { "Grasslands", "Desert", "Frozen Tundra", "Volcano", "Radioactive Wasteland" } do
 	C.zones[i] = {
 		name = name,
-		price = ({ 0, 1200, 11000, 80000, 550000 })[i],
 		color = Color.fromHex(({ "7FDE4F", "FFC85E", "82EFFF", "FF6945", "BCFF43" })[i]),
 		speed = ({ 13, 21, 31, 45, 62 })[i],
 	}

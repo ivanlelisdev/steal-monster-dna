@@ -96,8 +96,9 @@ for _, recipe in C.recipes do
 	assert(d.pets[1].id == recipe.result and d.pets[1].mutation == 3)
 end
 d.money = 1e9
-for i = 2, 5 do
-	doIt("zone")
+assert(E.load({ zone = 1, money = 42 }, now).zone == nil)
+for _, zone in C.zones do
+	assert(zone.price == nil)
 end
 reject("zone")
 for i = 4, 8 do
@@ -112,7 +113,7 @@ assert(E.rate(d) == 0)
 doIt("best")
 local before = E.rate(d)
 doIt("rebirth")
-assert(E.rate(d) > before and d.zone == 1 and d.money == 0)
+assert(E.rate(d) > before and d.zone == nil and d.money == 0)
 local found = {}
 for i = 1, 500 do
 	d = E.defaults()
