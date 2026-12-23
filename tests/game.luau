@@ -41,6 +41,26 @@ for _, level in C.levels do
 		end
 	end
 end
+-- Straight sprint from each guardian's home, sampled at the server cadence.
+local function escapes(zone, percent, speed)
+	local distance = -L.centers[zone].Z
+	local gap = 0
+	for t = 0.08, distance / speed, 0.08 do
+		gap += speed * 0.08
+		if t >= 0.65 then
+			if gap <= 6 then return false end
+			gap -= C.chaseSpeed(zone, percent, speed, t) * 0.08
+			if gap <= 6 then return false end
+		end
+	end
+	return true
+end
+for zone, target in {20, 44, 78, 116, 140} do
+	assert(escapes(zone, 50, target), zone)
+	assert(C.chaseSpeed(zone, 50, 140, 1) > C.chaseSpeed(zone, 50, 20, 1))
+	if zone > 1 then assert(not escapes(zone, 50, 20)) end
+end
+assert(not escapes(5, 150, 140) and escapes(5, 150, 210))
 reject("zone")
 doIt("daily")
 reject("daily")

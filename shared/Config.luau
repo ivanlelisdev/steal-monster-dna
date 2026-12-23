@@ -73,7 +73,7 @@ for i, name in { "Grasslands", "Desert", "Frozen Tundra", "Volcano", "Radioactiv
 	C.zones[i] = {
 		name = name,
 		color = Color.fromHex(({ "7FDE4F", "FFC85E", "82EFFF", "FF6945", "BCFF43" })[i]),
-		speed = ({ 13, 21, 31, 45, 62 })[i],
+		speed = ({ 16, 32, 54, 80, 125 })[i],
 	}
 end
 for id, name in
@@ -148,6 +148,21 @@ function C.sell(p)
 end
 function C.speed(d)
 	return if d.slow then 16 else math.min(140, d.speed) * (C.trails[d.trail] and C.trails[d.trail].mult or 1)
+end
+-- Match part of the runner's advantage so upgrades still buy escape distance.
+function C.chaseSpeed(zone, percent, runnerSpeed, t)
+	local base = C.zones[zone].speed
+	local speed = (base + 0.45 * math.max(0, runnerSpeed - base)) * (0.8 + percent / 250)
+	if zone == 2 and t % 2 < 0.45 then
+		speed *= 1.4
+	elseif zone == 3 then
+		speed *= math.min(1.16, 0.75 + 0.14 * t)
+	elseif zone == 4 and t > 1.8 then
+		speed *= 1.2
+	elseif zone == 5 then
+		speed *= 1 + 0.26 * math.sin(6 * t)
+	end
+	return speed
 end
 function C.rebirthCost(count)
 	return 1000000 * (count + 1) ^ 2

@@ -22,6 +22,7 @@ local function dismount(p, jump)
 	local root = p.training
 	if not root then return end
 	p.training = nil
+	p.nextGain = nil
 	p.waitingForExit = true
 	if not root.Parent then return end
 	root:SetAttribute("Training", nil)
@@ -262,7 +263,10 @@ game:BindToClose(function()
 end)
 local function step(player, p, dt, now, tickDue)
 	local root, hum = rootOf(player)
-	if p.training and p.training ~= root then dismount(p, false) end
+	if p.training and (p.training ~= root or not root.Anchored or not root:GetAttribute("Training")
+		or not World.training(player, true)) then
+		dismount(p, false)
+	end
 	local d = p.data
 	p.tokens = math.min(12, p.tokens + dt * 8)
 	if root then
@@ -286,6 +290,7 @@ local function step(player, p, dt, now, tickDue)
 				local height = root.Size.Y / 2 + (hum.HipHeight > 0 and hum.HipHeight or 2)
 				move(p, World.belt(player) + Vector3.yAxis * (height - 3.15))
 				p.training = root
+				p.nextGain = now + 1
 				root.Anchored = true
 				hum.AutoRotate = false
 				hum.WalkSpeed = 0
@@ -295,13 +300,9 @@ local function step(player, p, dt, now, tickDue)
 	else
 		Hunt.clear(p)
 	end
-	if tickDue then
-		local time = os.time()
-		local elapsed = time % C.eventPeriod
-		local previousEvent = d.event
-		d.event = if elapsed < C.eventDuration then C.events[math.floor(time / C.eventPeriod) % #C.events + 1] else ""
-		d.eventEnd = time - elapsed + (d.event == "" and C.eventPeriod or C.eventDuration)
-		if root and p.training == root and d.speed < 140 then
+	if p.training and now >= p.nextGain then
+		p.nextGain = math.max(now, p.nextGain + 1)
+		if d.speed < 140 then
 			local gain = math.min(C.treadmill[d.tier].gain, 140 - d.speed)
 			d.speed += gain
 			p.dirty = true
@@ -313,6 +314,13 @@ local function step(player, p, dt, now, tickDue)
 				d.tutorial = 2
 			end
 		end
+	end
+	if tickDue then
+		local time = os.time()
+		local elapsed = time % C.eventPeriod
+		local previousEvent = d.event
+		d.event = if elapsed < C.eventDuration then C.events[math.floor(time / C.eventPeriod) % #C.events + 1] else ""
+		d.eventEnd = time - elapsed + (d.event == "" and C.eventPeriod or C.eventDuration)
 		local hatched = E.tick(d, time, p.send)
 		if hatched or previousEvent ~= d.event or not p.sentTimer then
 			p.dirty = true

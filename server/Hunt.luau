@@ -221,17 +221,8 @@ function Hunt.step(p, root, now, dt)
 		return
 	end
 	g.model:SetAttribute("Pose", "Run")
-	local speed = C.zones[zone].speed * (0.8 + p.percent / 250)
-	if zone == 2 and t % 2 < 0.45 then
-		speed *= 1.55
-	elseif zone == 3 then
-		speed *= math.min(1.4, 0.75 + 0.18 * t)
-	elseif zone == 4 and t > 1.8 then
-		speed *= 1.35
-	elseif zone == 5 then
-		speed *= 1 + 0.32 * math.sin(6 * t)
-	end
-	if offset.Magnitude <= 6 then
+	local speed = C.chaseSpeed(zone, p.percent, C.speed(p.data), t)
+	if offset.Magnitude <= 6 + speed * dt then
 		Hunt.clear(p)
 		ragdoll(p, root)
 		p.send("toast", "Caught! Carried DNA lost")
