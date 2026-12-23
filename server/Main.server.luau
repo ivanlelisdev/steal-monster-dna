@@ -305,13 +305,16 @@ local function step(player, p, dt, now, tickDue)
 				end
 			end
 		end
-		if time - p.last > C.lease - 25 then
-			player:Kick("Save unavailable. Reconnect to protect your lab.")
-			return
-		end
-		if time - p.last >= C.autosave and not p.saving and time >= (p.nextSave or 0) then
-			p.nextSave = time + 15
-			task.spawn(Profiles.save, p, false)
+		-- Only persistent profiles hold a DataStore lease.
+		if p.last then
+			if time - p.last > C.lease - 25 then
+				player:Kick("Save unavailable. Reconnect to protect your lab.")
+				return
+			end
+			if time - p.last >= C.autosave and not p.saving and time >= (p.nextSave or 0) then
+				p.nextSave = time + 15
+				task.spawn(Profiles.save, p, false)
+			end
 		end
 	end
 	if p.dirty then

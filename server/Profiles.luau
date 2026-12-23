@@ -19,11 +19,10 @@ local function update(profile, callback)
 	end
 end
 function Profiles.open(player)
-	local p = { key = "p" .. player.UserId, token = Http:GenerateGUID(false), last = os.time() }
 	if studio then
-		p.data = E.defaults()
-		return p, 0
+		return { data = E.defaults() }, 0
 	end
+	local p = { key = "p" .. player.UserId, token = Http:GenerateGUID(false), last = os.time() }
 	local record = update(p, function(old)
 		if old and old.token and old.token ~= p.token and old.expires > os.time() then
 			return nil

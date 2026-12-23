@@ -8,7 +8,7 @@ local records = {}
 local retries, tokens = 0, 0
 local services = {}
 function services:IsStudio()
-	return false
+	return self.studio == true
 end
 function services:GetDataStore()
 	return self
@@ -38,7 +38,7 @@ function services:UpdateAsync(key, cb)
 	return value
 end
 services.ReplicatedStorage = { Shared = { Config = C } }
-local Profiles = luau.load(fs.readFile("server/Profiles.luau"), {
+local loadProfiles = luau.load(fs.readFile("server/Profiles.luau"), {
 	environment = {
 		game = services,
 		script = { Parent = { Economy = E } },
@@ -48,7 +48,8 @@ local Profiles = luau.load(fs.readFile("server/Profiles.luau"), {
 		task = { wait = function() end },
 		warn = function() end,
 	},
-})()
+})
+local Profiles = loadProfiles()
 local a, b = { UserId = 1 }, { UserId = 2 }
 retries = 3
 local p = Profiles.open(a)
@@ -70,4 +71,10 @@ assert(not Profiles.save(new, false))
 assert(Profiles.save(new, true))
 records.p1.data.version = 9
 assert(not Profiles.open(a))
+services.studio = true
+local studio = loadProfiles()
+local temporary = studio.open(a)
+assert(temporary.last == nil, "Studio profiles must not start a DataStore lease")
+assert(studio.save(temporary, false) and temporary.last == nil)
+assert(records.p1.data.version == 9)
 print("Profile checks passed")
