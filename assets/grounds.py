@@ -144,16 +144,15 @@ def build(b,oak):
                 y=19-4*sin(t*3.14159)
                 b(g,x+s*31*t,y,4,3.65,.14,.14,navy,rz=-s*22*cos(t*3.14159))
                 b(g,x+s*31*t,y-.6,4,.85,1.05,.85,[lemon,'ff7368',mint][k%3],shape='ball',material='glow')
-    for y,d,c in ((.16,32,'c88740'),(.24,30,'fff3cf'),(.32,25,navy),(.395,23,teal),(.47,20,navy)):
-        disc(g,0,y,35,d,.14,c)
-    for j in range(16):
-        a=radians(j*22.5)
-        b(g,11*cos(a),.54,35+11*sin(a),.65,.12,1.8,lemon if j%4==0 else white,ry=-j*22.5)
-    for j in range(-6,7):
-        x=3.7*cos(j*.48)
-        b(g,0,.595,35+j,max(.2,2*abs(x)),.11,.42,white)
-        for s in (-1,1):
-            disc(g,x*s,.7,35+j,1.42,.16,mint if s>0 else lemon)
+    # Leave the crossing level and clear for players and large pets.
+    for x in (-6,6):
+        b(g,x,.06,35,11.9,.12,11,'ffedc9',material='studs')
+        for dz in (-6,6):
+            b(g,x,.09,35+dz,11.98,.18,1,'e1a356')
+    for side in (-1,1):
+        hedge(g,side*23,24)
+        hedge(g,side*32,24)
+        lamp(g,side*32,21)
     for z in (14,19,51,56):
         for s in (-1,1):
             b(g,s*1.55,.10,z,4,.14,1.1,white,ry=-30*s)
@@ -176,15 +175,13 @@ def build(b,oak):
             b(g,x+16*s,.17,77,15,.2,.7,accent)
         for j in range(5):
             b(g,x+sin(j*2),.1,50+j*4,6,.2,3.6,'fff2d6',ry=(-1)**j*8,material='studs')
-        # Glass seed lab with an illuminated double helix.
+        # Glass habitat with a paw crest.
         for y,w,h,d,c in ((.6,27,1.2,7,navy),(1.4,26,.45,7.2,accent),(5.3,18,8,4,steel),(9,22,1,6,white),(10,20,1.2,6.5,blue),(10.8,18,.5,6,accent)):
             b(g,x,y,108,w,h,d,c)
         b(g,x,5.2,105.85,12,6.8,.4,navy)
-        for j in range(-5,6):
-            offset=3.6*cos(j*.62)
-            b(g,x,5+j*.54,105.5,max(.2,abs(offset)*2),.17,.22,white)
-            for s in (-1,1):
-                b(g,x+offset*s,5+j*.54,105.2,.88,.88,.88,accent if s==1 else lemon,shape='ball')
+        b(g,x,4.35,105.42,4.1,2.45,.55,accent,shape='ball')
+        for dx in (-2.6,-.9,.9,2.6):
+            b(g,x+dx,6.8-abs(dx)*.36,105.42,1.36,1.71,.55,lemon,rz=-dx*13,shape='ball')
         for s in (-1,1):
             for y,d,h,c,m in ((1.8,5,1,steel,'plastic'),(2.4,5.3,.3,lemon,'plastic'),(6,4.7,7,sky,'glass'),(6,1.7,7,accent,'glow'),(9.5,5.4,.7,navy,'plastic'),(10,5,.5,white,'plastic'),(10.7,4.2,1,blue,'plastic'),(11.5,2.8,.65,accent,'plastic')):
                 disc(g,x+10*s,y,108,d,h,c,m)

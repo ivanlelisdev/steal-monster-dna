@@ -79,8 +79,40 @@ local function renderPreview(parent, id, mutation, x, y, w, h)
 	})
 	vp.CurrentCamera = camera
 end
-local top = pin(box(hud, 0, 7, 396, 39, K.panel, 3), 0.5, 0)
-local status = label(top, "STEAL MONSTER DNA", 6, 2, 384, 35, 22, K.gold)
+local top = pin(
+	new(
+		"CanvasGroup",
+		hud,
+		{
+			Name = "Location",
+			Size = UDim2.fromOffset(320, 47),
+			Position = UDim2.fromOffset(0, 7),
+			BackgroundTransparency = 1,
+			Visible = false,
+		}
+	),
+	0.5,
+	0
+)
+local panel = box(top, 5, 4, 310, 39, K.panel, 3)
+local status = label(panel, "", 6, 2, 298, 35, 23)
+local popScale = new("UIScale", top, {})
+local previousZone, entered
+local function location(z)
+	local now = os.clock()
+	if previousZone ~= z then
+		previousZone, entered = z, now
+		local biome = C.zones[z]
+		status.Text = biome and biome.name or "Mutopia"
+		status.TextColor3 = biome and biome.color or K.gold
+	end
+	local t = now - entered
+	top.Visible = t < 3.3 and not active
+	if top.Visible then
+		top.GroupTransparency = math.clamp(math.max(1 - t / 0.3, (t - 2.8) / 0.5), 0, 1)
+		popScale.Scale = 1 - 0.08 * top.GroupTransparency
+	end
+end
 local guide = pin(label(hud, "Loading laboratory...", 0, -142, 506, 38, 21), 0.5, 1)
 guide.BackgroundColor3 = K.ink
 guide.BackgroundTransparency = 0.16
@@ -832,8 +864,11 @@ Run.RenderStepped:Connect(function()
 	caption.Text = extracting and "Release to steal!"
 		or UIS.TouchEnabled and "Hold Extract"
 		or "Hold E / RT • Extract"
-	local place = C.zones[z] and C.zones[z].name or "Lab Plaza"
-	status.Text = place .. (data.event ~= "" and "  •  " .. data.event or "")
+	if root and z >= 0 then
+		location(z)
+	else
+		top.Visible = false
+	end
 	guide.Text = chasing and root and "RUN!  Safe zone • " .. math.ceil(math.max(0, -root.Position.Z)) .. " studs"
 		or (z == 1 and data.tutorial == 1 and tutorials[2])
 		or tutorials[data.tutorial]

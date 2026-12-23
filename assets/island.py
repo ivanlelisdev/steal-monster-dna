@@ -1,4 +1,4 @@
-"""Build the editable Helix Field Station scene with Blender 4.3 Python."""
+"""Build the editable Mutopia scene with Blender 4.3 Python."""
 import json, math, subprocess, sys
 from pathlib import Path
 from functools import lru_cache

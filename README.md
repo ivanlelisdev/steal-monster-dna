@@ -1,6 +1,6 @@
 # Steal Monster DNA
 
-![Helix Plaza in Studio](assets/Plaza.jpg)
+![Mutopia in Studio](assets/Plaza.jpg)
 
 ## Play locally
 

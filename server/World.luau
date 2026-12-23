@@ -51,7 +51,7 @@ end
 local function interact(p, label, menu, owner)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = label
-	prompt.ObjectText = owner and owner.DisplayName .. "'s Lab" or "Helix Plaza"
+	prompt.ObjectText = owner and owner.DisplayName .. "'s Lab" or "Mutopia"
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = 8
 	prompt.Parent = p
@@ -72,6 +72,15 @@ local function prop(parent, pos, id, scale, yaw, mutation)
 end
 
 local function landscape()
+	for _, side in { -1, 1 } do
+		local board = block(map, v(side * 23, 4, 24), v(14, 4, 0.7), ink)
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			sign(board, "Mutopia", face).TextColor3 = gold
+		end
+		for _, dx in { -6, 6 } do
+			block(map, v(side * 23 + dx, 1.2, 24), v(0.7, 2.4, 0.7), ink)
+		end
+	end
 	for i, center in Layout.centers do
 		local zone = Config.zones[i]
 		local z = -(i - 1) * Layout.span
@@ -198,7 +207,7 @@ function World.base(player, index)
 	labs[player] = lab
 	local plate = block(model, pos + v(0, 12.8, -24), v(18, 2.8, 0.8), ink)
 	sign(plate, player.DisplayName .. " • DNA LAB", Enum.NormalId.Front)
-	sign(plate, "MONSTER RUN")
+	sign(plate, player.DisplayName .. " • DNA LAB")
 	local terminal = block(model, pos + v(15, 4.8, -24.5), v(11, 3, 0.7), ink)
 	lab.income = sign(terminal, "", Enum.NormalId.Front)
 	lab.income.TextColor3 = lime
