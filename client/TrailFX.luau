@@ -36,7 +36,7 @@ return function(root, id, height)
 		local a, b = attach(), attach()
 		local t = Instance.new("Trail", a)
 		t.Attachment0, t.Attachment1 = a, b
-		t.FaceCamera = true
+		t.FaceCamera = false
 		t.MinLength = 0.04
 		t.MaxLength = 19
 		t.Lifetime = id == 8 and 0.84 or i == 1 and 0.73 or 0.54
@@ -59,7 +59,7 @@ return function(root, id, height)
 		p.Texture = "rbxasset://textures/particles/" .. texture .. ".dds"
 		p.Color = ColorSequence.new(c, d)
 		p.LightInfluence = 0
-		p.LightEmission = texture == "sparkles_main" and 0.55 or 0.97
+		p.LightEmission = texture == "sparkles_main" and 0.55 or (id == 9 and 0.48 or 0.97)
 		p.Rate = rate
 		p.Lifetime = NumberRange.new(0.34, 0.76)
 		p.Speed = NumberRange.new(2, 5)
@@ -105,6 +105,7 @@ return function(root, id, height)
 			68,
 			3
 		)
+		stars.LightEmission = 0.33
 		stars.Speed = NumberRange.new(6, 11)
 		stars.SpreadAngle = Vector2.new(130, 130)
 		stars.Transparency = NumberSequence.new(0.02, 0.56)
@@ -137,7 +138,7 @@ return function(root, id, height)
 	halo.LockedToPart = true
 	halo.Speed = NumberRange.new(0.6)
 	halo.Lifetime = NumberRange.new(0.12, 0.23)
-	halo.Transparency = NumberSequence.new(0.35, 1)
+	halo.Transparency = NumberSequence.new(0.58, 1)
 	if id == 4 then
 		for i = 1, 12 do
 			local a, b = attach(), attach()
@@ -205,7 +206,7 @@ return function(root, id, height)
 				end
 			end
 		end
-		light.Brightness = active and 2.8 + 0.65 * math.sin(now * 18) or 0
+		light.Brightness = active and 2.1 + 0.23 * math.sin(now * 18) or 0
 		if not active then
 			return
 		end

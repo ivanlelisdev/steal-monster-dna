@@ -1,12 +1,6 @@
 local Players = game:GetService("Players")
 local equip = require(script.Parent.TrailFX)
 local active = {}
-local bloom = Instance.new("BloomEffect")
-bloom.Name = "TrailBloom"
-bloom.Size = 26
-bloom.Threshold = 1.45
-bloom.Intensity = 0
-bloom.Parent = game:GetService("Lighting")
 local function clear(player)
 	local state = active[player]
 	if state then
@@ -16,7 +10,6 @@ local function clear(player)
 end
 Players.PlayerRemoving:Connect(clear)
 while game:GetService("RunService").PreRender:Wait() do
-	local glow = false
 	local camera = workspace.CurrentCamera
 	for _, player in Players:GetPlayers() do
 		local char = player.Character
@@ -40,9 +33,5 @@ while game:GetService("RunService").PreRender:Wait() do
 			active[player] = state
 		end
 		state.step(root.Position - state.offset, os.clock())
-		if player == Players.LocalPlayer then
-			glow = state.particles[1].Enabled
-		end
 	end
-	bloom.Intensity += ((glow and 0.38 or 0) - bloom.Intensity) * 0.2
 end
