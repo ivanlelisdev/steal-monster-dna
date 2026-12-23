@@ -44,8 +44,11 @@ for _, key in keys do
 		part.Parent = model
 	end
 end
+local clearance = require("./faceClearance")
+print(clearance(island, true), "overlapping face axes adjusted")
 local output = rb.serializeModel({ island })
 local test = rb.deserializeModel(output)[1]
+assert(clearance(test, false) == 0, "Unresolved overlapping island faces")
 assert(#test:GetDescendants() == #island:GetDescendants())
 fs.writeFile("assets/Island.rbxm", output)
 print(#test:GetDescendants(), "instances")

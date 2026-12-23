@@ -5,7 +5,7 @@ local v = Vector3.new
 local function setup(sheet)
 	if
 		not sheet:IsA("BasePart")
-		or math.abs(sheet.Size.X - 9) > 0.01
+		or math.abs(sheet.Size.X - 9) > 0.1
 		or math.abs(sheet.Size.Z - 2.05) > 0.01
 		or sheet.Size.Y < 25
 	then

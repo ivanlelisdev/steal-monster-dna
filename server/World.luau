@@ -90,7 +90,7 @@ local function landscape()
 				block(map, p + v(6 * dx, 3, 0), v(1, 6, 1), ink)
 				block(map, p + v(6 * dx, 8, 0), v(1.5, 1.5, 1.5), zone.color).Orientation = v(0, 0, 45)
 			end
-			block(map, p + v(0, 5.5, 0), v(16, 4.5, 1), zone.color)
+			block(map, p + v(0, 5.5, 0), v(16, 4.5, 1.12), zone.color)
 			local face = block(map, p + v(0, 5.5, 0.55), v(15, 3.8, 0.3), ink)
 			sign(face, string.upper(zone.name))
 			sign(
@@ -181,9 +181,9 @@ local function treadmill(lab, tier)
 		dash:AddTag("BeltMark")
 	end
 	for side = -1, 1, 2 do
-		block(machine, anchor + v(side * 3.6, 1, 0), v(0.8, 1, 11), color)
-		block(machine, anchor + v(side * 3.6, 2, -4), v(0.8, 4, 1), ink)
-		block(machine, anchor + v(side * 3.6, 4, -1), v(0.8, 0.6, 7), color)
+		block(machine, anchor + v(side * 3.6, 1, 0), v(0.94, 1, 11.14), color)
+		block(machine, anchor + v(side * 3.6, 2, -4), v(0.68, 4, 1), ink)
+		block(machine, anchor + v(side * 3.6, 4, -1), v(0.86, 0.6, 6.88), color)
 		for n = 1, tier do
 			block(machine, anchor + v(side * 4.1, 1, n - 4.5), v(0.35, 1.6, 0.6), color, glow)
 		end

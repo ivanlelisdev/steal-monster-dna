@@ -3,6 +3,7 @@ local rb = require("@lune/roblox")
 local layout = require("../shared/Layout")
 local scene = rb.deserializeModel(fs.readFile("assets/Island.rbxm"))[1]
 local place = rb.deserializePlace(fs.readFile("StealMonsterDNA.rbxl")).Workspace.Island
+assert(require("../assets/faceClearance")(place, false) == 0, "Overlapping island faces")
 local count = 0
 for _, group in scene:GetChildren() do
 	local saved = place:FindFirstChild(group.Name)
