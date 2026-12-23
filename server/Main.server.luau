@@ -42,7 +42,7 @@ local function sync(p)
 	if p.ready then
 		p.send("state", d)
 		if p.offline and p.offline > 0 then
-			p.send("offline", p.offline)
+			p.send("offline", p.offline, p.away)
 			p.offline = nil
 		end
 	end

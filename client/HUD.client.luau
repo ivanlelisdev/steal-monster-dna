@@ -9,6 +9,7 @@ local shared = RS:WaitForChild("Shared")
 local C = require(shared:WaitForChild("Config"))
 local Layout = require(shared:WaitForChild("Layout"))
 local Models = require(shared:WaitForChild("Models"))
+local offlineRewards = require(script.Parent:WaitForChild("Offline"))
 local dailyRewards = require(script.Parent:WaitForChild("Daily"))
 local trailShop = require(script.Parent:WaitForChild("TrailShop"))
 local K = require(script.Parent:WaitForChild("Kit"))
@@ -244,7 +245,7 @@ local function show(name, draw)
 	scroll.Size = sprint and UDim2.fromOffset(692, 304) or UDim2.fromOffset(594, 356)
 	local banner = head:FindFirstChild("SprintHeader")
 	if banner then banner.Visible = sprint end
-	head.BackgroundColor3 = sprint and K.violet or name == "Daily" and K.gold or K.blue
+	head.BackgroundColor3 = sprint and K.violet or name == "Daily" and K.gold or name == "Offline" and K.green or K.blue
 	window.BackgroundColor3 = name == "Trails" and Color3.fromHex("7522cf") or K.panel
 	y = 0
 	draw()
@@ -976,7 +977,8 @@ remote.OnClientEvent:Connect(function(cmd, a, b)
 	elseif cmd == "offline" then
 		local function offline()
 			show("Offline", function()
-				item("Welcome back", "Your lab earned $" .. num(a), "Collect", K.green, close)
+				title.Text = "Welcome back!"
+				offlineRewards(scroll, a, b, close)
 			end)
 		end
 		if active == "Daily" then

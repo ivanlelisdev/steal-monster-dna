@@ -51,10 +51,11 @@ function E.load(old, now)
 	d.event = ""
 	d.eventEnd = 0
 	d.rate = E.rate(d)
-	local offline = math.floor(math.clamp(now - (d.saved or now), 0, C.offlineCap) * C.offlineShare * d.rate)
+	local away = math.max(0, now - (d.saved or now))
+	local offline = math.floor(math.min(away, C.offlineCap) * C.offlineShare * d.rate)
 	d.saved = now
 	d.money += offline
-	return d, offline
+	return d, offline, away
 end
 local function uid(d)
 	d.serial += 1

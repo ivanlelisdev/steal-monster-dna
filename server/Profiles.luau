@@ -35,7 +35,7 @@ function Profiles.open(player)
 	if not record then
 		return nil
 	end
-	p.data, p.offline = E.load(record.data, os.time())
+	p.data, p.offline, p.away = E.load(record.data, os.time())
 	return p, p.offline
 end
 function Profiles.save(p, release)

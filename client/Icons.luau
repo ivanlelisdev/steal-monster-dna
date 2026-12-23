@@ -33,7 +33,16 @@ local function icon(parent, key)
 		p.CFrame *= CFrame.Angles(0, math.pi / 2, 0)
 	end
 	local roll = -9
-	if key == "Shop" then
+	if key == "Cash" then
+		for i = -1, 1 do
+			local y = i * 0.74
+			part("075632", 0, y, 0, 3.92, 0.68, 2.5)
+			part("40DD56", 0, y + 0.09, 0, 3.93, 0.39, 2.51)
+			part("78FA48", 0, y + 0.31, 0, 3.62, 0.1, 2.22)
+			part(amber, 0, y, 0, 1.02, 0.74, 2.6)
+			part(gold, 0, y + 0.14, 0, 0.94, 0.51, 2.62)
+		end
+	elseif key == "Shop" then
 		part("A03F24", 0, -0.52, 0, 3.5, 2.5, 1.8)
 		part(ink, 0, -0.15, 0.92, 3.1, 1.5, 0.18)
 		part(gold, 0, -0.86, 1.15, 3.85, 0.34, 0.8)

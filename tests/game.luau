@@ -71,7 +71,8 @@ local cash = d.money
 E.tick(d, now + 9, send)
 assert(d.money == cash + d.rate)
 d.saved = now
-local loaded, offline = E.load(serde.decode("json", serde.encode("json", d)), now + 100000)
+local loaded, offline, away = E.load(serde.decode("json", serde.encode("json", d)), now + 100000)
+assert(away == 100000)
 assert(offline == math.floor(d.rate * C.offlineCap * C.offlineShare) and loaded.pets[1].uid == pet.uid)
 assert(select(2, E.load(loaded, loaded.saved)) == 0)
 assert(E.load({ version = 0, money = 55 }, now).slots == 3)
