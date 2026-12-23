@@ -58,3 +58,7 @@ Roblox builds fixed-size meshes on the client and reuses templates. Published ex
 See [testing and limitations](TESTING.md).
 
 [Mutant concept sheets and modular build guide](assets/concepts/README.md)
+
+## Trail Shop
+
+The [shop cards](assets/TrailShop.jpg) use static Studio captures. [TrailFX](client/TrailFX.luau) draws the same 14-stud path in gameplay and in [the capture scene](assets/capture_trail.luau). After changing an effect, recapture that ID into assets/trails, run `./assets/pack_trails.ps1` and rebuild with Rojo. Published experiences need Mesh / Image APIs enabled for these local images. If the client cannot allocate an image the name, multiplier and purchase controls remain available.

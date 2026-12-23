@@ -29,35 +29,7 @@ local function move(p, position)
 	root.CFrame = CFrame.new(position)
 end
 local function outfit(root, trail)
-	local old = root:FindFirstChild("DNA")
-	if old then
-		old:Destroy()
-	end
-	if trail == 0 then
-		return
-	end
-	local t = Instance.new("Trail")
-	t.Name = "DNA"
-	for i = 0, 1 do
-		local name = "TrailPoint" .. i
-		local a = root:FindFirstChild(name) or Instance.new("Attachment")
-		a.Name = name
-		a.Position = Vector3.new(0, 2 * i - 1, 1)
-		a.Parent = root
-		t["Attachment" .. i] = a
-	end
-	local color = C.trails[trail].color
-	t.Color = if trail == 8
-		then ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.new(1, 0, 0)),
-			ColorSequenceKeypoint.new(0.5, Color3.new(0, 1, 0)),
-			ColorSequenceKeypoint.new(1, Color3.new(0, 0, 1)),
-		})
-		else ColorSequence.new(color, color:Lerp(Color3.new(1, 1, 1), 0.6))
-	t.Transparency = NumberSequence.new(0, 1)
-	t.Lifetime = 0.45
-	t.LightEmission = 0.5
-	t.Parent = root
+	root:SetAttribute("TrailId",trail)
 end
 local function sync(p)
 	local d = p.data

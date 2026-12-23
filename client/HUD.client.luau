@@ -9,6 +9,7 @@ local shared = RS:WaitForChild("Shared")
 local C = require(shared:WaitForChild("Config"))
 local Layout = require(shared:WaitForChild("Layout"))
 local Models = require(shared:WaitForChild("Models"))
+local trailShop = require(script.Parent:WaitForChild("TrailShop"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local remote = RS:WaitForChild("Action")
 local new, box, label, button, num = K.new, K.box, K.label, K.button, K.num
@@ -80,17 +81,13 @@ local function renderPreview(parent, id, mutation, x, y, w, h)
 	vp.CurrentCamera = camera
 end
 local top = pin(
-	new(
-		"CanvasGroup",
-		hud,
-		{
-			Name = "Location",
-			Size = UDim2.fromOffset(320, 47),
-			Position = UDim2.fromOffset(0, 7),
-			BackgroundTransparency = 1,
-			Visible = false,
-		}
-	),
+	new("CanvasGroup", hud, {
+		Name = "Location",
+		Size = UDim2.fromOffset(320, 47),
+		Position = UDim2.fromOffset(0, 7),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}),
 	0.5,
 	0
 )
@@ -217,6 +214,8 @@ local function show(name, draw)
 	table.clear(previews)
 	scroll:ClearAllChildren()
 	title.Text = name
+	head.BackgroundColor3 = name == "Trails" and K.violet or K.blue
+	window.BackgroundColor3 = name == "Trails" and Color3.fromHex("7522cf") or K.panel
 	y = 0
 	draw()
 	scroll.CanvasSize = UDim2.fromOffset(0, y + 5)
@@ -451,7 +450,8 @@ open = function(name)
 	if not data then
 		return
 	end
-	if name ~= active then
+	local changed = name ~= active
+	if changed then
 		selected = {}
 		search = ""
 	end
@@ -507,19 +507,8 @@ open = function(name)
 			upgrade(data.chambers .. " chambers", "Grow more DNA at once", C.chambers[data.chambers + 1], "chamber")
 			tabs({ "Clone", "Creatures", "Train" }, jump)
 		elseif name == "Trails" then
-			for i, t in ipairs(C.trails) do
-				local owned = data.trails[tostring(i)]
-				local wearing = data.trail == i
-				item(
-					t.name,
-					num(t.mult) .. "x speed",
-					wearing and "Remove" or owned and "Equip" or "$" .. num(t.price),
-					t.color,
-					function()
-						send("trail", wearing and 0 or i)
-					end
-				)
-			end
+			title.Text = "Trail Shop"
+			trailShop(scroll, data, send, changed)
 		elseif name == "DNA" or name == "Clone" then
 			title.Text = "Cloning   " .. #data.jobs .. " / " .. data.chambers
 			tabs({ "Base", "Creatures" }, jump)
