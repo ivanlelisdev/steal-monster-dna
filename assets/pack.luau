@@ -2,6 +2,7 @@
 local fs = require("@lune/fs")
 local rb = require("@lune/roblox")
 local groups = require("@lune/serde").decode("json", fs.readFile("assets/Island.json"))
+groups.Daily = nil -- Older Blender scenes still include the retired kiosk.
 local island = rb.Instance.new("Model")
 island.Name = "Island"
 local shapes = { box = rb.Enum.PartType.Block, ball = rb.Enum.PartType.Ball, cylinder = rb.Enum.PartType.Cylinder }

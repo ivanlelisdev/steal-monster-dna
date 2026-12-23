@@ -154,11 +154,11 @@ function World.build(callback)
 			{ "Hybrid", "HYBRIDS", plum },
 			{ "Index", "INDEX", lime },
 			{ "Trails", "TRAILS", gold },
-			{ "Daily", "DAILY", lime },
 			{ "Events", "EVENTS", plum },
 			{ "Leaders", "RANKS", aqua },
 		}
 	do
+		if i >= 6 then i += 1 end -- Leave the retired Daily spot open.
 		local side = i <= 4 and -1 or 1
 		station(v(side * (48 + 22 * ((i - 1) % 4)), 0, 12), entry[1], entry[2], entry[3])
 	end

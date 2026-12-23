@@ -133,5 +133,6 @@ local function icon(parent, key)
 	end
 	camera.CFrame = CFrame.lookAt(v(3.9, 3.35, 12.6), Vector3.zero) * CFrame.Angles(0, 0, math.rad(roll))
 	vp.Parent = parent
+	return vp
 end
 return icon

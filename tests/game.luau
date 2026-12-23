@@ -44,6 +44,11 @@ end
 reject("zone")
 doIt("daily")
 reject("daily")
+local daily = E.load(d, now)
+for i = 1, 7 do
+	assert(not E.action(daily, "daily", nil, now + i * 86400, send))
+	assert(daily.dailyStep == i % 7 + 1 and daily.money == d.money + i * C.daily)
+end
 doIt("treadmill")
 doIt("trail", 1)
 local afterPurchase = d.money

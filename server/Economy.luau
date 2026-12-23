@@ -279,6 +279,7 @@ function E.action(d, cmd, arg, now, send)
 		if d.daily >= day then
 			return "Already claimed today"
 		end
+		d.dailyStep = (d.dailyStep or (d.daily > 0 and 1 or 0)) % 7 + 1
 		d.daily = day
 		d.money += C.daily
 		send("toast", "Daily bonus +$" .. C.daily)

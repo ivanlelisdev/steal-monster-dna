@@ -46,7 +46,7 @@ def build(box):
         gem(x, y+q*1.12, z+.08*q, q*.16, ribbon)
 
     shops = [('Sell', -48, ROSE), ('Fusion', -70, SKY), ('Hybrid', -92, LILAC),
-             ('Index', -114, MINT), ('Trails', 48, GOLD), ('Daily', 70, PINK),
+             ('Index', -114, MINT), ('Trails', 48, GOLD),
              ('Events', 92, ROSE), ('Leaders', 114, GOLD)]
     for name, center, accent in shops:
         # Stepped enamel plinth and inset interaction target.
@@ -173,19 +173,6 @@ def build(box):
             b(0, 13.3, 1.6, .53, 7.3, .52, MINT)
             gem(0, 13.6, 2, 2.6, GOLD)
             star(0, 13.6, 4, 1.94, WHITE)
-
-        elif name == 'Daily':
-            present(0, 1, -1.18, 10.5, RED, GOLD)
-            for s in (-1,1):
-                present(5.89*s, 1, 3, 4.24, SKY if s>0 else LILAC, WHITE)
-                present(6.7*s, 1, -2, 3, MINT, PINK)
-                for i in range(5):
-                    star(s*(2+i%2*2), 2+i*1.6, 4.17, 1.1, ROSE)
-                star(s*5.7, 12.66, 0, 2.14, LEMON)
-            for i in range(9):
-                a = (i-4)*pi/10
-                star(8*sin(a), 10.7+8*cos(a), -4, 1+i%2, RAINBOW[i%7])
-            coin(0, 6.5, 4.9, 4.8)
 
         elif name == 'Events':
             # Circus marquee and an oversized clock with brass winding keys.

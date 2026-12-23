@@ -9,6 +9,7 @@ local shared = RS:WaitForChild("Shared")
 local C = require(shared:WaitForChild("Config"))
 local Layout = require(shared:WaitForChild("Layout"))
 local Models = require(shared:WaitForChild("Models"))
+local dailyRewards = require(script.Parent:WaitForChild("Daily"))
 local trailShop = require(script.Parent:WaitForChild("TrailShop"))
 local K = require(script.Parent:WaitForChild("Kit"))
 local remote = RS:WaitForChild("Action")
@@ -208,7 +209,14 @@ local function jump(name)
 	open(name)
 end
 local timers = {}
+local pendingOffline
 close = function()
+	if pendingOffline then
+		local showOffline = pendingOffline
+		pendingOffline = nil
+		showOffline()
+		return
+	end
 	table.clear(timers)
 	active = nil
 	table.clear(previews)
@@ -236,7 +244,7 @@ local function show(name, draw)
 	scroll.Size = sprint and UDim2.fromOffset(692, 304) or UDim2.fromOffset(594, 356)
 	local banner = head:FindFirstChild("SprintHeader")
 	if banner then banner.Visible = sprint end
-	head.BackgroundColor3 = sprint and K.violet or K.blue
+	head.BackgroundColor3 = sprint and K.violet or name == "Daily" and K.gold or K.blue
 	window.BackgroundColor3 = name == "Trails" and Color3.fromHex("7522cf") or K.panel
 	y = 0
 	draw()
@@ -581,13 +589,8 @@ open = function(name)
 				end
 			end
 		elseif name == "Daily" then
-			local ready = data.daily < math.floor(os.time() / 86400)
-			local f = item("$" .. num(C.daily), "Resets at midnight UTC", ready and "Claim" or nil, K.green, function()
-				send("daily")
-			end)
-			if not ready then
-				timer(f, (data.daily + 1) * 86400)
-			end
+			title.Text = "Daily Rewards"
+			dailyRewards(scroll, data, send, timers)
 		elseif name == "Events" then
 			timer(item(data.event ~= "" and data.event or "Next event", "Server event"), data.eventEnd)
 			tabs({ "Leaders", "Daily", "Index" }, jump)
@@ -887,7 +890,8 @@ Run.RenderStepped:Connect(function()
 	guide.Visible = guide.Text ~= "" and not extracting and not active
 	guide.TextColor3 = chasing and K.red or Color3.new(1, 1, 1)
 	for l, finish in pairs(timers) do
-		local s = math.max(0, finish - os.time())
+		local s = math.max(0, finish - math.floor(workspace:GetServerTimeNow()))
+		if active == "Daily" and s == 0 then open("Daily") break end
 		l.Text = string.format("%02d:%02d:%02d", math.floor(s / 3600), math.floor(s / 60) % 60, s % 60)
 	end
 end)
@@ -931,7 +935,9 @@ remote.OnClientEvent:Connect(function(cmd, a, b)
 		wallet.Text = "$" .. num(a.money) .. "  +$" .. num(a.rate) .. "/s"
 		speed.Text = "SPEED  " .. num(C.speed(a))
 		slow.Text = a.slow and "Slow ON" or "Slow"
-		if active and old and (dirty or #old.pets ~= #a.pets or #old.jobs ~= #a.jobs or old.event ~= a.event) then
+		if not old then
+			open("Daily")
+		elseif active and old and (dirty or old.daily ~= a.daily or #old.pets ~= #a.pets or #old.jobs ~= #a.jobs or old.event ~= a.event) then
 			if not string.match(active, "^Confirm") and active ~= "Discovery" and active ~= "Offline" then
 				open(active)
 			end
@@ -968,9 +974,16 @@ remote.OnClientEvent:Connect(function(cmd, a, b)
 	elseif cmd == "gain" then
 		pop("+" .. num(a) .. " Speed", K.blue)
 	elseif cmd == "offline" then
-		show("Offline", function()
-			item("Welcome back", "Your lab earned $" .. num(a), "Collect", K.green, close)
-		end)
+		local function offline()
+			show("Offline", function()
+				item("Welcome back", "Your lab earned $" .. num(a), "Collect", K.green, close)
+			end)
+		end
+		if active == "Daily" then
+			pendingOffline = offline
+		else
+			offline()
+		end
 	elseif cmd == "reveal" then
 		burst(C.rarities[C.creatures[a.id].rarity].color)
 		play(1.9)
