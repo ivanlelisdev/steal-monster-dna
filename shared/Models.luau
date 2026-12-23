@@ -16,6 +16,13 @@ function Models.make(id, mutation)
 			groups[p[1]] = group
 		end
 		local part = Instance.new("Part")
+		if p[11] == "Ball" then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = part
+		elseif p[11] then
+			part.Shape = Enum.PartType[p[11]]
+		end
 		part.Name = p[1] .. i
 		part.Size = Vector3.new(p[6], p[7], p[8])
 		part.CFrame = CFrame.new(p[3], p[4], p[5]) * CFrame.Angles(math.rad(p[10]), 0, math.rad(p[9]))
@@ -30,7 +37,7 @@ function Models.make(id, mutation)
 				tint = Color3.fromHSV((p[4] * 0.22) % 1, 0.85, 1)
 			end
 			color = color:Lerp(tint, 0.66)
-			if p[5] > -1 and p[4] > 3 then
+			if p[5] > -1 and p[4] > 3 and part.Size.Magnitude < 1.6 then
 				part.Material = Enum.Material.Neon
 			end
 		end
@@ -70,11 +77,13 @@ function Models.make(id, mutation)
 	return model
 end
 
-function Models.animate(model, pose, t)
-	local base, scale = model:GetPivot(), model:GetScale()
+function Models.animate(model, pose, t, origin)
+	local base, scale = origin or model:GetPivot(), model:GetScale()
 	local step = pose == "run" and 12 or pose == "walk" and 6 or 0
+	local breath = math.sin(t * 2.5)
+	local look = math.sin(t * 1.35)
 	local wave = math.sin(t * step)
-	local lift = 0.07 * math.sin(t * 3) + 0.18 * math.abs(wave)
+	local lift = 0.115 * breath + 0.18 * math.abs(wave)
 	if pose == "celebrate" then
 		lift = math.abs(math.sin(t * 6))
 	end
@@ -86,13 +95,25 @@ function Models.animate(model, pose, t)
 			continue
 		end
 		local name = group.Name
-		local side = name == "Left" and -1 or name == "Right" and 1 or 0
+		local side = name:match("Left$") and -1 or name:match("Right$") and 1 or 0
+		if name:match("^Rear") or name:match("^Arm") then
+			side = -side
+		end
 		local swing = side * wave
 		local flap = name == "WingLeft" and -1 or name == "WingRight" and 1 or 0
-		local bob = side == 0 and lift or math.max(0, swing * 0.32)
-		local angle = name == "Head" and pitch + 0.05 * math.sin(t * 3) or swing * 0.24
-		local roll = flap * 0.32 * math.sin(t * 8) + shake
-		local yaw = name == "Tail" and 0.28 * math.sin(t * 4) or 0
+		local bob = (side == 0 or flap ~= 0) and lift or math.max(0, swing * 0.45)
+		local head = name == "Head" or name == "Twin"
+		local angle = head and pitch + 0.11 * math.sin(t * 2.5 + 0.6) or swing * 0.24
+		local roll = flap * (step == 0 and 0.17 * breath or 0.34 * math.sin(t * 8)) + shake
+		local yaw = name == "Tail" and 0.38 * math.sin(t * 3) or 0
+		if head then
+			yaw = (name == "Twin" and -1 or 1) * look * (pose == "idle" and 0.42 or 0.09)
+			roll += 0.06 * breath
+		elseif name == "Body" then
+			roll += 0.045 * look
+		elseif name:match("^Arm") and step == 0 then
+			angle = breath * 0.09
+		end
 		group:PivotTo(
 			base
 				* CFrame.new((rest.Position + Vector3.new(0, bob, swing * 0.35)) * scale)

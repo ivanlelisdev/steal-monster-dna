@@ -11,6 +11,7 @@ local function place(g, pos, dir)
 end
 local function reset(g)
 	g.owner = nil
+	g.clock = 0
 	g.model:SetAttribute("Pose", "Idle")
 	place(g, Layout.centers[g.zone], Vector3.zAxis)
 end
@@ -27,6 +28,30 @@ function Hunt.build()
 		model:AddTag("Guardian")
 	end
 end
+-- A closed path through spawn, with a sniff/look break every quarter turn.
+function Hunt.patrol(dt)
+	for zone, g in guardians do
+		if g.owner then
+			continue
+		end
+		local walk = 4 + zone * 0.25
+		local cycle = walk + 2
+		g.clock = (g.clock + dt) % (4 * cycle)
+		local elapsed = g.clock % cycle
+		local moving = elapsed < walk
+		local pose = moving and "Walk" or "Idle"
+		if g.model:GetAttribute("Pose") ~= pose then
+			g.model:SetAttribute("Pose", pose)
+		end
+		local theta = (math.floor(g.clock / cycle) + math.min(elapsed / walk, 1)) * math.pi / 2
+		local x, z = math.sin(theta), math.cos(theta)
+		local pos = Layout.centers[zone] + Vector3.new(19 * x, 0, 13 * (z - 1))
+		if (pos - g.pos).Magnitude > 0.001 then
+			place(g, pos, Vector3.new(19 * z, 0, -13 * x))
+		end
+	end
+end
+
 function Hunt.clear(p)
 	local g = p.guardian
 	if not g then

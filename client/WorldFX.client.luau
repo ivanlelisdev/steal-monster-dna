@@ -1,9 +1,32 @@
 local Models = require(game.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Models"))
 local tags = game:GetService("CollectionService")
-local poses = { Idle = "idle", Run = "run", Sleep = "sleep", Reaction = "extract", Attack = "attack" }
+local poses = { Walk = "walk", Idle = "idle", Run = "run", Sleep = "sleep", Reaction = "extract", Attack = "attack" }
 local function near(camera, point, radius)
 	return (camera - point).Magnitude < radius
 end
+
+-- Server patrol updates move the whole model. Reapply the local pose before drawing.
+local rendered = setmetatable({}, { __mode = "k" })
+game:GetService("RunService").PreRender:Connect(function(dt)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	for _, model in tags:GetTagged("Guardian") do
+		local target = model:GetPivot()
+		if not model.PrimaryPart or not near(camera.CFrame.Position, target.Position, 180) then
+			rendered[model] = nil
+			continue
+		end
+		local pose = poses[model:GetAttribute("Pose")] or "idle"
+		local previous = rendered[model]
+		if pose == "walk" and previous and (target.Position - previous.Position).Magnitude < 5 then
+			target = previous:Lerp(target, 1 - math.exp(-18 * dt))
+		end
+		rendered[model] = target
+		Models.animate(model, pose, os.clock() + (model:GetAttribute("Zone") or 0), target)
+	end
+end)
 
 while task.wait(1 / 20) do
 	local camera = workspace.CurrentCamera
@@ -19,21 +42,17 @@ while task.wait(1 / 20) do
 				* CFrame.Angles(0, t * 2, math.pi / 4)
 		end
 	end
-	for _, model in tags:GetTagged("Guardian") do
-		if near(eye, model:GetPivot().Position, 150) then
-			Models.animate(model, poses[model:GetAttribute("Pose")] or "idle", t)
-		end
-	end
 	for _, model in tags:GetTagged("LabPet") do
 		local home = model:GetAttribute("Home")
 		if not home or not near(eye, home, 75) then
 			continue
 		end
-		local phase = t * 0.52 + model:GetAttribute("Phase")
+		local clock = (t + model:GetAttribute("Phase") * 2) % 16
+		local phase = math.min(clock, 12) * math.pi / 6
 		local x, z = math.sin(phase), math.cos(phase)
 		local pos = home + Vector3.new(x * 2.8, 0, z * 1.55)
 		model:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(z * 2.8, 0, -x * 1.55)))
-		Models.animate(model, "walk", t)
+		Models.animate(model, clock < 12 and "walk" or "idle", t + model:GetAttribute("Phase"))
 	end
 	for _, dash in tags:GetTagged("BeltMark") do
 		if near(eye, dash.Position, 65) then
