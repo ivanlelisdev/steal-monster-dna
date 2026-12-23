@@ -42,9 +42,4 @@ while task.wait(1 / 20) do
 			)
 		end
 	end
-	for _, cube in tags:GetTagged("PrizeCube") do
-		if near(eye, cube.Position, 110) then
-			cube.Orientation = Vector3.new(0, t * 55 + cube:GetAttribute("Offset") * 40, 45)
-		end
-	end
 end

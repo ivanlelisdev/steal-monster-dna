@@ -635,8 +635,12 @@ for i, name in ipairs({ "Shop", "Index", "Slow", "DNA", "Creatures", "Daily", "E
 		b.Position = UDim2.new(left and 0 or 1, left and x or -x, 0, 98 + math.floor(index / 3) * 80)
 	end
 	l.Text = name
-	l.Size = UDim2.fromOffset(82, 24)
-	l.Position = UDim2.fromOffset(-5, 45)
+	l.Size = UDim2.fromOffset(74, 22)
+	l.Position = UDim2.fromOffset(-1, 46)
+	l.ZIndex = 2
+	local shadow = box(b, 13, 38, 46, 8, K.ink)
+	shadow.BackgroundTransparency = 0.68
+	new("UICorner", shadow, { CornerRadius = UDim.new(1, 0) })
 	K.icon(b, name)
 	buttons[name] = b
 	local function help()

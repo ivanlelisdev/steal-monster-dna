@@ -1,6 +1,10 @@
 # Verification
 
-## Roblox Studio
+## Blender environment pass
+
+Studio loaded the static island in Edit mode. Inspected all five sections, shops and pens. Play produced eight sidebar previews and five guardians. Tested a center run to the gorilla, release, escape, cloning, passive income and treadmill in the initial Blender build. After adding waterfalls, palms and blossoms, reran the five simulated pursuits and walked to the sell pad. Checked the final side rail adjustment visually in Edit mode. Run `lune run tests/island` to compare the saved place with the packed model. Device checks below predate this artwork.
+
+## Earlier Roblox Studio checks
 
 - Opened the local Rojo place and ran Play. Observed the lab spawn, five guardians and HUD. Used simulated keyboard input to hold and release E and directed the humanoid through the gate. Verified DNA cloning, an equipped pet and increasing money. Observed a Spriglet earning $5 per second.
 - Tested a failed escape. The server sent the impact and loss notifications. Humanoid.PlatformStand became true and returned to false after recovery.

@@ -1,11 +1,50 @@
 {
- "name":"Steal Monster DNA",
- "tree":{
-  "$className":"DataModel",
-  "ReplicatedStorage":{"Route":{"$path":"skills/roblox-monster-route/scripts/Route.luau"},"Shared":{"$path":"shared"},"Action":{"$className":"RemoteEvent"}},
-  "ServerScriptService":{"Lab":{"$path":"server"}},
-  "StarterPlayer":{"StarterPlayerScripts":{"Lab":{"$path":"client"}}},
-  "Workspace":{"$properties":{"FilteringEnabled":true,"FallenPartsDestroyHeight":-80}},
-  "SoundService":{"$properties":{"RespectFilteringEnabled":true}}
- }
+  "name": "Steal Monster DNA",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Route": {
+        "$path": "skills/roblox-monster-route/scripts/Route.luau"
+      },
+      "Shared": {
+        "$path": "shared"
+      },
+      "Action": {
+        "$className": "RemoteEvent"
+      }
+    },
+    "ServerScriptService": {
+      "Lab": {
+        "$path": "server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Lab": {
+          "$path": "client"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "FilteringEnabled": true,
+        "FallenPartsDestroyHeight": -80
+      },
+      "Island": {
+        "$path": "assets/Island.rbxm"
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 14,
+        "Brightness": 2,
+        "GlobalShadows": true
+      }
+    }
+  }
 }
