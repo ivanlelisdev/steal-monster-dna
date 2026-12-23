@@ -70,20 +70,67 @@ return function(root, id, height)
 		p.Size = NumberSequence.new(size, 0)
 		p.Transparency = NumberSequence.new(0.06, 1)
 		table.insert(particles, p)
+		return p
 	end
 	if id == 5 then
 		emit("fire_main", hex("ffdf44"), hex("ff2300"), 3.1, 76, 8)
-	elseif id == 7 or id >= 9 then
+	elseif id >= 9 then
 		emit("smoke_main", color, accent, 2.5, 42, 2)
 	end
-	emit(
-		"sparkles_main",
-		id == 5 and accent or Color3.new(1, 1, 1),
-		color,
-		id == 6 and 1.9 or 1.1,
-		id >= 4 and 52 or 21,
-		3
-	)
+	if id == 7 then
+		-- Large drops swell then fall, with smaller splashes above the ribbon.
+		for i = 1, 2 do
+			local drops =
+				emit("sparkles_main", i == 1 and hex("65be00") or hex("e6ff52"), color, 1, i == 1 and 62 or 35, -35)
+			drops.Texture = "rbxasset://textures/whiteCircle.png"
+			drops.LightEmission = 0.12
+			drops.Speed = NumberRange.new(i * 3, i * 5)
+			drops.SpreadAngle = Vector2.new(85, 85)
+			drops.Lifetime = NumberRange.new(0.28, 0.55)
+			local r = i == 1 and 1.18 or 0.4
+			drops.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, r * 0.6),
+				NumberSequenceKeypoint.new(0.32, r),
+				NumberSequenceKeypoint.new(1, 0),
+			})
+			drops.Transparency = NumberSequence.new(0.02, 0.28)
+		end
+	elseif id == 6 or id == 9 then
+		local gold = id == 6
+		local stars = emit(
+			"sparkles_main",
+			gold and hex("fff975") or hex("fffaff"),
+			gold and hex("ff9900") or hex("ff42fa"),
+			2,
+			68,
+			3
+		)
+		stars.Speed = NumberRange.new(6, 11)
+		stars.SpreadAngle = Vector2.new(130, 130)
+		stars.Transparency = NumberSequence.new(0.02, 0.56)
+		stars.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.35),
+			NumberSequenceKeypoint.new(0.23, 2.3),
+			NumberSequenceKeypoint.new(0.58, 0.65),
+			NumberSequenceKeypoint.new(0.75, 1.4),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		local dust = emit(
+			"fire_sparks_main",
+			gold and hex("ffb300") or hex("70eeff"),
+			gold and hex("ffe445") or accent,
+			1.5,
+			54,
+			-5
+		)
+		dust.Texture = "rbxasset://textures/whiteCircle.png"
+		dust.Size = NumberSequence.new(0.22, 0)
+		dust.SpreadAngle = Vector2.new(140, 140)
+		dust.Speed = NumberRange.new(4, 10)
+		dust.LightEmission = 0.65
+	else
+		emit("sparkles_main", id == 5 and accent or Color3.new(1, 1, 1), color, 1.1, id >= 4 and 52 or 21, 3)
+	end
 	-- Keep a small halo attached at the source as sparks drift away.
 	emit("fire_main", color, accent, 2.8, 38, 0)
 	local halo = particles[#particles]
@@ -175,7 +222,11 @@ return function(root, id, height)
 			local side = i == 1 and 0 or math.sin(phase) * 0.87
 			local y = i == 1 and 0 or 0.25 + math.cos(phase) * 0.6
 			local width = i == 1 and 0.66 or 0.18
-			if id == 8 then
+			if id == 7 then
+				width = i == 1 and 0.76 + 0.31 * math.sin(now * 16) or 0.31
+				side *= 0.67
+				y *= 0.48
+			elseif id == 8 then
 				side = (i - 4) * 0.32
 				y = 0.16 * math.sin(now * 9 + i * 0.4)
 				width = 0.19

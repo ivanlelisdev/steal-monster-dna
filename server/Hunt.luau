@@ -113,9 +113,23 @@ local function ragdoll(p, root)
 		return
 	end
 	local joints, parts = {}, {}
+	root:SetNetworkOwner(nil)
 	hum.PlatformStand = true
+	hum.AutoRotate = false
 	for _, motor in character:GetDescendants() do
 		if
+			motor:IsA("AnimationConstraint")
+			and motor.Enabled
+			and motor.Name ~= "Neck"
+			and motor.Attachment0
+			and motor.Attachment1
+			and motor.Attachment0.Parent ~= root
+			and motor.Attachment1.Parent ~= root
+		then
+			-- Upgraded avatars already have passive ball sockets.
+			table.insert(joints, motor)
+			motor.Enabled = false
+		elseif
 			motor:IsA("Motor6D")
 			and motor.Name ~= "Neck"
 			and motor.Part0
@@ -142,7 +156,14 @@ local function ragdoll(p, root)
 			motor.Enabled = false
 		end
 	end
-	root:ApplyImpulse(Vector3.new(0, 32, 26) * root.AssemblyMass)
+	-- Replace sprint momentum so even a fast runner tumbles toward the plaza.
+	local launch = Vector3.new(0, 59, 66)
+	for _, part in character:GetChildren() do
+		if part:IsA("BasePart") then
+			part.AssemblyLinearVelocity = launch
+			part.AssemblyAngularVelocity = Vector3.new(10, 2, 0)
+		end
+	end
 	p.stunned = true
 	p.send("impact")
 	task.delay(1.35, function()
@@ -154,10 +175,15 @@ local function ragdoll(p, root)
 		for _, v in parts do
 			v:Destroy()
 		end
-		if hum.Parent then
+		if hum.Parent and root.Parent and hum.Health > 0 then
+			root.AssemblyAngularVelocity = Vector3.zero
+			root:SetNetworkOwnershipAuto()
+			hum.AutoRotate = true
 			hum.PlatformStand = false
 			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
 		end
+		p.lastPos = nil
+		p.budget = 12
 		p.stunned = false
 	end)
 end
