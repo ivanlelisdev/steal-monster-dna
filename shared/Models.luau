@@ -1,6 +1,7 @@
 local Recipes = require(script.Parent:WaitForChild("Parts"))
 local Config = require(script.Parent:WaitForChild("Config"))
 local Models = {}
+local sculpt = game:GetService("RunService"):IsClient() and require(script.Parent:WaitForChild("Sculpt"))
 
 function Models.make(id, mutation)
 	local model = Instance.new("Model")
@@ -74,10 +75,18 @@ function Models.make(id, mutation)
 		end
 	end
 	model:SetAttribute("DNA", id)
+	model:SetAttribute("Mutation", mutation)
+	if sculpt and id <= 40 then
+		task.defer(sculpt, model)
+	end
 	return model
 end
 
 function Models.animate(model, pose, t, origin)
+	if sculpt then
+		sculpt(model)
+	end
+	local skin = model:FindFirstChild("Sculpt")
 	local base, scale = origin or model:GetPivot(), model:GetScale()
 	local step = pose == "run" and 12 or pose == "walk" and 6 or 0
 	local breath = math.sin(t * 2.5)
@@ -89,9 +98,9 @@ function Models.animate(model, pose, t, origin)
 	end
 	local pitch = pose == "sleep" and -0.32 or pose == "attack" and -0.2 - 0.23 * math.sin(t * 12) or 0
 	local shake = pose == "extract" and 0.14 * math.sin(t * 22) or 0
-	for _, group in model:GetChildren() do
+	for _, group in (skin or model):GetChildren() do
 		local rest = group:GetAttribute("Rest")
-		if not rest or not group.PrimaryPart then
+		if not rest or (not skin and not group.PrimaryPart) then
 			continue
 		end
 		local name = group.Name

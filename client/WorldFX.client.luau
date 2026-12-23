@@ -35,6 +35,12 @@ while task.wait(1 / 20) do
 	end
 	local eye = camera.CFrame.Position
 	local t = os.clock()
+	-- Distant client meshes still need to follow their replicated patrol roots.
+	for _, model in tags:GetTagged("Guardian") do
+		if model.PrimaryPart and model:FindFirstChild("Sculpt") and not near(eye, model:GetPivot().Position, 180) then
+			Models.animate(model, poses[model:GetAttribute("Pose")] or "idle", t + (model:GetAttribute("Zone") or 0))
+		end
+	end
 	for _, sample in tags:GetTagged("Sample") do
 		local origin = sample:GetAttribute("Origin")
 		if origin and sample.Transparency < 1 and near(eye, origin, 65) then

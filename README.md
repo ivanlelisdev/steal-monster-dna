@@ -14,7 +14,7 @@ Open [StealMonsterDNA.rbxl](StealMonsterDNA.rbxl) in Roblox Studio and press **P
 
 **Y** focuses the menu controls on gamepad. **B** closes a window. Use Settings for music, sounds, shake and visual effects.
 
-[Course](assets/Route.jpg) · [Plaza](assets/Plaza.jpg) · [Research pens](assets/Habitat.jpg) · [Discovery](assets/Reveal.jpg) · [Phone](assets/Phone.jpg) · [Tablet](assets/Tablet.jpg) · [Blender roster](assets/Preview.png)
+[Course](assets/Route.jpg) · [Plaza](assets/Plaza.jpg) · [Research pens](assets/Habitat.jpg) · [Discovery](assets/Reveal.jpg) · [Phone](assets/Phone.jpg) · [Tablet](assets/Tablet.jpg) · [Blender roster](assets/Mutants.png)
 
 ## Development
 
@@ -45,11 +45,15 @@ Running `python assets/island.py --render` regenerates the whole scene from grou
 
 ## Creature art pipeline
 
-[Editable Blender scene](assets/Roster.blend) · [Batch GLB](assets/Roster.glb) · [Generator](assets/build.py)
+[Blender roster](assets/Mutants.blend) · [GLB](assets/Mutants.glb) · [Full render](assets/Mutants.png) · [Blender trio](assets/Trio.png) · [Studio viewport test](assets/StudioTrio.jpg)
 
-The scene contains 30 collectible species, five guardians, five hybrids and six scenery or equipment models. A single batch export contains separately named roots. Roblox builds corresponding models from generated part data, with procedural poses and sockets in Models.luau. Studio uses flat part edges. The Blender export has bevels. The HUD renders 3D miniatures from client/Icons.luau.
+The 40 species use modular Blender meshes. Each root has a numeric `species` property matching the gameplay ID. Keep those IDs and the child pivot names when editing. The display layout and root rotation are ignored by the game exporter. Materials use six-digit hex names for vertex colors.
 
-To regenerate, use an isolated Python 3.11 environment with `pip install "numpy<2" bpy==4.3.0` and run `python assets/build.py`. This resets the generator's Blender scene and replaces the roster, preview and shared/Parts.luau. Back up hand edits first. Rebuild with Rojo afterward.
+To export saved edits, use an isolated Python 3.11 environment with `pip install "numpy<2" bpy==4.3.0`. Run `python assets/pack_mutants.py` and then `rojo build -o StealMonsterDNA.rbxl`. The packer reduces geometry in memory, writes one geometry file per species and leaves the Blender file untouched. Run [the client check](tests/sculpt.luau) in Studio during Play.
+
+To regenerate the original art from code, run `python assets/trio.py` and `python assets/mutants.py` before packing. These overwrite the corresponding Blender scenes, renders and GLBs. Back up any hand edits first.
+
+Roblox builds fixed-size meshes on the client and reuses templates. Published experiences need [Mesh / Image APIs enabled](https://create.roblox.com/docs/reference/engine/classes/EditableMesh). If access or device memory is unavailable, the legacy part rig remains visible. The legacy [generator](assets/build.py) maintains that fallback and six scenery objects.
 
 See [testing and limitations](TESTING.md).
 
