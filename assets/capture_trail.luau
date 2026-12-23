@@ -54,12 +54,12 @@ local equip = require(game.Players.LocalPlayer.PlayerScripts.Lab.TrailFX)
 local fx = equip(emitter, ID, 3)
 f.Destroying:Connect(fx.clear)
 -- Hold the simulated run while Studio takes the screenshot.
-for _, s in fx.strands do
-	s.t.Lifetime = 8
-end
 for j = 0, 36 do
 	emitter.Position = v(0, 1163, 16 - j * 16 / 36)
 	fx.step(emitter.Position, j / 45)
+	for _, s in fx.strands do
+		s.t.Lifetime = 8
+	end
 	game:GetService("RunService").RenderStepped:Wait()
 end
 for _, p in fx.particles do

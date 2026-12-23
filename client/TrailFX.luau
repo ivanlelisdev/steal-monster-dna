@@ -11,14 +11,26 @@ return function(root, id, height)
 		table.insert(owned, a)
 		return a
 	end
-	local base = v(0, 0.62 - height, 0.22)
+	local base = v(0, 0.78 - height, 0)
 	local center = attach()
 	center.Position = base
 	local light = Instance.new("PointLight", center)
 	light.Color = color
-	light.Range = 7
+	light.Range = 8
 	light.Brightness = 0
 	light.Shadows = false
+	-- Bridge the last simulation sample to the moving root, even between trail updates.
+	local anchor = attach()
+	anchor.Parent = workspace.Terrain
+	local bridge = Instance.new("Beam", center)
+	bridge.Attachment0, bridge.Attachment1 = center, anchor
+	bridge.Enabled = false
+	bridge.FaceCamera = true
+	bridge.Width0, bridge.Width1 = 0.32, 1.15
+	bridge.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.55), color)
+	bridge.LightEmission = 0.78
+	bridge.LightInfluence = 0
+	bridge.Transparency = NumberSequence.new(0.04, 0.6)
 	local count = id == 8 and 7 or 3
 	for i = 1, count do
 		local a, b = attach(), attach()
@@ -29,10 +41,14 @@ return function(root, id, height)
 		t.MaxLength = 19
 		t.Lifetime = id == 8 and 0.84 or i == 1 and 0.73 or 0.54
 		t.LightInfluence = 0
-		t.LightEmission = id == 10 and 0.07 or 0.32
+		t.LightEmission = id == 10 and 0.18 or 0.62
 		t.Color = id == 8 and ColorSequence.new(hex(rainbow[i]))
 			or ColorSequence.new(i == 1 and color or accent, i == 1 and accent or color)
-		t.WidthScale = NumberSequence.new(1, 0)
+		t.WidthScale = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.48),
+			NumberSequenceKeypoint.new(0.16, 1),
+			NumberSequenceKeypoint.new(1, 0),
+		})
 		t.Transparency = NumberSequence.new(id == 4 and 0.45 or 0.04, 1)
 		t.Enabled = false
 		strands[i] = { a = a, b = b, t = t }
@@ -68,6 +84,13 @@ return function(root, id, height)
 		id >= 4 and 52 or 21,
 		3
 	)
+	-- Keep a small halo attached at the source as sparks drift away.
+	emit("fire_main", color, accent, 2.8, 38, 0)
+	local halo = particles[#particles]
+	halo.LockedToPart = true
+	halo.Speed = NumberRange.new(0.6)
+	halo.Lifetime = NumberRange.new(0.12, 0.23)
+	halo.Transparency = NumberSequence.new(0.35, 1)
 	if id == 4 then
 		for i = 1, 12 do
 			local a, b = attach(), attach()
@@ -92,9 +115,20 @@ return function(root, id, height)
 	end
 	local last, moved, flash = nil, -1, -1
 	local running = false
+	local prevTime, speed = nil, 0
 	local function step(pos, now)
 		local distance = last and (last - pos).Magnitude or 0
+		local dt = prevTime and now - prevTime or 0
+		prevTime = now
+		bridge.Enabled = distance > 0.015 and distance <= 18
+		if bridge.Enabled then
+			anchor.WorldPosition = center.WorldPosition + last - pos
+			if dt > 0 then
+				speed += (distance / dt - speed) * math.min(1, dt * 18)
+			end
+		end
 		if distance > 18 then
+			speed = 0
 			for _, s in strands do
 				s.t:Clear()
 			end
@@ -124,11 +158,19 @@ return function(root, id, height)
 				end
 			end
 		end
-		light.Brightness = active and 1.6 + 0.5 * math.sin(now * 18) or 0
+		light.Brightness = active and 2.8 + 0.65 * math.sin(now * 18) or 0
 		if not active then
 			return
 		end
 		for i, s in strands do
+			-- At sprint speed MaxLength cuts off the tail before it has time to fade.
+			local lifetime = math.min(
+				id == 8 and 0.84 or i == 1 and 0.73 or 0.54,
+				(i == 1 or id == 8) and 18 / math.max(speed, 1) or 14 / math.max(speed, 1)
+			)
+			if math.abs(s.t.Lifetime - lifetime) > 0.006 then
+				s.t.Lifetime = lifetime
+			end
 			local phase = now * (id == 5 and 23 or 10) + i * math.pi
 			local side = i == 1 and 0 or math.sin(phase) * 0.87
 			local y = i == 1 and 0 or 0.25 + math.cos(phase) * 0.6

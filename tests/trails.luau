@@ -10,10 +10,13 @@ for id in ipairs(require(game.ReplicatedStorage.Shared.Config).trails) do
 		fx.step(root.Position, i * 0.05)
 	end
 	assert(fx.strands[1].t.Enabled and fx.particles[1].Enabled)
+	assert(fx.strands[1].t.Lifetime < 0.5)
+	assert(root:FindFirstChildWhichIsA("Beam", true).Enabled)
 	if id == 4 then
 		assert(#workspace.Terrain:GetChildren() > terrainCount)
 	end
 	fx.step(root.Position, 1)
+	assert(not root:FindFirstChildWhichIsA("Beam", true).Enabled)
 	assert(not fx.particles[1].Enabled and not fx.strands[1].t.Enabled)
 	fx.step(root.Position + Vector3.xAxis, 1.1)
 	assert(fx.particles[1].Enabled)
