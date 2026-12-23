@@ -1,0 +1,168 @@
+local Color = if game then Color3 else require("@lune/roblox").Color3
+local C = {
+	daily = 500,
+	hold = 6,
+	range = 18,
+	duration = 8,
+	maxPets = 120,
+	maxDNA = 30,
+	offlineCap = 8 * 3600,
+	offlineShare = 0.25,
+	autosave = 60,
+	lease = 180,
+	eventPeriod = 480,
+	eventDuration = 150,
+	events = { "Golden Rush", "Sleeping Giants", "Mutation Storm" },
+	slots = { [4] = 750, [5] = 3500, [6] = 18000, [7] = 95000, [8] = 550000 },
+	chambers = { [2] = 5000, [3] = 80000 },
+	passes = {
+		{ name = "Extra slot", id = 0 },
+		{ name = "Bonus chamber", id = 0 },
+		{ name = "VIP", id = 0 },
+		{ name = "Rainbow trail", id = 0 },
+		{ name = "Fast cloning", id = 0 },
+	},
+	recipes = {
+		{ a = 2, b = 8, result = 36 },
+		{ a = 22, b = 26, result = 37 },
+		{ a = 14, b = 4, result = 38 },
+		{ a = 17, b = 22, result = 39 },
+		{ a = 5, b = 22, result = 40 },
+	},
+	zones = {},
+	creatures = {},
+	treadmill = {},
+	weights = { 62, 23, 10, 3.8, 1, 0.2 },
+	levels = { 25, 50, 75, 100, 150 },
+}
+local function palette(names, colors, mults)
+	local result = {}
+	for i, name in names do
+		result[i] = { name = name, color = Color.fromHex(colors[i]), mult = mults and mults[i] or 1 }
+	end
+	return result
+end
+C.rarities = palette(
+	{ "Normal", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Cosmic", "Secret", "Divine", "Celestial" },
+	{ "ABB4C7", "54ED75", "43B5FF", "BB65FF", "FFCA36", "FF455E", "6746EC", "28243B", "FFF5BD", "76FFFF" }
+)
+C.mutations = palette(
+	{ "Normal", "Golden", "Frozen", "Toxic", "Magma", "Crystal", "Rainbow", "Galaxy", "Void", "Glitched" },
+	{ "FFFFFF", "FFCE26", "80EEFF", "95FF36", "FF5328", "CB93FF", "FF78B6", "6950EC", "35255B", "38FFCA" },
+	{ 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 }
+)
+C.stages = {
+	{ name = "Normal", mult = 1 },
+	{ name = "Big", mult = 4 },
+	{ name = "Huge", mult = 16 },
+	{ name = "Titan", mult = 64 },
+	{ name = "Colossal", mult = 256 },
+}
+C.trails = palette(
+	{ "White", "Green", "Blue", "Lightning", "Flame", "Golden", "Toxic", "Rainbow", "Galaxy", "Void" },
+	{ "F6FBFF", "55F788", "29BAFF", "FFE966", "FF5A22", "FFBE24", "B3FF00", "FF78CB", "795FFF", "422B6A" },
+	{ 1.05, 1.08, 1.11, 1.15, 1.2, 1.25, 1.3, 1.36, 1.42, 1.5 }
+)
+for i, p in { 150, 600, 1800, 5000, 14000, 40000, 100000, 320000, 950000, 3000000 } do
+	C.trails[i].price = p
+end
+for i, p in { 0, 300, 1200, 4800, 18000, 68000, 256000, 1000000 } do
+	C.treadmill[i] = { price = p, gain = 2 ^ (i - 1) * 0.25 }
+end
+for i, name in { "Grasslands", "Desert", "Frozen Tundra", "Volcano", "Radioactive Wasteland" } do
+	C.zones[i] = {
+		name = name,
+		price = ({ 0, 1200, 11000, 80000, 550000 })[i],
+		color = Color.fromHex(({ "7FDE4F", "FFC85E", "82EFFF", "FF6945", "BCFF43" })[i]),
+		speed = ({ 13, 21, 31, 45, 62 })[i],
+	}
+end
+for id, name in
+	{
+		"Spriglet",
+		"Moss Kong",
+		"Clovercap",
+		"Skybeak",
+		"Bramblehorn",
+		"Sunmane",
+		"Dune Pup",
+		"Sandpinch",
+		"Cactuskip",
+		"Emberwing",
+		"Relic Ram",
+		"Pharaoh Rex",
+		"Snowcub",
+		"Glacier Wolf",
+		"Flurry Puff",
+		"Aurora Owl",
+		"Tuskberg",
+		"Icefang",
+		"Ashling",
+		"Coalclaw",
+		"Cinder Imp",
+		"Pyro Drake",
+		"Basalt Bull",
+		"Blaze Rex",
+		"Oozelet",
+		"Toxin Shark",
+		"Spore Orb",
+		"Neon Bat",
+		"Scrap Rhino",
+		"Gamma Rex",
+		"Giant Gorilla",
+		"Sand Colossus",
+		"Frost Titan",
+		"Magma Dragon",
+		"Toxic Behemoth",
+		"Venom Kong",
+		"Abyss Drake",
+		"Skyfang",
+		"Frostwing",
+		"Thornclaw",
+	}
+do
+	local z = if id <= 30 then math.ceil(id / 6) else (id - 1) % 5 + 1
+	local rank = (id - 1) % 6 + 1
+	local income = ({ 5, 10, 18, 35, 70, 160 })[rank] * 4 ^ (z - 1)
+	C.creatures[id] = {
+		name = name,
+		zone = z,
+		rarity = if id > 35 then 10 elseif id > 30 then z + 4 else rank + z - 1,
+		income = income,
+		minSize = 0.85,
+		maxSize = 1.2,
+	}
+end
+for _, r in C.recipes do
+	local a, b = C.creatures[r.a], C.creatures[r.b]
+	local c = C.creatures[r.result]
+	c.zone = math.max(a.zone, b.zone)
+	c.income = (a.income + b.income) * 5
+end
+function C.income(p)
+	return math.floor(
+		C.creatures[p.id].income * C.stages[p.stage].mult * C.mutations[p.mutation].mult * (p.size or 1) + 0.5
+	)
+end
+function C.sell(p)
+	return 15 * C.income(p)
+end
+function C.speed(d)
+	return if d.slow then 16 else math.min(140, d.speed) * (C.trails[d.trail] and C.trails[d.trail].mult or 1)
+end
+function C.rebirthCost(count)
+	return 1000000 * (count + 1) ^ 2
+end
+function C.reward(zone, percent)
+	return 0.01 + percent * 0.0015 + zone * 0.01
+end
+function C.percent(seconds)
+	local amount = 0
+	for _, level in C.levels do
+		if seconds >= C.hold * level / 150 then
+			amount = level
+		end
+	end
+	return amount
+end
+return C

@@ -1,0 +1,333 @@
+local Players = game:GetService("Players")
+local Market = game:GetService("MarketplaceService")
+local Rep = game.ReplicatedStorage
+local Action = Rep.Action
+local C = require(Rep.Shared.Config)
+local Layout = require(Rep.Shared.Layout)
+local World = require(script.Parent.World)
+local Hunt = require(script.Parent.Hunt)
+local Profiles = require(script.Parent.Profiles)
+local E = require(script.Parent.Economy)
+local sessions, plots, waiting = {}, {}, {}
+local closing = false
+local pending = 0
+local function rootOf(player)
+	local character = player.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health > 0 then
+		return character:FindFirstChild("HumanoidRootPart"), hum
+	end
+end
+local function move(p, position)
+	local root = rootOf(p.player)
+	if not root then
+		return
+	end
+	p.lastPos = position
+	p.budget = 5
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.CFrame = CFrame.new(position)
+end
+local function outfit(root, trail)
+	local old = root:FindFirstChild("DNA")
+	if old then
+		old:Destroy()
+	end
+	if trail == 0 then
+		return
+	end
+	local t = Instance.new("Trail")
+	t.Name = "DNA"
+	for i = 0, 1 do
+		local name = "TrailPoint" .. i
+		local a = root:FindFirstChild(name) or Instance.new("Attachment")
+		a.Name = name
+		a.Position = Vector3.new(0, 2 * i - 1, 1)
+		a.Parent = root
+		t["Attachment" .. i] = a
+	end
+	local color = C.trails[trail].color
+	t.Color = if trail == 8
+		then ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 0, 0)),
+			ColorSequenceKeypoint.new(0.5, Color3.new(0, 1, 0)),
+			ColorSequenceKeypoint.new(1, Color3.new(0, 0, 1)),
+		})
+		else ColorSequence.new(color, color:Lerp(Color3.new(1, 1, 1), 0.6))
+	t.Transparency = NumberSequence.new(0, 1)
+	t.Lifetime = 0.45
+	t.LightEmission = 0.5
+	t.Parent = root
+end
+local function sync(p)
+	local d = p.data
+	d.rate = E.rate(d)
+	World.update(p.player, d)
+	local stats = p.player.leaderstats
+	stats.Money.Value = d.money
+	stats.Speed.Value = C.speed(d)
+	stats.Rebirths.Value = d.rebirths
+	if p.ready then
+		p.send("state", d)
+		if p.offline and p.offline > 0 then
+			p.send("offline", p.offline)
+			p.offline = nil
+		end
+	end
+	p.dirty = false
+end
+local function grant(p, i)
+	local d = p.data
+	if d.passes[tostring(i)] then
+		return
+	end
+	d.passes[tostring(i)] = true
+	if i == 1 then
+		d.slots = math.min(8, d.slots + 1)
+	elseif i == 2 then
+		d.chambers = math.min(3, d.chambers + 1)
+	elseif i == 4 then
+		d.trails["8"] = true
+	end
+	p.dirty = true
+end
+Market.PromptGamePassPurchaseFinished:Connect(function(player, id, ok)
+	local p = sessions[player]
+	if not p or not ok then
+		return
+	end
+	for i, pass in C.passes do
+		if pass.id > 0 and pass.id == id then
+			grant(p, i)
+		end
+	end
+end)
+local function leave(player)
+	local p = sessions[player]
+	waiting[player] = nil
+	if not p then
+		return
+	end
+	sessions[player] = nil
+	plots[p.index] = nil
+	Hunt.clear(p)
+	World.remove(player)
+	pending += 1
+	Profiles.save(p, true)
+	pending -= 1
+end
+local function join(player)
+	if closing or waiting[player] ~= nil or sessions[player] then
+		return
+	end
+	waiting[player] = false
+	pending += 1
+	local p, offline = Profiles.open(player)
+	if not p then
+		player:Kick("Your lab could not load safely. Please reconnect in a few minutes.")
+		pending -= 1
+		return
+	end
+	if closing or player.Parent ~= Players then
+		Profiles.save(p, true)
+		pending -= 1
+		return
+	end
+	pending -= 1
+	p.player = player
+	p.index = 1
+	p.tokens = 12
+	p.ready = waiting[player]
+	p.offline = offline
+	p.send = function(...)
+		Action:FireClient(player, ...)
+	end
+	while plots[p.index] do
+		p.index += 1
+	end
+	plots[p.index] = true
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	for _, name in { "Money", "Speed", "Rebirths" } do
+		local v = Instance.new("IntValue")
+		v.Name = name
+		v.Parent = stats
+	end
+	stats.Parent = player
+	World.base(player, p.index)
+	sessions[player] = p
+	local function spawnAtLab(char)
+		local root = char:WaitForChild("HumanoidRootPart", 10)
+		if root and player.Character == char and sessions[player] == p then
+			Hunt.clear(p)
+			move(p, World.spawn(player))
+			outfit(root, p.data.trail)
+		end
+	end
+	player.CharacterAdded:Connect(spawnAtLab)
+	if player.Character then
+		task.spawn(spawnAtLab, player.Character)
+	end
+	sync(p)
+	for i, pass in C.passes do
+		if pass.id > 0 then
+			local ok, owns = pcall(Market.UserOwnsGamePassAsync, Market, player.UserId, pass.id)
+			if ok and owns then
+				grant(p, i)
+			end
+		end
+	end
+end
+World.build(function(player, menu)
+	local p = sessions[player]
+	if p and p.ready and not p.guardian then
+		p.send("open", menu)
+	end
+end)
+Hunt.build()
+Action.OnServerEvent:Connect(function(player, cmd, arg)
+	local p = sessions[player]
+	if not p then
+		if cmd == "ready" and waiting[player] ~= nil then
+			waiting[player] = true
+		end
+		return
+	end
+	if type(cmd) ~= "string" or p.tokens < 1 or p.stunned then
+		return
+	end
+	p.tokens -= 1
+	if cmd == "ready" then
+		p.ready = true
+		p.dirty = true
+		return
+	end
+	local root = rootOf(player)
+	if not root then
+		return
+	end
+	if cmd == "release" then
+		Hunt.release(p, workspace:GetServerTimeNow())
+		return
+	end
+	if p.guardian then
+		return
+	end
+	if cmd == "start" then
+		Hunt.start(p, root, workspace:GetServerTimeNow())
+		return
+	end
+	if cmd == "home" or cmd == "train" then
+		move(p, if cmd == "home" then World.spawn(player) else World.belt(player))
+		return
+	end
+	local err = E.action(p.data, cmd, arg, os.time(), p.send)
+	if err then
+		p.send("toast", err)
+		return
+	end
+	if cmd == "trail" then
+		outfit(root, p.data.trail)
+	end
+	if cmd == "rebirth" then
+		move(p, World.spawn(player))
+	end
+	p.dirty = true
+end)
+Players.PlayerRemoving:Connect(leave)
+Players.PlayerAdded:Connect(join)
+for _, player in Players:GetPlayers() do
+	task.spawn(join, player)
+end
+game:BindToClose(function()
+	closing = true
+	for player in sessions do
+		task.spawn(leave, player)
+	end
+	while pending > 0 do
+		task.wait(0.1)
+	end
+end)
+local function step(player, p, dt, now, tickDue)
+	local root, hum = rootOf(player)
+	local d = p.data
+	p.tokens = math.min(12, p.tokens + dt * 8)
+	if root then
+		local speed = C.speed(d)
+		hum.WalkSpeed = speed
+		local pos = root.Position
+		local z = Layout.zone(pos)
+		local delta = (pos - (p.lastPos or pos)) * Vector3.new(1, 0, 1)
+		p.budget = math.min(12 + speed * 0.35, (p.budget or 10) + dt * speed * 1.22) - delta.Magnitude
+		p.lastPos = pos
+		if z < 0 or z > d.zone or pos.Y < -12 or pos.Y > 50 or (p.budget < 0 and not p.stunned) then
+			Hunt.clear(p)
+			if z > d.zone then
+				p.send("toast", "Unlock " .. C.zones[z].name .. " in Shop")
+			end
+			move(p, World.spawn(player))
+		else
+			Hunt.step(p, root, now, dt)
+		end
+	else
+		Hunt.clear(p)
+	end
+	if tickDue then
+		local time = os.time()
+		local elapsed = time % C.eventPeriod
+		local previousEvent = d.event
+		d.event = if elapsed < C.eventDuration then C.events[math.floor(time / C.eventPeriod) % #C.events + 1] else ""
+		d.eventEnd = time - elapsed + (d.event == "" and C.eventPeriod or C.eventDuration)
+		if root and World.training(player) and d.speed < 140 then
+			local gain = math.min(C.treadmill[d.tier].gain, 140 - d.speed)
+			d.speed += gain
+			p.dirty = true
+			if math.floor((d.speed - gain) / 20) < math.floor(d.speed / 20) then
+				p.send("toast", "Speed milestone • " .. math.floor(d.speed / 20) * 20)
+			end
+			p.send("gain", gain)
+			if d.tutorial == 1 then
+				d.tutorial = 2
+			end
+		end
+		local hatched = E.tick(d, time, p.send)
+		if hatched or previousEvent ~= d.event or not p.sentTimer then
+			p.dirty = true
+			p.sentTimer = true
+		elseif not p.dirty then
+			if #d.jobs > 0 then
+				World.update(player, d)
+			end
+			if d.rate > 0 then
+				player.leaderstats.Money.Value = d.money
+				if p.ready then
+					p.send("balance", d.money)
+				end
+			end
+		end
+		if time - p.last > C.lease - 25 then
+			player:Kick("Save unavailable. Reconnect to protect your lab.")
+			return
+		end
+		if time - p.last >= C.autosave and not p.saving and time >= (p.nextSave or 0) then
+			p.nextSave = time + 15
+			task.spawn(Profiles.save, p, false)
+		end
+	end
+	if p.dirty then
+		sync(p)
+	end
+end
+local last = workspace:GetServerTimeNow()
+local second = math.floor(last)
+while task.wait(0.08) do
+	local now = workspace:GetServerTimeNow()
+	for player, p in sessions do
+		local ok, err = pcall(step, player, p, now - last, now, math.floor(now) > second)
+		if not ok then
+			warn(err)
+		end
+	end
+	second = math.floor(now)
+	last = now
+end

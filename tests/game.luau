@@ -1,0 +1,115 @@
+local C = require("../shared/Config")
+local E = require("../server/Economy")
+local L = require("../shared/Layout")
+local parts = require("../shared/Parts")
+local serde = require("@lune/serde")
+local now = 1800000000
+math.randomseed(42)
+local function send() end
+local d = E.defaults()
+local function doIt(cmd, arg)
+	local err = E.action(d, cmd, arg, now, send)
+	assert(not err, err)
+end
+local function reject(cmd, arg)
+	local before = serde.encode("json", d)
+	assert(E.action(d, cmd, arg, now, send))
+	assert(serde.encode("json", d) == before, cmd .. " modified state")
+end
+assert(#parts == 46 and #C.creatures == 40)
+for i, c in C.creatures do
+	assert(#parts[i] > 10 and C.rarities[c.rarity] and C.zones[c.zone] and c.income > 0)
+end
+assert(C.percent(0.99) == 0)
+for _, level in C.levels do
+	assert(C.percent(level * C.hold / 150) == level)
+	for i, center in L.centers do
+		assert(L.zone(center) == i)
+		for _ = 1, 100 do
+			assert(C.creatures[E.roll(i, level)].zone == i)
+		end
+	end
+end
+reject("zone")
+doIt("daily")
+reject("daily")
+doIt("treadmill")
+doIt("trail", 1)
+assert(C.speed(d) > d.speed)
+doIt("slow")
+assert(C.speed(d) == 16)
+doIt("slow")
+E.escape(d, 1, 50)
+doIt("clone", 1)
+reject("clone", 1)
+assert(not E.tick(d, now + 7, send))
+assert(E.tick(d, now + 8, send))
+local pet = d.pets[1]
+assert(d.tutorial == 0 and pet.equipped and d.rate > 0 and d.seen[tostring(pet.id)])
+local cash = d.money
+E.tick(d, now + 9, send)
+assert(d.money == cash + d.rate)
+d.saved = now
+local loaded, offline = E.load(serde.decode("json", serde.encode("json", d)), now + 100000)
+assert(offline == math.floor(d.rate * C.offlineCap * C.offlineShare) and loaded.pets[1].uid == pet.uid)
+assert(select(2, E.load(loaded, loaded.saved)) == 0)
+assert(E.load({ version = 0, money = 55 }, now).slots == 3)
+assert(not pcall(E.load, { version = 2 }, now))
+doIt("lock", 2)
+reject("sell", { 2 })
+doIt("lock", 2)
+doIt("favorite", 2)
+reject("sell", { 2 })
+doIt("favorite", 2)
+reject("sell", { 2, 2 })
+for i = 3, 4 do
+	local p = table.clone(pet)
+	p.uid = i
+	table.insert(d.pets, p)
+end
+d.serial = 4
+reject("fusion", { 2, 2, 4 })
+doIt("lock", 4)
+reject("fusion", { 2, 3, 4 })
+doIt("lock", 4)
+doIt("fusion", { 2, 3, 4 })
+assert(#d.pets == 1 and d.pets[1].stage == 2)
+doIt("sell", { 5 })
+reject("sell", { 5 })
+for _, recipe in C.recipes do
+	d = E.defaults()
+	d.serial = 2
+	d.pets =
+		{ { id = recipe.a, uid = 1, mutation = 2, stage = 1 }, { id = recipe.b, uid = 2, mutation = 3, stage = 1 } }
+	doIt("hybrid", { 2, 1 })
+	assert(d.pets[1].id == recipe.result and d.pets[1].mutation == 3)
+end
+d.money = 1e9
+for i = 2, 5 do
+	doIt("zone")
+end
+reject("zone")
+for i = 4, 8 do
+	doIt("slot")
+end
+reject("slot")
+doIt("chamber")
+doIt("chamber")
+reject("chamber")
+doIt("unequip")
+assert(E.rate(d) == 0)
+doIt("best")
+local before = E.rate(d)
+doIt("rebirth")
+assert(E.rate(d) > before and d.zone == 1 and d.money == 0)
+local found = {}
+for i = 1, 500 do
+	d = E.defaults()
+	d.jobs = { { zone = 5, percent = 150, finish = now } }
+	E.tick(d, now, send)
+	found[d.pets[1].mutation] = true
+end
+for i = 1, 10 do
+	assert(found[i])
+end
+print("Game checks passed")

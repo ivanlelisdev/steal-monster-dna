@@ -1,0 +1,11 @@
+{
+ "name":"Steal Monster DNA",
+ "tree":{
+  "$className":"DataModel",
+  "ReplicatedStorage":{"Shared":{"$path":"shared"},"Action":{"$className":"RemoteEvent"}},
+  "ServerScriptService":{"Lab":{"$path":"server"}},
+  "StarterPlayer":{"StarterPlayerScripts":{"Lab":{"$path":"client"}}},
+  "Workspace":{"$properties":{"FilteringEnabled":true,"FallenPartsDestroyHeight":-80}},
+  "SoundService":{"$properties":{"RespectFilteringEnabled":true}}
+ }
+}
