@@ -185,6 +185,21 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 	if p.guardian then
 		return
 	end
+	if cmd == "studioBoost" then
+		if not game:GetService("RunService"):IsStudio() then
+			return
+		end
+		if arg == "speed" then
+			p.data.slow = false
+			p.data.speed = math.min(140, p.data.speed + 25)
+		elseif arg == "money" then
+			p.data.money += 10000000
+		else
+			return
+		end
+		p.dirty = true
+		return
+	end
 	if cmd == "start" then
 		Hunt.start(p, root, workspace:GetServerTimeNow())
 		return

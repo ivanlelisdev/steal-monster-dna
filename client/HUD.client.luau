@@ -59,6 +59,21 @@ local function send(...)
 	remote:FireServer(...)
 	play(1.3)
 end
+if Run:IsStudio() then
+	local panel = box(hud, 132, 10, 154, 108, K.panel, 3)
+	panel.ZIndex = 3
+	panel.Visible = false
+	local toggle = button(hud, "Cheats", 12, 10, 108, 40, K.gold, function()
+		panel.Visible = not panel.Visible
+	end)
+	toggle.Name = "Cheats"
+	button(panel, "+25 Speed", 8, 8, 138, 42, K.blue, function()
+		send("studioBoost", "speed")
+	end)
+	button(panel, "+$10M", 8, 58, 138, 42, K.green, function()
+		send("studioBoost", "money")
+	end)
+end
 local previews = {}
 local function preview(parent, id, mutation, x, y, w, h)
 	previews[parent] = { id, mutation, x, y, w, h }
