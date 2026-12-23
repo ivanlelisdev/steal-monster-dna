@@ -1,6 +1,8 @@
--- In a disposable Studio edit session, set ID and run once per trail.
+-- In a disposable Studio Play client, set ID and run once per trail.
 -- Capture at (6,1169,13) looking at (0,1161.8,4) at 1186 x 584.
 local ID = 4
+game.Players.LocalPlayer.PlayerGui.Splice.Enabled = false
+game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
 local old = workspace:FindFirstChild("CardSet")
 if old then
 	old:Destroy()
@@ -8,6 +10,9 @@ end
 local f = Instance.new("Folder", workspace)
 f.Name = "CardSet"
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
+workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+workspace.CurrentCamera.CFrame = CFrame.lookAt(v(6, 1169, 13), v(0, 1161.8, 4))
+task.wait(0.2)
 local function part(x, y, z, w, h, d, c, r)
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -43,10 +48,22 @@ for s = -1, 1, 2 do
 	part(s * 0.49, 1.39, -s * 0.39 + 0.26, 0.88, 1.62, 0.9, "191836", rot(0.76 * s, 0, 0))
 	part(s * 0.49, 0.77, -s * 0.77 + 0.37, 0.94, 0.68, 1.2, "f1f5ff", rot(0.76 * s, 0, 0))
 end
-local path = {}
-for i = 0, 14 do
-	path[i + 1] = v(0, 1160.31, i + 1)
+local emitter = part(0, 3, 0, 0.1, 0.1, 0.1, "ffffff")
+emitter.Transparency = 1
+local equip = require(game.Players.LocalPlayer.PlayerScripts.Lab.TrailFX)
+local fx = equip(emitter, ID, 3)
+f.Destroying:Connect(fx.clear)
+-- Hold the simulated run while Studio takes the screenshot.
+for _, s in fx.strands do
+	s.t.Lifetime = 8
 end
-local FX = require(game.StarterPlayer.StarterPlayerScripts.Lab.TrailFX)
-FX.new(ID, f).draw(path)
+for j = 0, 36 do
+	emitter.Position = v(0, 1163, 16 - j * 16 / 36)
+	fx.step(emitter.Position, j / 45)
+	game:GetService("RunService").RenderStepped:Wait()
+end
+for _, p in fx.particles do
+	p.Enabled = false
+	p.TimeScale = 0
+end
 return "built"

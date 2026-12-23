@@ -1,88 +1,185 @@
--- Shared by the live footsteps and the offline Studio card capture.
-local trails = require(game.ReplicatedStorage.Shared.Config).trails
-local accents = { "b5e8ff", "b4ff52", "80faff", "fffdd0", "ffed42", "fff9ae", "53ff57", "ffffff", "ff7bf8", "c583ff" }
+local config = require(game.ReplicatedStorage.Shared.Config).trails
 local v = Vector3.new
-local FX = { length = 14 }
-local function piece(parent, color)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanQuery, p.CanCollide, p.CanTouch, p.CastShadow = false, false, false, false
-	p.Material = Enum.Material.Neon
-	p.Color = color
-	p.Parent = parent
-	return p
-end
-function FX.new(id, parent)
-	local folder = Instance.new("Folder")
-	folder.Name = "Footsteps"
-	folder.Parent = parent
-	local main = trails[id].color
-	local accent = Color3.fromHex(accents[id])
-	local lines = {}
-	for i = 1, FX.length do
-		local tint = id == 8 and Color3.fromHSV((i - 1) / FX.length, 0.94, 1) or main
-		local row = { piece(folder, tint), piece(folder, id == 8 and tint or accent) }
-		if id == 10 or id == 9 then
-			row[1].Material = Enum.Material.SmoothPlastic
-		end
-		if i % 3 == 1 then
-			row[3] = piece(folder, id == 5 and Color3.fromHex("ff5314") or accent)
-			if id == 7 or id == 3 then
-				row[3].Shape = Enum.PartType.Ball
-			end
-			if id == 6 or id == 9 or id == 1 then
-				row[4] = piece(folder, accent)
-			end
-		end
-		lines[i] = row
+local hex = Color3.fromHex
+local accents = { "72caff", "ddff56", "1746ff", "1864ff", "ffcf23", "fff598", "328616", "59eaff", "ff4cef", "c343ff" }
+local rainbow = { "ff2244", "ff8713", "ffea00", "27ff69", "12dcff", "414bff", "da28ff" }
+return function(root, id, height)
+	local color, accent = config[id].color, hex(accents[id])
+	local owned, strands, particles, bolts, history = {}, {}, {}, {}, {}
+	local function attach()
+		local a = Instance.new("Attachment", root)
+		table.insert(owned, a)
+		return a
 	end
-	local function draw(points)
-		local last
-		for i, row in lines do
-			local a, b = points[i], points[i + 1]
-			if not b or (b - a).Magnitude < 0.01 then
-				for _, p in row do
-					p.Transparency = 1
-				end
-				continue
+	local base = v(0, 0.62 - height, 0.22)
+	local center = attach()
+	center.Position = base
+	local light = Instance.new("PointLight", center)
+	light.Color = color
+	light.Range = 7
+	light.Brightness = 0
+	light.Shadows = false
+	local count = id == 8 and 7 or 3
+	for i = 1, count do
+		local a, b = attach(), attach()
+		local t = Instance.new("Trail", a)
+		t.Attachment0, t.Attachment1 = a, b
+		t.FaceCamera = true
+		t.MinLength = 0.04
+		t.MaxLength = 19
+		t.Lifetime = id == 8 and 0.84 or i == 1 and 0.73 or 0.54
+		t.LightInfluence = 0
+		t.LightEmission = id == 10 and 0.07 or 0.32
+		t.Color = id == 8 and ColorSequence.new(hex(rainbow[i]))
+			or ColorSequence.new(i == 1 and color or accent, i == 1 and accent or color)
+		t.WidthScale = NumberSequence.new(1, 0)
+		t.Transparency = NumberSequence.new(id == 4 and 0.45 or 0.04, 1)
+		t.Enabled = false
+		strands[i] = { a = a, b = b, t = t }
+	end
+	local function emit(texture, c, d, size, rate, lift)
+		local p = Instance.new("ParticleEmitter", center)
+		p.Enabled = false
+		p.Texture = "rbxasset://textures/particles/" .. texture .. ".dds"
+		p.Color = ColorSequence.new(c, d)
+		p.LightInfluence = 0
+		p.LightEmission = texture == "sparkles_main" and 0.55 or 0.97
+		p.Rate = rate
+		p.Lifetime = NumberRange.new(0.34, 0.76)
+		p.Speed = NumberRange.new(2, 5)
+		p.SpreadAngle = Vector2.new(78, 78)
+		p.Acceleration = v(0, lift, 0)
+		p.Rotation = NumberRange.new(-180, 180)
+		p.RotSpeed = NumberRange.new(-150, 150)
+		p.Size = NumberSequence.new(size, 0)
+		p.Transparency = NumberSequence.new(0.06, 1)
+		table.insert(particles, p)
+	end
+	if id == 5 then
+		emit("fire_main", hex("ffdf44"), hex("ff2300"), 3.1, 76, 8)
+	elseif id == 7 or id >= 9 then
+		emit("smoke_main", color, accent, 2.5, 42, 2)
+	end
+	emit(
+		"sparkles_main",
+		id == 5 and accent or Color3.new(1, 1, 1),
+		color,
+		id == 6 and 1.9 or 1.1,
+		id >= 4 and 52 or 21,
+		3
+	)
+	if id == 4 then
+		for i = 1, 12 do
+			local a, b = attach(), attach()
+			a.Parent, b.Parent = workspace.Terrain, workspace.Terrain
+			local pair = { a = a, b = b }
+			for j = 1, 2 do
+				local beam = Instance.new("Beam", a)
+				beam.Enabled = false
+				beam.Attachment0, beam.Attachment1 = a, b
+				beam.FaceCamera = true
+				beam.Segments = 1
+				beam.Width0 = (j == 1 and 0.47 or 0.16) * (i > 8 and 0.55 or 1)
+				beam.Width1 = beam.Width0 * 0.78
+				beam.Color = ColorSequence.new(j == 1 and accent or color)
+				beam.Transparency = NumberSequence.new(j == 1 and 0.3 or 0)
+				beam.LightEmission = j == 1 and 0.35 or 0.8
+				beam.LightInfluence = 0
+				pair[j] = beam
 			end
-			local delta = b - a
-			local right = Vector3.yAxis:Cross(delta)
-			right = right.Magnitude > 0.01 and right.Unit or Vector3.xAxis
-			local wave = math.sin(i * 0.62)
-			local offset = id == 4 and ({ -0.78, -0.13, 0.58, 0.1 })[(i - 1) % 4 + 1]
-				or wave * (id == 5 and 0.43 or 0.26)
-			a = last or a
-			b += right * offset
-			last = b
-			local frame = CFrame.lookAt((a + b) / 2, b)
-			local w = (id == 4 and 0.78 or 1.55) * (1 - i * 0.045)
-			local length = (a - b).Magnitude + 0.22
-			for k, p in row do
-				p.Transparency = math.max(0, (i - 10) * 0.19)
+			bolts[i] = pair
+		end
+	end
+	local last, moved, flash = nil, -1, -1
+	local running = false
+	local function step(pos, now)
+		local distance = last and (last - pos).Magnitude or 0
+		if distance > 18 then
+			for _, s in strands do
+				s.t:Clear()
 			end
-			row[1].Size = v(w, 0.105, length)
-			row[1].CFrame = frame
-			row[2].Size = v(w * 0.32, 0.125, length)
-			row[2].CFrame = frame * CFrame.new(0.16 * w * wave, 0.025, 0)
-			if row[3] then
-				local spark = row[3]
-				local side = i % 2 == 1 and 1 or -1
-				spark.CFrame = frame * CFrame.new(side * (w * 0.5 + 0.42), 0.29, 0) * CFrame.Angles(0, 0.48, 0)
-				spark.Size = v(0.23, 0.19, 0.52)
-				if id == 5 then
-					spark.Size = v(0.39, 0.42, 1.43)
-					spark.CFrame *= CFrame.Angles(0.31, side * 0.37, 0)
-				elseif id == 7 or id == 3 then
-					spark.Size = v(0.42, 0.42, 0.42)
-				elseif row[4] then
-					spark.Size = v(0.15, 0.16, 0.91)
-					row[4].Size = v(0.78, 0.19, 0.14)
-					row[4].CFrame = spark.CFrame
+			for _, p in particles do
+				p:Clear()
+			end
+			moved = -1
+			table.clear(history)
+		elseif distance > 0.015 then
+			moved = now
+		end
+		last = pos
+		local active = now - moved < 0.075
+		if active ~= running then
+			running = active
+			for _, p in particles do
+				p.Enabled = active
+			end
+			for _, s in strands do
+				s.t.Enabled = active
+			end
+			if not active then
+				table.clear(history)
+				for _, b in bolts do
+					b[1].Enabled = false
+					b[2].Enabled = false
 				end
 			end
 		end
+		light.Brightness = active and 1.6 + 0.5 * math.sin(now * 18) or 0
+		if not active then
+			return
+		end
+		for i, s in strands do
+			local phase = now * (id == 5 and 23 or 10) + i * math.pi
+			local side = i == 1 and 0 or math.sin(phase) * 0.87
+			local y = i == 1 and 0 or 0.25 + math.cos(phase) * 0.6
+			local width = i == 1 and 0.66 or 0.18
+			if id == 8 then
+				side = (i - 4) * 0.32
+				y = 0.16 * math.sin(now * 9 + i * 0.4)
+				width = 0.19
+			end
+			local mid = base + v(side, y, 0)
+			s.a.Position = mid - v(width, 0, 0)
+			s.b.Position = mid + v(width, 0, 0)
+		end
+		if id ~= 4 then
+			return
+		end
+		local here = center.WorldPosition
+		if not history[1] or (here - history[1]).Magnitude > 1.25 then
+			table.insert(history, 1, here)
+			history[10] = nil
+		end
+		bolts[1].a.WorldPosition = here
+		if now - flash < 0.065 then
+			return
+		end
+		flash = now
+		local start = here
+		for i, b in bolts do
+			local target = history[i <= 8 and i + 1 or (i - 8) * 2]
+			local visible = target ~= nil
+			b[1].Enabled = visible
+			b[2].Enabled = visible
+			if visible then
+				local scale = i <= 8 and 1 or 2
+				if i > 8 then
+					start = bolts[(i - 8) * 2 - 1].b.WorldPosition
+				end
+				b.a.WorldPosition = start
+				start = target + v((math.random() - 0.5) * 2.3, math.random() * 1.25, 0) * scale
+				b.b.WorldPosition = start
+			end
+		end
 	end
-	return { folder = folder, draw = draw }
+	return {
+		step = step,
+		particles = particles,
+		strands = strands,
+		clear = function()
+			for _, a in owned do
+				a:Destroy()
+			end
+		end,
+	}
 end
-return FX
