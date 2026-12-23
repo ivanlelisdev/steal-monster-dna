@@ -517,7 +517,7 @@ open = function(name)
 		elseif name == "Train" then
 			item(
 				"Treadmill  " .. data.tier .. " / 8",
-				"+" .. num(C.treadmill[data.tier].gain) .. " speed per tick",
+				"+" .. num(C.treadmill[data.tier].gain) .. " speed per second",
 				"Train",
 				K.green,
 				function()
@@ -528,7 +528,7 @@ open = function(name)
 			for i, t in ipairs(C.treadmill) do
 				upgrade(
 					"Tier " .. i,
-					"+" .. num(t.gain) .. " speed",
+					"+" .. num(t.gain) .. " speed per second",
 					i == data.tier + 1 and t.price or nil,
 					"treadmill"
 				)
@@ -884,7 +884,8 @@ Run.RenderStepped:Connect(function()
 	else
 		top.Visible = false
 	end
-	guide.Text = chasing and root and "RUN!  Safe zone • " .. math.ceil(math.max(0, -root.Position.Z)) .. " studs"
+	guide.Text = root and root:GetAttribute("Training") and (UIS.TouchEnabled and "Jump to leave the treadmill" or "Jump to leave • Space / A")
+		or chasing and root and "RUN!  Safe zone • " .. math.ceil(math.max(0, -root.Position.Z)) .. " studs"
 		or (z == 1 and data.tutorial == 1 and tutorials[2])
 		or tutorials[data.tutorial]
 		or ""

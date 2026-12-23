@@ -18,7 +18,27 @@ local function rootOf(player)
 		return character:FindFirstChild("HumanoidRootPart"), hum
 	end
 end
+local function dismount(p, jump)
+	local root = p.training
+	if not root then return end
+	p.training = nil
+	p.waitingForExit = true
+	if not root.Parent then return end
+	root:SetAttribute("Training", nil)
+	root.Anchored = false
+	local hum = root.Parent:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.AutoRotate = true
+		hum.WalkSpeed = C.speed(p.data)
+		if jump and hum.Health > 0 then
+			local power = hum.UseJumpPower and hum.JumpPower or math.sqrt(2 * workspace.Gravity * hum.JumpHeight)
+			root.AssemblyLinearVelocity = Vector3.yAxis * power
+		end
+	end
+end
 local function move(p, position)
+	dismount(p, false)
+	p.waitingForExit = nil
 	local root = rootOf(p.player)
 	if not root then
 		return
@@ -178,6 +198,10 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 	if not root then
 		return
 	end
+	if cmd == "jumpOff" then
+		dismount(p, true)
+		return
+	end
 	if cmd == "release" then
 		Hunt.release(p, workspace:GetServerTimeNow())
 		return
@@ -204,6 +228,7 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		Hunt.start(p, root, workspace:GetServerTimeNow())
 		return
 	end
+	if cmd == "train" and (p.training or p.waitingForExit) then return end
 	if cmd == "home" or cmd == "train" then
 		move(p, if cmd == "home" then World.spawn(player) else World.belt(player))
 		return
@@ -237,11 +262,12 @@ game:BindToClose(function()
 end)
 local function step(player, p, dt, now, tickDue)
 	local root, hum = rootOf(player)
+	if p.training and p.training ~= root then dismount(p, false) end
 	local d = p.data
 	p.tokens = math.min(12, p.tokens + dt * 8)
 	if root then
 		local speed = C.speed(d)
-		hum.WalkSpeed = speed
+		hum.WalkSpeed = p.training and 0 or speed
 		local pos = root.Position
 		local z = Layout.zone(pos)
 		local delta = (pos - (p.lastPos or pos)) * Vector3.new(1, 0, 1)
@@ -252,6 +278,19 @@ local function step(player, p, dt, now, tickDue)
 			move(p, World.spawn(player))
 		else
 			Hunt.step(p, root, now, dt)
+			if p.waitingForExit and not World.training(player, true) then
+				p.waitingForExit = nil
+			end
+			if not p.training and not p.waitingForExit and not p.stunned and not p.guardian
+				and World.training(player) and hum.FloorMaterial ~= Enum.Material.Air then
+				local height = root.Size.Y / 2 + (hum.HipHeight > 0 and hum.HipHeight or 2)
+				move(p, World.belt(player) + Vector3.yAxis * (height - 3.15))
+				p.training = root
+				root.Anchored = true
+				hum.AutoRotate = false
+				hum.WalkSpeed = 0
+				root:SetAttribute("Training", true)
+			end
 		end
 	else
 		Hunt.clear(p)
@@ -262,7 +301,7 @@ local function step(player, p, dt, now, tickDue)
 		local previousEvent = d.event
 		d.event = if elapsed < C.eventDuration then C.events[math.floor(time / C.eventPeriod) % #C.events + 1] else ""
 		d.eventEnd = time - elapsed + (d.event == "" and C.eventPeriod or C.eventDuration)
-		if root and World.training(player) and d.speed < 140 then
+		if root and p.training == root and d.speed < 140 then
 			local gain = math.min(C.treadmill[d.tier].gain, 140 - d.speed)
 			d.speed += gain
 			p.dirty = true

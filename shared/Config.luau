@@ -67,7 +67,7 @@ for i, p in { 150, 600, 1800, 5000, 14000, 40000, 100000, 320000, 950000, 300000
 	C.trails[i].price = p
 end
 for i, p in { 0, 300, 1200, 4800, 18000, 68000, 256000, 1000000 } do
-	C.treadmill[i] = { price = p, gain = 2 ^ (i - 1) * 0.25 }
+	C.treadmill[i] = { price = p, gain = ({ 2, 3, 4, 6, 8, 12, 16, 24 })[i] }
 end
 for i, name in { "Grasslands", "Desert", "Frozen Tundra", "Volcano", "Radioactive Wasteland" } do
 	C.zones[i] = {

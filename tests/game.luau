@@ -49,6 +49,8 @@ for i = 1, 7 do
 	assert(not E.action(daily, "daily", nil, now + i * 86400, send))
 	assert(daily.dailyStep == i % 7 + 1 and daily.money == d.money + i * C.daily)
 end
+assert(C.treadmill[1].gain == 2)
+for i = 2, 8 do assert(C.treadmill[i].gain > C.treadmill[i-1].gain) end
 doIt("treadmill")
 doIt("trail", 1)
 local afterPurchase = d.money

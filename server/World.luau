@@ -225,13 +225,16 @@ function World.belt(player)
 	return labs[player].belt + v(0, 4.2, 0)
 end
 
-function World.training(player)
+function World.training(player, footprintOnly)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not root or not labs[player] then
 		return false
 	end
 	local delta = root.Position - labs[player].belt
-	return math.abs(delta.X) < 4 and math.abs(delta.Z) < 5.5 and delta.Y > 1 and delta.Y < 6
+	-- The raised deck stops short avatars at its edge. Allow their feet to touch it.
+	local margin = footprintOnly and 1.1 or 0.8
+	return math.abs(delta.X) < 4 + margin and math.abs(delta.Z) < 5.5 + margin
+		and (footprintOnly or (delta.Y > 1 and delta.Y < 6))
 end
 
 function World.update(player, data)
