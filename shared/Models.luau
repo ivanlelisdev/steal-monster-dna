@@ -146,6 +146,27 @@ local function bracedStride(skin, base, scale, pose, t, step, weight)
 	end
 end
 
+local function flurry(skin, base, scale, pose, t, weight)
+	local sleep = pose == "sleep"
+	local drift = math.sin(t * 2.8)
+	local lift = (sleep and 0.035 or 0.11) * drift
+	if pose == "celebrate" then
+		lift += 0.38 * math.sin(t * 4) ^ 2
+	end
+	local pitch = sleep and -0.14 or pose == "attack" and -0.18 or 0.04 * drift
+	local roll = pose == "extract" and 0.07 * math.sin(t * 22) or 0.045 * math.sin(t * 2)
+	local center = skin.Head:GetAttribute("Rest").Position * scale
+	local body = base * CFrame.new(center + Vector3.yAxis * lift * scale)
+		* CFrame.Angles(pitch, 0.1 * math.sin(t * 1.25), roll)
+	skin.Head:PivotTo(body)
+	local flap = sleep and 0.04 * drift or (0.16 + weight * 0.16) * math.sin(t * 8)
+	for _, wing in {skin.WingLeft, skin.WingRight} do
+		local offset = wing:GetAttribute("Rest").Position * scale - center
+		wing:PivotTo(body * CFrame.new(offset) * CFrame.Angles(0, 0, math.sign(offset.X) * flap))
+	end
+	skin.Orbit:PivotTo(body * CFrame.Angles(0, 0.24 * math.sin(t * 1.7), 0))
+end
+
 function Models.animate(model, pose, t, origin, walkWeight)
 	if sculpt then
 		sculpt(model)
@@ -157,6 +178,8 @@ function Models.animate(model, pose, t, origin, walkWeight)
 	local wave = math.sin(t * step) * weight
 	if skin and model:GetAttribute("DNA") == 1 then
 		return spriglet(skin, base, scale, pose, t, wave)
+	elseif skin and model:GetAttribute("DNA") == 15 then
+		return flurry(skin, base, scale, pose, t, weight)
 	elseif skin and (model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 6) then
 		return bracedStride(skin, base, scale, pose, t, step, weight)
 	end

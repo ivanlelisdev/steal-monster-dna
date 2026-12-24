@@ -19,7 +19,20 @@ for i = 1, 40 do
 		for part, pivot in stopped do
 			assert(part:GetPivot():FuzzyEq(pivot, 0.001), "Idle snap: " .. i .. " " .. part.Name)
 		end
-		if i == 1 or i == 6 or i == 31 then
+		if i == 15 then
+			assert(#skin:GetChildren() == 4 and skin.WingLeft and skin.WingRight and skin.Orbit)
+			for _, pose in { "idle", "walk", "run", "attack", "extract", "sleep", "celebrate", "idle" } do
+				for frame = 0, 60 do
+					local t = frame / 30
+					M.animate(m, pose, t, CFrame.new(t, 30, -42) * CFrame.Angles(0, t, 0))
+					for _, part in { skin.WingLeft, skin.WingRight, skin.Orbit } do
+						local rest = part:GetAttribute("Rest").Position - skin.Head:GetAttribute("Rest").Position
+						local offset = skin.Head:GetPivot():PointToObjectSpace(part:GetPivot().Position)
+						assert((offset - rest * m:GetScale()).Magnitude < 0.001, pose .. part.Name)
+					end
+				end
+			end
+		elseif i == 1 or i == 6 or i == 31 then
 			assert(#skin:GetChildren() == 7)
 			if i == 6 then
 				assert(skin.Left and skin.Right and skin.RearLeft and skin.RearRight and skin.Tail)
