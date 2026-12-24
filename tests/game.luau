@@ -86,8 +86,15 @@ E.escape(d, 1, 50)
 doIt("clone", 1)
 reject("clone", 1)
 assert(not E.tick(d, now + 7, send))
-assert(E.tick(d, now + 8, send))
+local revealed
+assert(E.tick(d, now + 8, function(cmd, result, fresh, source)
+	if cmd == "reveal" then
+		assert(source == "clone" and fresh and not revealed)
+		revealed = result
+	end
+end))
 local pet = d.pets[1]
+assert(revealed == pet)
 assert(d.tutorial == 0 and pet.equipped and d.rate > 0 and d.seen[tostring(pet.id)])
 local cash = d.money
 E.tick(d, now + 9, send)

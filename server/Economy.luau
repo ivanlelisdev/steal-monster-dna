@@ -83,7 +83,7 @@ local function active(d)
 	end
 	return n
 end
-local function add(d, id, mutation, size, stage, send)
+local function add(d, id, mutation, size, stage, send, source)
 	local p = {
 		uid = uid(d),
 		id = id,
@@ -96,7 +96,7 @@ local function add(d, id, mutation, size, stage, send)
 	}
 	table.insert(d.pets, p)
 	local key = tostring(id)
-	send("reveal", p, not d.seen[key])
+	send("reveal", p, not d.seen[key], source)
 	d.seen[key] = true
 	local zone = C.creatures[id].zone
 	if d.completed[tostring(zone)] then
@@ -139,7 +139,7 @@ function E.tick(d, now, send)
 			end
 			local id = E.roll(j.zone, j.percent)
 			local c = C.creatures[id]
-			add(d, id, m, math.random(math.round(c.minSize * 100), math.round(c.maxSize * 100)) / 100, 1, send)
+			add(d, id, m, math.random(math.round(c.minSize * 100), math.round(c.maxSize * 100)) / 100, 1, send, "clone")
 			if d.tutorial == 5 then
 				d.tutorial = 0
 			end

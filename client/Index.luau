@@ -15,22 +15,6 @@ end
 
 local function art(parent, render, id, known, x, y, w, h)
 	local preview = render(parent, id, 1, x, y, w, h, 1)
-	-- The fallback rig can be much taller than its finished Blender mesh.
-	local model = preview:FindFirstChildOfClass("Model")
-	local function frame(skin)
-		if skin.Name ~= "Sculpt" then
-			return
-		end
-		local cf, size = skin:GetBoundingBox()
-		local direction = Vector3.new(-0.56, 0.28, -1).Unit
-		local span = math.max(size.Y + 0.22 * size.Z, (size.X + 0.45 * size.Z) * h / w)
-		preview.CurrentCamera.CFrame = CFrame.lookAt(cf.Position + direction * span * 1.82, cf.Position)
-	end
-	if model:FindFirstChild("Sculpt") then
-		frame(model.Sculpt)
-	else
-		model.ChildAdded:Connect(frame)
-	end
 	if not known then
 		preview.ImageColor3 = hex("131022")
 	end

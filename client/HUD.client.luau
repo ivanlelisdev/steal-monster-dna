@@ -97,6 +97,23 @@ local function renderPreview(parent, id, mutation, x, y, w, h, distance)
 		CFrame = CFrame.lookAt(cf.Position + Vector3.new(-0.56, 0.38, -1).Unit * size.Magnitude * (distance or 1.8), cf.Position),
 	})
 	vp.CurrentCamera = camera
+	if distance then
+		-- The fallback rig can be much taller than its finished Blender mesh.
+		local function frame(skin)
+			if skin.Name ~= "Sculpt" then
+				return
+			end
+			local cf, size = skin:GetBoundingBox()
+			local direction = Vector3.new(-0.56, 0.28, -1).Unit
+			local span = math.max(size.Y + 0.22 * size.Z, (size.X + 0.45 * size.Z) * h / w)
+			camera.CFrame = CFrame.lookAt(cf.Position + direction * span * 1.82, cf.Position)
+		end
+		if model:FindFirstChild("Sculpt") then
+			frame(model.Sculpt)
+		else
+			model.ChildAdded:Connect(frame)
+		end
+	end
 	return vp
 end
 local top = pin(
@@ -213,7 +230,12 @@ local function jump(name)
 end
 local timers = {}
 local pendingOffline
+local revealLayer
 close = function()
+	if revealLayer then
+		revealLayer:Destroy()
+		revealLayer = nil
+	end
 	if pendingOffline then
 		local showOffline = pendingOffline
 		pendingOffline = nil
@@ -239,6 +261,9 @@ label(indexHeader, "Mutant Index", 70, 1, 240, 54, 36)
 button(indexHeader, "Recipes", 368, 10, 116, 38, K.violet, function() jump("Recipes") end)
 button(indexHeader, "Creatures", 499, 10, 132, 38, K.green, function() jump("Creatures") end)
 local function show(name, draw)
+	if revealLayer then
+		close()
+	end
 	local changed = active ~= name
 	local pos = changed and Vector2.zero or scroll.CanvasPosition
 	active = name
@@ -857,10 +882,11 @@ Run.RenderStepped:Connect(function()
 		end
 	end
 	meter.Visible = extracting ~= nil
-	if UIS.TouchEnabled then
-		counters.Visible = not extracting and not active
+	do
+		local visible = not revealLayer and (not UIS.TouchEnabled or (not extracting and not active))
+		counters.Visible = visible
 		for _, button in buttons do
-			button.Visible = not extracting and not active
+			button.Visible = visible
 		end
 	end
 	hold.Visible = (near or extracting ~= nil) and not active
@@ -914,7 +940,43 @@ local function burst(color)
 	fx:Emit(24)
 	game:GetService("Debris"):AddItem(fx, 1)
 end
-remote.OnClientEvent:Connect(function(cmd, a, b)
+local cloneReveal = require(script.Parent:WaitForChild("CloneReveal"))
+local cloneQueue = {}
+local presenting = false
+local function queueClone(pet, fresh)
+	table.insert(cloneQueue, {pet, fresh})
+	if presenting then return end
+	presenting = true
+	while #cloneQueue > 0 and screen.Parent do
+		while chasing or extracting or (active and active ~= "Clone" and active ~= "DNA") do
+			task.wait(.1)
+		end
+		if active then close() end
+		window.Visible = false
+		active = "CloneReveal"
+		if settings.Effects then K.tween(blur, {Size = 10}) end
+		local layer = box(hud, 0, 0, 0, 0, K.ink)
+		layer.Size = UDim2.fromScale(1, 1)
+		layer.BackgroundTransparency = .38
+		layer.ZIndex = 8
+		layer.Active = true
+		revealLayer = layer
+		local entry = table.remove(cloneQueue, 1)
+		local ok, err = pcall(cloneReveal, layer, entry[1], entry[2], renderPreview, play, settings, function(view)
+			if revealLayer ~= layer then return end
+			close()
+			if view then open("Creatures") end
+		end)
+		if not ok then
+			warn("Clone reveal", err)
+			if revealLayer == layer then close() end
+			notify("Cloned " .. petName(entry[1]))
+		end
+		while layer.Parent do task.wait(.1) end
+	end
+	presenting = false
+end
+remote.OnClientEvent:Connect(function(cmd, a, b, source)
 	if cmd == "balance" and data then
 		data.money = a
 		wallet.Text = "$" .. num(a) .. "  +$" .. num(data.rate) .. "/s"
@@ -929,7 +991,7 @@ remote.OnClientEvent:Connect(function(cmd, a, b)
 		if not old then
 			open("Daily")
 		elseif active and old and (dirty or old.daily ~= a.daily or #old.pets ~= #a.pets or #old.jobs ~= #a.jobs or old.event ~= a.event) then
-			if not string.match(active, "^Confirm") and active ~= "Discovery" and active ~= "Offline" then
+			if not revealLayer and not string.match(active, "^Confirm") and active ~= "Discovery" and active ~= "Offline" then
 				open(active)
 			end
 		end
@@ -977,6 +1039,10 @@ remote.OnClientEvent:Connect(function(cmd, a, b)
 			offline()
 		end
 	elseif cmd == "reveal" then
+		if source == "clone" then
+			queueClone(a, b)
+			return
+		end
 		burst(C.rarities[C.creatures[a.id].rarity].color)
 		play(1.9)
 		show("Discovery", function()
