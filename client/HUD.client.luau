@@ -131,10 +131,32 @@ local panel = box(top, 5, 4, 310, 39, K.panel, 3)
 local status = label(panel, "", 6, 2, 298, 35, 23)
 local popScale = new("UIScale", top, {})
 local previousZone, entered
+local lighting = game:GetService("Lighting")
+local daylight = {
+	FogColor = lighting.FogColor,
+	OutdoorAmbient = lighting.OutdoorAmbient,
+	ExposureCompensation = lighting.ExposureCompensation,
+}
+-- Only the local player changes light when crossing a biome boundary.
+local rgb = Color3.fromRGB
+local biomes = {
+	[2] = { FogColor = rgb(246, 197, 139), OutdoorAmbient = rgb(154, 139, 147), ExposureCompensation = -0.26 },
+	[3] = { FogColor = rgb(174, 215, 255), OutdoorAmbient = rgb(119, 145, 187), ExposureCompensation = -0.32 },
+	[4] = { FogColor = rgb(172, 92, 110), OutdoorAmbient = rgb(163, 112, 136), ExposureCompensation = -0.27 },
+	[5] = { FogColor = rgb(139, 207, 156), OutdoorAmbient = rgb(113, 156, 146), ExposureCompensation = -0.24 },
+}
+local function lightZone(z)
+	local bloom = lighting:FindFirstChild("Highlights")
+	if bloom then
+		bloom.Enabled = settings.Effects
+	end
+	K.tween(lighting, settings.Effects and biomes[z] or daylight, 0.8)
+end
 local function location(z)
 	local now = os.clock()
 	if previousZone ~= z then
 		previousZone, entered = z, now
+		lightZone(z)
 		local biome = C.zones[z]
 		status.Text = biome and biome.name or "Mutopia"
 		status.TextColor3 = biome and biome.color or K.gold
@@ -175,7 +197,7 @@ notify = function(text)
 		end
 	end)
 end
-local blur = new("BlurEffect", game:GetService("Lighting"), { Size = 0 })
+local blur = new("BlurEffect", lighting, { Size = 0 })
 local window = pin(box(hud, 0, 0, 612, 438, K.panel, 5), 0.5, 0.5)
 window.Visible = false
 window.ZIndex = 6
@@ -619,6 +641,7 @@ open = function(name)
 					function()
 						settings[key] = not settings[key]
 						if key == "Effects" then
+							lightZone(previousZone)
 							blur.Size = settings.Effects and 12 or 0
 						end
 						open(name)

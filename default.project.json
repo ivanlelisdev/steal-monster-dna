@@ -41,9 +41,31 @@
     },
     "Lighting": {
       "$properties": {
-        "ClockTime": 14,
-        "Brightness": 2,
-        "GlobalShadows": true
+        "Technology": "Future",
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
+        "ClockTime": 8.9,
+        "GeographicLatitude": 42,
+        "Brightness": 2.36,
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.46,
+        "Ambient": [0.36, 0.385, 0.49],
+        "OutdoorAmbient": [0.49, 0.54, 0.65],
+        "ColorShift_Top": [0.16, 0.085, 0.025],
+        "EnvironmentDiffuseScale": 0.42,
+        "EnvironmentSpecularScale": 0.39,
+        "ExposureCompensation": -0.19,
+        "FogColor": [0.514, 0.725, 0.925],
+        "FogStart": 85,
+        "FogEnd": 1100
+      },
+      "Highlights": {
+        "$className": "BloomEffect",
+        "$properties": { "Intensity": 0.22, "Size": 28, "Threshold": 1.18 }
+      },
+      "Daylight": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": { "Contrast": 0.028, "Saturation": -0.075 }
       }
     }
   }

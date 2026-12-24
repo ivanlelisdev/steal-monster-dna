@@ -141,11 +141,6 @@ local function row()
 end
 function World.build(callback)
 	open = callback
-	local lighting = game:GetService("Lighting")
-	lighting.ClockTime = 14
-	lighting.Brightness = 2
-	lighting.OutdoorAmbient = rgb(140, 153, 185)
-	lighting.GlobalShadows = true
 	landscape()
 	for i, entry in
 		{

@@ -2,7 +2,13 @@ local fs = require("@lune/fs")
 local rb = require("@lune/roblox")
 local layout = require("../shared/Layout")
 local scene = rb.deserializeModel(fs.readFile("assets/Island.rbxm"))[1]
-local place = rb.deserializePlace(fs.readFile("StealMonsterDNA.rbxl")).Workspace.Island
+local gameFile = rb.deserializePlace(fs.readFile("StealMonsterDNA.rbxl"))
+local lighting = gameFile.Lighting
+-- Studio migrates older place settings on load, so check the serialized renderer too.
+assert(lighting.Technology.Name == "Future" and lighting.GlobalShadows)
+assert(lighting.Highlights:IsA("BloomEffect") and lighting.Daylight:IsA("ColorCorrectionEffect"))
+assert(lighting.FogEnd > layout.depth and lighting.FogStart > 0)
+local place = gameFile.Workspace.Island
 assert(require("../assets/faceClearance")(place, false) == 0, "Overlapping island faces")
 local count = 0
 for _, group in scene:GetChildren() do
