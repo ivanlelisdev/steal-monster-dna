@@ -9,9 +9,11 @@ for i = 1, 40 do
 	local skin = m:WaitForChild("Sculpt", 2)
 	if skin then
 		assert(skin.Head:IsA("MeshPart"))
-		if i == 1 or i == 31 then
+		if i == 1 or i == 6 or i == 31 then
 			assert(#skin:GetChildren() == 7)
-			if i == 31 then
+			if i == 6 then
+				assert(skin.Left and skin.Right and skin.RearLeft and skin.RearRight and skin.Tail)
+			elseif i == 31 then
 				assert(skin.ArmLeft and skin.ArmRight and skin.RearLeft and skin.RearRight and skin.Back)
 				m:ScaleTo(3.4)
 			end
@@ -25,16 +27,19 @@ for i = 1, 40 do
 						local rest = part:GetAttribute("Rest").Position - body:GetAttribute("Rest").Position
 						local delta = part:GetPivot().Position - body:GetPivot().Position
 						local frameOfReference = base
-						if i == 31 and (part == skin.Head or part == skin.Back) then
+						if i ~= 1 and (part == skin.Head or part.Name == "Back" or part.Name == "Tail") then
 							frameOfReference = body:GetPivot()
 						end
 						assert(
 							(delta - frameOfReference:VectorToWorldSpace(rest * m:GetScale())).Magnitude < 0.001,
 							pose .. part.Name
 						)
-						if i == 31 and part.Name:match("Left$") then
+						if i ~= 1 and (part.Name:match("Left$") or part.Name:match("Right$")) then
 							local rotation = base:ToObjectSpace(part:GetPivot())
-							assert(rotation.LookVector.Y * (part == skin.ArmLeft and 1 or -1) >= -0.001, "Buried limb")
+							assert(
+								rotation.LookVector.Y * (part.Name:match("^Rear") and -1 or 1) >= -0.001,
+								"Buried limb"
+							)
 						end
 					end
 				end

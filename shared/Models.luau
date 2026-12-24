@@ -117,7 +117,7 @@ end
 
 -- The long forearms reach forward at rest. Swing forward from the
 -- shoulder and back from the opposite hip, keeping the planted pair down.
-local function gorilla(skin, base, scale, pose, t, step)
+local function bracedStride(skin, base, scale, pose, t, step)
 	local stride = math.sin(t * step * 0.73)
 	local breath = math.sin(t * 2)
 	local reaction = pose == "extract" and math.sin(18 * t) or 0
@@ -134,8 +134,10 @@ local function gorilla(skin, base, scale, pose, t, step)
 			part:PivotTo(torso * rest * CFrame.Angles(nod, look, 0.056 * reaction))
 		elseif name == "Body" or name == "Back" then
 			part:PivotTo(torso * rest)
+		elseif name == "Tail" then
+			part:PivotTo(torso * rest * CFrame.Angles(0.055 * breath, 0.21 * math.sin(t * 3), 0))
 		else
-			local arm = name:sub(1, 3) == "Arm"
+			local arm = not name:match("^Rear")
 			local side = name:match("Left$") and 1 or -1
 			local lift = math.max(0, stride * side * (arm and 1 or -1))
 			local reach = lift * (pose == "run" and 0.32 or 0.18)
@@ -154,8 +156,8 @@ function Models.animate(model, pose, t, origin)
 	local step = pose == "run" and 12 or pose == "walk" and 6 or 0
 	if skin and model:GetAttribute("DNA") == 1 then
 		return spriglet(skin, base, scale, pose, t, step)
-	elseif skin and model:GetAttribute("DNA") == 31 then
-		return gorilla(skin, base, scale, pose, t, step)
+	elseif skin and (model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 6) then
+		return bracedStride(skin, base, scale, pose, t, step)
 	end
 	local breath = math.sin(t * 2.5)
 	local look = math.sin(t * 1.35)

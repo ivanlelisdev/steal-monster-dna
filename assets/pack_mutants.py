@@ -55,11 +55,12 @@ folder.mkdir(exist_ok=True)
 for root in scene.objects:
     if root.parent: continue
     idx=root["species"]
-    if idx in (1, 31):
+    if idx in (1, 6, 31):
         continue  # Dedicated sources and joint layouts below.
     path=folder/(str(idx)+".txt")
     print(idx,root.name)
     path.write_text(json.dumps(pack(root),separators=(',',':')),encoding="ascii")
 import pack_spriglet
 import pack_gorilla
+import pack_sunmane
 assert len(list(folder.glob("*.txt")))==40
