@@ -87,7 +87,11 @@ end
 local function spriglet(skin, base, scale, pose, t, stride)
 	local breath = math.sin(t * 2.5)
 	local bounce = pose == "celebrate" and math.abs(math.sin(t * 6)) * 0.55 or 0
-	local root = base * CFrame.new(0, (bounce + 0.035 * stride ^ 2) * scale, 0)
+	-- Follow the leading toe as the flat sole rolls onto its tip.
+	local arc = pose == "run" and 0.51 or 0.34
+	local tilt = math.abs(stride) * arc
+	local lift = 0.34 * tilt - 0.41 * tilt ^ 2
+	local root = base * CFrame.new(0, (bounce + lift) * scale, 0)
 	local nod = pose == "sleep" and -0.18 or pose == "attack" and -0.16 * (1 + math.sin(t * 12)) or 0
 	for _, part in skin:GetChildren() do
 		local pivot = root * CFrame.new(part:GetAttribute("Rest").Position * scale)
@@ -104,7 +108,7 @@ local function spriglet(skin, base, scale, pose, t, stride)
 			local rear = name:match("^Rear") ~= nil
 			local stance = rear and 0.17 or left and -0.96 or -0.66
 			local swing = (left == rear and 1 or -1) * stride
-			local angle = stance + swing * (pose == "run" and 0.51 or 0.34)
+			local angle = stance + swing * arc
 			if not rear and pose == "celebrate" then
 				angle = stance * (1 - bounce / 0.55)
 			end
