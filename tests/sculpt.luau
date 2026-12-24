@@ -9,6 +9,16 @@ for i = 1, 40 do
 	local skin = m:WaitForChild("Sculpt", 2)
 	if skin then
 		assert(skin.Head:IsA("MeshPart"))
+		-- At the end of a pen lap, every joint must meet the idle pose.
+		M.animate(m, "walk", 0.61, nil, 0)
+		local stopped = {}
+		for _, part in skin:GetChildren() do
+			stopped[part] = part:GetPivot()
+		end
+		M.animate(m, "idle", 0.61)
+		for part, pivot in stopped do
+			assert(part:GetPivot():FuzzyEq(pivot, 0.001), "Idle snap: " .. i .. " " .. part.Name)
+		end
 		if i == 1 or i == 6 or i == 31 then
 			assert(#skin:GetChildren() == 7)
 			if i == 6 then

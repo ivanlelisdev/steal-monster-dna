@@ -84,8 +84,7 @@ end
 
 -- The artist's rest pose is mid-bound. Unwind the forelegs around the
 -- shoulders for stance, then rotate diagonal pairs without translating joints.
-local function spriglet(skin, base, scale, pose, t, step)
-	local stride = math.sin(t * step)
+local function spriglet(skin, base, scale, pose, t, stride)
 	local breath = math.sin(t * 2.5)
 	local bounce = pose == "celebrate" and math.abs(math.sin(t * 6)) * 0.55 or 0
 	local root = base * CFrame.new(0, (bounce + 0.035 * stride ^ 2) * scale, 0)
@@ -117,14 +116,14 @@ end
 
 -- The long forearms reach forward at rest. Swing forward from the
 -- shoulder and back from the opposite hip, keeping the planted pair down.
-local function bracedStride(skin, base, scale, pose, t, step)
-	local stride = math.sin(t * step * 0.73)
+local function bracedStride(skin, base, scale, pose, t, step, weight)
+	local stride = math.sin(t * step * 0.73) * weight
 	local breath = math.sin(t * 2)
 	local reaction = pose == "extract" and math.sin(18 * t) or 0
 	local roar = pose == "attack" and (1 + math.sin(9 * t)) * 0.5 or 0
 	local cheer = pose == "celebrate" and math.sin(4 * t) ^ 2 or 0
 	local nod = pose == "sleep" and -0.19 or 0.035 * breath + 0.16 * roar + 0.12 * cheer
-	local look = (pose == "idle" and 0.13 or 0.038) * math.sin(t * 1.25)
+	local look = (0.13 - 0.092 * weight) * math.sin(t * 1.25)
 	local chest = CFrame.new(skin.Body:GetAttribute("Rest").Position * scale)
 	local torso = base * chest * CFrame.Angles(0.021 * breath, 0, 0.026 * reaction) * chest:Inverse()
 	for _, part in skin:GetChildren() do
@@ -147,21 +146,22 @@ local function bracedStride(skin, base, scale, pose, t, step)
 	end
 end
 
-function Models.animate(model, pose, t, origin)
+function Models.animate(model, pose, t, origin, walkWeight)
 	if sculpt then
 		sculpt(model)
 	end
 	local skin = model:FindFirstChild("Sculpt")
 	local base, scale = origin or model:GetPivot(), model:GetScale()
 	local step = pose == "run" and 12 or pose == "walk" and 6 or 0
+	local weight = walkWeight or (pose == "idle" and 0 or 1)
+	local wave = math.sin(t * step) * weight
 	if skin and model:GetAttribute("DNA") == 1 then
-		return spriglet(skin, base, scale, pose, t, step)
+		return spriglet(skin, base, scale, pose, t, wave)
 	elseif skin and (model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 6) then
-		return bracedStride(skin, base, scale, pose, t, step)
+		return bracedStride(skin, base, scale, pose, t, step, weight)
 	end
 	local breath = math.sin(t * 2.5)
 	local look = math.sin(t * 1.35)
-	local wave = math.sin(t * step)
 	local lift = 0.115 * breath + 0.18 * math.abs(wave)
 	if pose == "celebrate" then
 		lift = math.abs(math.sin(t * 6))
@@ -183,15 +183,16 @@ function Models.animate(model, pose, t, origin)
 		local bob = (side == 0 or flap ~= 0) and lift or math.max(0, swing * 0.45)
 		local head = name == "Head" or name == "Twin"
 		local angle = head and pitch + 0.11 * math.sin(t * 2.5 + 0.6) or swing * 0.24
-		local roll = flap * (step == 0 and 0.17 * breath or 0.34 * math.sin(t * 8)) + shake
+		local flapWeight = step == 0 and 0 or weight
+		local roll = flap * ((1 - flapWeight) * 0.17 * breath + flapWeight * 0.34 * math.sin(t * 8)) + shake
 		local yaw = name == "Tail" and 0.38 * math.sin(t * 3) or 0
 		if head then
-			yaw = (name == "Twin" and -1 or 1) * look * (pose == "idle" and 0.42 or 0.09)
+			yaw = (name == "Twin" and -1 or 1) * look * (0.42 - 0.33 * weight)
 			roll += 0.06 * breath
 		elseif name == "Body" then
 			roll += 0.045 * look
-		elseif name:match("^Arm") and step == 0 then
-			angle = breath * 0.09
+		elseif name:match("^Arm") then
+			angle += (1 - flapWeight) * breath * 0.09
 		end
 		group:PivotTo(
 			base
