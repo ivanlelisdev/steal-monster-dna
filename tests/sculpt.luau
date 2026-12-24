@@ -32,8 +32,11 @@ for i = 1, 40 do
 					end
 				end
 			end
-		elseif i == 1 or i == 6 or i == 31 then
-			assert(#skin:GetChildren() == 7)
+		elseif i == 1 or i == 6 or i == 11 or i == 31 then
+			assert(#skin:GetChildren() == (if i == 11 then 6 else 7))
+			if i == 11 then
+				assert(skin.Left and skin.Right and skin.RearLeft and skin.RearRight)
+			end
 			if i == 6 then
 				assert(skin.Left and skin.Right and skin.RearLeft and skin.RearRight and skin.Tail)
 			elseif i == 31 then

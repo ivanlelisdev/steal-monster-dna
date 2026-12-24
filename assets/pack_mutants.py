@@ -55,7 +55,7 @@ folder.mkdir(exist_ok=True)
 for root in scene.objects:
     if root.parent: continue
     idx=root["species"]
-    if idx in (1, 6, 15, 31):
+    if idx in (1, 6, 11, 15, 31):
         continue  # Dedicated sources and joint layouts below.
     path=folder/(str(idx)+".txt")
     print(idx,root.name)
@@ -64,4 +64,5 @@ import pack_spriglet
 import pack_gorilla
 import pack_sunmane
 import pack_flurry
+import pack_ram
 assert len(list(folder.glob("*.txt")))==40

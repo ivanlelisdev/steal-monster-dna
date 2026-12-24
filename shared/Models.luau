@@ -184,7 +184,7 @@ function Models.animate(model, pose, t, origin, walkWeight)
 		return spriglet(skin, base, scale, pose, t, wave)
 	elseif skin and model:GetAttribute("DNA") == 15 then
 		return flurry(skin, base, scale, pose, t, weight)
-	elseif skin and (model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 6) then
+	elseif skin and (model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 6 or model:GetAttribute("DNA") == 11) then
 		return bracedStride(skin, base, scale, pose, t, step, weight)
 	end
 	local breath = math.sin(t * 2.5)
