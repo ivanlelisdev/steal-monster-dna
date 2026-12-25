@@ -1,7 +1,8 @@
 local Color = if game then Color3 else require("@lune/roblox").Color3
 local C = {
 	daily = 500,
-	hold = 6,
+	roundTime = 4,
+	chaseDelay = 0.95,
 	range = 18,
 	duration = 8,
 	maxPets = 120,
@@ -33,7 +34,7 @@ local C = {
 	creatures = {},
 	treadmill = {},
 	weights = { 62, 23, 10, 3.8, 1, 0.2 },
-	levels = { 25, 50, 75, 100, 150 },
+	levels = { 25, 50, 75, 100, 150, 200 },
 }
 local function palette(names, colors, mults)
 	local result = {}
@@ -167,29 +168,45 @@ function C.chaseSpeed(zone, percent, runnerSpeed, t)
 	end
 	return speed
 end
-C.luckBundles = { 1, 5, 10, 30, 50, 100, "Max" }
--- Keep cumulative prices within exact integer precision.
-C.luckCap = 330
-function C.luckQuote(level, money, bundle)
-	local remaining = C.luckCap - level
-	local max = bundle == "Max"
-	local count, cost = 0, 0
-	for i = 1, max and remaining or math.min(bundle, remaining) do
-		local price = math.round(5000 * 1.08 ^ (level + i - 1))
-		if max and cost + price > money then break end
-		count, cost = i, cost + price
+-- Rows correspond to C.levels, columns to the six species in each biome.
+local odds = {
+	{65, 25, 8, 1.7, 0.25, 0.05},
+	{45, 35, 15, 4, 0.9, 0.1},
+	{25, 35, 27, 10, 2.5, 0.5},
+	{0, 0, 60, 34, 5.5, 0.5},
+	{0, 0, 35, 48, 15, 2},
+	{0, 0, 15, 50, 30, 5},
+}
+local topScale = {1, 0.6, 0.3, 0.1, 0.02}
+function C.cloneWeights(percent, zone)
+	local i = 2
+	while i < #odds and percent > C.levels[i] do i += 1 end
+	local lo, hi = C.levels[i-1], C.levels[i]
+	local t = math.clamp((percent - lo) / (hi - lo), 0, 1)
+	local result = {}
+	for rank, a in odds[i-1] do
+		result[rank] = a + (odds[i][rank] - a) * t
 	end
-	return count, cost
+	-- Shift the rarer biome's excess top-tier probability into rank four.
+	local top = result[6] * topScale[zone]
+	result[4] += result[6] - top
+	result[6] = top
+	return result, 100
 end
 
-function C.cloneWeights(percent, level)
-	local weights, total = {}, 0
-	for i, w in C.weights do
-		local luck = i >= 5 and (1 + (level or 0) / 10) or 1
-		weights[i] = w * (1 + (percent - 25) / 200) ^ (i - 1) * luck
-		total += weights[i]
+function C.needle(zone, round, elapsed)
+	local phase = math.max(0, elapsed) * (0.72 + 0.07 * (zone - 1) + 0.23 * round)
+	return 1 - math.abs(phase % 2 - 1)
+end
+
+function C.strike(quality, round, position)
+	local perfect = position >= 0.90 + 0.02 * round
+	if round == 0 then
+		return perfect and 100 or 25 + math.floor(position / 0.9 * 75), perfect
 	end
-	return weights, total
+	if position < 0.35 then return math.max(25, quality - 10), false end
+	local gain = perfect and 50 or math.floor(10 + 39 * (position - 0.35) / (0.55 + 0.02 * round))
+	return math.min(200, quality + gain), perfect
 end
 
 function C.rebirthCost(count)
@@ -197,14 +214,5 @@ function C.rebirthCost(count)
 end
 function C.reward(zone, percent)
 	return 0.01 + percent * 0.0015 + zone * 0.01
-end
-function C.percent(seconds)
-	local amount = 0
-	for _, level in C.levels do
-		if seconds >= C.hold * level / 150 then
-			amount = level
-		end
-	end
-	return amount
 end
 return C

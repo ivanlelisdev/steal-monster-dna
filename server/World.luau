@@ -208,28 +208,12 @@ function World.base(player, index)
 	lab.income.TextColor3 = lime
 	sign(terminal, "UPGRADE LAB").TextColor3 = gold
 	interact(terminal, "Upgrade lab", "Base", player)
-	local center = pos + v(-22.5, 6.5, -7)
-	for _, x in { -5, 5 } do
-		block(model, center + v(0, -5.25, x), v(0.65, 2.5, 0.65), ink)
-		block(model, center + v(0, -6.25, x), v(1.5, 0.5, 1.5), lime)
-	end
-	local board = block(model, center, v(13, 8, 0.6), ink)
-	board.Orientation = v(0, 90, 0)
-	board.Name = "LuckyGenes"
-	board:SetAttribute("Owner", player.UserId)
-	board:AddTag("LuckBoard")
-	lab.board = board
 	model.Parent = map
 	return World.spawn(player)
 end
 
 function World.spawn(player)
 	return labs[player].pos + v(0, 4, -14)
-end
-
-function World.nearLuck(player, root)
-	local lab = labs[player]
-	return lab and (lab.board.Position - root.Position).Magnitude <= 32
 end
 
 function World.belt(player)

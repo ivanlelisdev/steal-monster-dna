@@ -89,7 +89,12 @@ return function(hud, send, preview)
 				local icon = K.icon(card, "DNA")
 				icon.Position = UDim2.fromOffset(-6, 6)
 				label(card, zone.name, 58, 6, 146, 27, 19)
-				label(card, d.percent .. "% DNA", 58, 34, 146, 26, 18)
+				local text = d.percent .. "% DNA"
+				if d.luckLevel == nil then
+					local top = C.cloneWeights(d.percent, d.zone)[6]
+					text ..= string.format(" • %.1fx", top / C.cloneWeights(25, d.zone)[6])
+				end
+				label(card, text, 55, 34, 152, 26, 18)
 				if growing then
 					local pill = box(card, 210, 13, 90, 42, K.ink, 2)
 					clocks[label(pill, "", 0, 0, 90, 42, 24, K.gold)] = d.finish

@@ -17,7 +17,6 @@ function E.defaults()
 		slow = false,
 		daily = 0,
 		rebirths = 0,
-		luckLevel = 0,
 		rate = 0,
 		event = "",
 		eventEnd = 0,
@@ -48,6 +47,13 @@ function E.load(old, now)
 				d[k] = v
 			end
 		end
+	end
+	-- Old profiles stored only the level. Replay the original rounded price curve once.
+	if d.luckLevel then
+		for i = 0, math.min(d.luckLevel, 330) - 1 do
+			d.money += math.round(5000 * 1.08 ^ i)
+		end
+		d.luckLevel = nil
 	end
 	d.event = ""
 	d.eventEnd = 0
@@ -114,11 +120,19 @@ local function add(d, id, mutation, size, stage, send, source)
 	send("toast", C.zones[zone].name .. " complete! +$" .. bonus)
 end
 function E.roll(zone, percent, level)
-	local weights, total = C.cloneWeights(percent, level)
+	local weights, total = C.cloneWeights(percent, zone)
+	-- Honor previously queued clones under their original paid odds.
+	if level ~= nil then
+		total = 0
+		for i, w in C.weights do
+			weights[i] = w * (1 + (percent - 25) / 200) ^ (i - 1) * (i >= 5 and 1 + level / 10 or 1)
+			total += weights[i]
+		end
+	end
 	local roll = math.random() * total
 	for i, w in weights do
 		roll -= w
-		if roll <= 0 then
+		if w > 0 and roll <= 0 then
 			return (zone - 1) * 6 + i
 		end
 	end
@@ -226,17 +240,7 @@ local function consume(d, cmd, keys, send)
 	end
 end
 function E.action(d, cmd, arg, now, send)
-	if cmd == "luck" then
-		if not table.find(C.luckBundles, arg) then return "Invalid upgrade" end
-		local count, price = C.luckQuote(d.luckLevel, d.money, arg)
-		if d.luckLevel >= C.luckCap then return "Luck maxed" end
-		if count == 0 then return "Not enough cash" end
-		if arg ~= "Max" and count ~= arg then return "Exceeds level limit" end
-		local err = pay(d, price)
-		if err then return err end
-		d.luckLevel += count
-		send("toast", string.format("+%d levels  •  %.2fx Luck", count, 1 + d.luckLevel / 10))
-	elseif cmd == "slow" then
+	if cmd == "slow" then
 		d.slow = not d.slow
 	elseif cmd == "clone" then
 		local sample, i = find(d.dna, arg)
@@ -255,7 +259,6 @@ function E.action(d, cmd, arg, now, send)
 			{
 				zone = sample.zone,
 				percent = sample.percent,
-				luckLevel = d.luckLevel,
 				finish = now + (d.passes["5"] and C.duration / 2 or C.duration),
 			}
 		)

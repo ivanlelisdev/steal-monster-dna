@@ -750,39 +750,20 @@ end)
 button(dock, "Train", 177, 6, 73, 45, K.green, function()
 	send("train")
 end)
-local hold, caption = button(hud, "Hold Extract", 0, 0, 225, 62, K.green)
+local near = false
+local extracting, chasing
+local precision = require(script.Parent.Precision)(hud, player, send, settings)
+local function begin()
+	if near and not active and not chasing and not extracting then send("start") end
+end
+local hold = button(hud, UIS.TouchEnabled and "Extract DNA" or "E / RT • Extract", 0, 0, 225, 62, K.green, begin)
 hold.Position = UDim2.new(0.5, 0, 1, -48)
 hold.Visible = false
-local meter = pin(box(hud, 0, -98, 470, 124, K.panel, 4), 0.5, 1)
-meter.Visible = false
-local anger = label(meter, "", 4, 2, 462, 38, 24)
-local rail = box(meter, 49, 46, 345, 34, K.ink, 3)
-box(meter, 394, 55, 19, 16, K.blue)
-box(meter, 413, 61, 42, 4, K.blue)
-box(meter, 21, 59, 28, 8, K.blue)
-box(meter, 14, 43, 8, 40, K.blue)
-local fill = box(rail, 0, 0, 0, 34, K.green)
-K.shine(fill)
-for _, tick in ipairs(C.levels) do
-	box(rail, math.floor(345 * tick / 150) - 2, 0, 2, 12, K.ink)
-end
-local progress = label(rail, "", 0, 0, 345, 34, 25)
-local reward = label(meter, "", 4, 85, 462, 32, 22)
-local near = false
-local extracting, chasing, started, held
-local function begin(input)
-	if held or not near or active or chasing or extracting then
+UIS.InputBegan:Connect(function(input, handled)
+	if extracting then
+		if not handled then precision.input(input) end
 		return
 	end
-	held = input
-	send("start")
-end
-hold.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		begin(input)
-	end
-end)
-UIS.InputBegan:Connect(function(input, handled)
 	if sidebar.frame.Visible and input.KeyCode == Enum.KeyCode.ButtonB then
 		sidebar.close()
 		return
@@ -804,42 +785,12 @@ UIS.InputBegan:Connect(function(input, handled)
 		end
 	end
 end)
-local function release()
-	if held then
-		held = nil
-		send("release")
-	end
-end
-UIS.InputEnded:Connect(function(input)
-	if
-		held
-		and (
-			input == held
-			or (
-				held.UserInputType ~= Enum.UserInputType.Touch
-				and held.UserInputType == input.UserInputType
-				and input.KeyCode == held.KeyCode
-			)
-		)
-	then
-		release()
-	end
-end)
-UIS.WindowFocusReleased:Connect(release)
 local tutorials = {
 	"Train or run straight to the Grasslands gorilla",
-	"Approach the gorilla • hold Extract to 25%, then release",
+	"Approach the gorilla • start extraction and hit gold",
 	"Run back to the safe plaza!",
 	"Open Clone and choose bottled DNA",
 	"Your mutant is growing!",
-}
-local grades = {
-	[0] = "Hold to 25%",
-	[25] = "Fragmented",
-	[50] = "Stable",
-	[75] = "Pure",
-	[100] = "Perfect",
-	[150] = "Overloaded",
 }
 local function shake()
 	if settings.Shake and workspace.CurrentCamera then
@@ -851,24 +802,7 @@ Run.RenderStepped:Connect(function()
 	if not data then
 		return
 	end
-	if extracting then
-		local elapsed = workspace:GetServerTimeNow() - started
-		local fraction = math.clamp(elapsed / C.hold, 0, 1)
-		local tier = C.percent(elapsed)
-		fill.Size = UDim2.fromScale(fraction, 1)
-		fill.BackgroundColor3 = K.green:Lerp(K.red, fraction)
-		anger.Text = "ANGER  "
-			.. math.floor(fraction * 100)
-			.. "%   •   "
-			.. (tier >= 100 and "DANGER!" or "Release to steal")
-		anger.TextColor3 = fill.BackgroundColor3
-		progress.Text = math.floor(150 * fraction) .. "%  " .. grades[tier]
-		reward.Text = tier > 0 and ("Base mutation chance  " .. num(C.reward(extracting, tier) * 100) .. "%")
-			or "Longer hold = faster chase"
-		if tier >= 100 then
-			shake()
-		end
-	end
+	if extracting then precision.tick() end
 	if os.clock() - last < 0.12 then
 		return
 	end
@@ -907,20 +841,16 @@ Run.RenderStepped:Connect(function()
 			end
 		end
 	end
-	meter.Visible = extracting ~= nil
 	do
-		local visible = not revealLayer and (not UIS.TouchEnabled or (not extracting and not active))
+		local visible = not revealLayer and not extracting and (not UIS.TouchEnabled or not active)
 		counters.Visible = visible
 		if sidebar.frame.Visible then sidebar.tick() end
 		for name, button in buttons do
 			button.Visible = visible and (not sidebar.frame.Visible or name ~= "DNA" and name ~= "Creatures" and name ~= "Inventory")
 		end
 	end
-	hold.Visible = (near or extracting ~= nil) and not active
-	dock.Visible = not hold.Visible and not chasing and not active
-	caption.Text = extracting and "Release to steal!"
-		or UIS.TouchEnabled and "Hold Extract"
-		or "Hold E / RT • Extract"
+	hold.Visible = near and not extracting and not active
+	dock.Visible = not extracting and not hold.Visible and not chasing and not active
 	if root and z >= 0 then
 		location(z)
 	else
@@ -949,7 +879,7 @@ local function pop(text, color)
 	game:GetService("Debris"):AddItem(l, 1)
 end
 
-local function burst(color)
+local function burst(color, count)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not root or not settings.Effects then
 		return
@@ -964,7 +894,7 @@ local function burst(color)
 		Speed = NumberRange.new(6, 14),
 		SpreadAngle = Vector2.new(125, 125),
 	})
-	fx:Emit(24)
+	fx:Emit(count or 24)
 	game:GetService("Debris"):AddItem(fx, 1)
 end
 local cloneReveal = require(script.Parent:WaitForChild("CloneReveal"))
@@ -1003,18 +933,15 @@ local function queueClone(pet, fresh)
 	end
 	presenting = false
 end
-local refreshLuck = require(script.Parent.LuckBoard)(player, send)
 remote.OnClientEvent:Connect(function(cmd, a, b, source)
 	if cmd == "balance" and data then
 		data.money = a
-		refreshLuck(data)
 		wallet.Text = "$" .. num(a) .. "  +$" .. num(data.rate) .. "/s"
 		return
 	end
 	if cmd == "state" then
 		local old = data
 		data = a
-		refreshLuck(data)
 		wallet.Text = "$" .. num(a.money) .. "  +$" .. num(a.rate) .. "/s"
 		speed.Text = "SPEED  " .. num(C.speed(a))
 		slow.Text = a.slow and "Slow ON" or "Slow"
@@ -1034,11 +961,16 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 	elseif cmd == "extract" then
 		if sidebar.frame.Visible then sidebar.close() end
 		extracting = a
-		started = b
+		precision.show(a, b)
+	elseif cmd == "hit" then
+		local color = source and K.red or b and K.gold or a >= 75 and K.violet or K.blue
+		burst(color, a == 200 and 85 or b and 48 or 18)
+		if b or source then shake() end
+		pop((source and "Miss! " or b and "PERFECT! " or "") .. a .. "% DNA", color)
 	elseif cmd == "chase" then
 		chasing = a
 		extracting = nil
-		held = nil
+		precision.clear()
 		play(0.58)
 		if active then
 			close()
@@ -1046,7 +978,7 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 	elseif cmd == "clear" then
 		chasing = nil
 		extracting = nil
-		held = nil
+		precision.clear()
 	elseif cmd == "impact" then
 		burst(K.red)
 		shake()

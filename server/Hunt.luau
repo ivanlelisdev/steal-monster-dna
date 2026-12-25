@@ -59,6 +59,7 @@ function Hunt.clear(p)
 	end
 	p.guardian = nil
 	p.percent = nil
+	p.attempt = nil
 	if p.data.tutorial == 3 then
 		p.data.tutorial = 2
 	end
@@ -82,22 +83,16 @@ function Hunt.start(p, root, now)
 	end
 	g.owner = p
 	p.guardian = g
-	p.started = now
+	p.attempt = { round = 0, quality = 0, start = now + 0.25 }
 	g.model:SetAttribute("Pose", "Reaction")
-	p.send("extract", zone, now)
+	p.send("extract", zone, p.attempt)
 end
-function Hunt.release(p, now)
+
+local function chase(p, now)
 	local g = p.guardian
-	if not g or p.percent then
-		return
-	end
-	local percent = C.percent(now - p.started)
-	if percent == 0 then
-		Hunt.clear(p)
-		p.send("toast", "Hold to at least 25%")
-		return
-	end
+	local percent = p.attempt.quality
 	p.percent = percent
+	p.attempt = nil
 	p.released = now
 	if p.data.tutorial == 1 or p.data.tutorial == 2 then
 		p.data.tutorial = 3
@@ -106,6 +101,40 @@ function Hunt.release(p, now)
 	g.model:SetAttribute("Pose", if p.data.event == "Sleeping Giants" then "Sleep" else "Attack")
 	p.send("chase", g.zone, percent)
 end
+function Hunt.input(p, root, cmd, arg, now)
+	local a, g = p.attempt, p.guardian
+	if not a or not g or (root.Position - g.pos).Magnitude > C.range + 2
+		or Layout.zone(root.Position) ~= g.zone or now > a.start + C.roundTime then return end
+	if a.choice then
+		if cmd == "run" then
+			chase(p, now)
+		elseif cmd == "push" then
+			a.round += 1
+			a.start = now + 0.25
+			a.choice = nil
+			g.model:SetAttribute("Pose", "Attack")
+			p.send("extract", g.zone, a)
+		end
+		return
+	end
+	if cmd ~= "strike" or type(arg) ~= "number" or arg ~= arg or now < a.start then return end
+	-- Only accept bounded input latency. Quality and timing windows belong to the server.
+	local latency = math.min(0.22, p.player:GetNetworkPing() + 0.05)
+	local elapsed = math.clamp(arg, now - latency, now) - a.start
+	local position = C.needle(g.zone, a.round, elapsed)
+	local quality, perfect = C.strike(a.quality, a.round, position)
+	local miss = quality < a.quality or (a.round > 0 and position < 0.35)
+	a.quality = quality
+	a.start = now
+	a.choice = true
+	p.send("hit", quality, perfect, miss)
+	if miss or quality == 200 or a.round >= 3 then
+		chase(p, now)
+	else
+		p.send("extract", g.zone, a)
+	end
+end
+
 local function ragdoll(p, root)
 	local character = root.Parent
 	local hum = character:FindFirstChildOfClass("Humanoid")
@@ -207,8 +236,15 @@ function Hunt.step(p, root, now, dt)
 	if not p.percent then
 		if (root.Position - g.pos).Magnitude > C.range + 2 then
 			Hunt.clear(p)
-		elseif now - p.started >= C.hold then
-			Hunt.release(p, now)
+		elseif now >= p.attempt.start + C.roundTime then
+			local a = p.attempt
+			if a.quality == 0 then
+				Hunt.clear(p)
+				p.send("toast", "Missed the scan • try again")
+			else
+				if not a.choice then a.quality = math.max(25, a.quality - 10) end
+				chase(p, now)
+			end
 		end
 		return
 	end

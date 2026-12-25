@@ -17,39 +17,23 @@ local function reject(cmd, arg)
 	assert(serde.encode("json", d) == before, cmd .. " modified state")
 end
 do
-	local function purchase(profile, bundle)
-		local err = E.action(profile, "luck", bundle, now, send)
-		assert(not err, err)
-	end
-	local old = E.load({ money = 5000 }, now)
-	assert(old.luckLevel == 0)
-	purchase(old, 1)
-	assert(old.money == 0 and old.luckLevel == 1 and E.load(old, now).luckLevel == 1)
-	for _, invalid in { 0, -1, 2, "100", 1.5, {}, "Max", 1 } do reject("luck", invalid) end
-	for _, bundle in C.luckBundles do
-		local bulk, single = E.defaults(), E.defaults()
-		bulk.money, single.money = 1e9, 1e9
-		purchase(bulk, 5)
-		purchase(single, 5)
-		purchase(bulk, bundle)
-		if bundle == "Max" then
-			while not E.action(single, "luck", 1, now, send) do end
-			assert(single.money > 0 and single.luckLevel > 100)
-		else
-			for _ = 1, bundle do purchase(single, 1) end
+	local old = E.load({ money = 100, luckLevel = 5 }, now)
+	assert(old.money == 29433 and old.luckLevel == nil)
+	assert(E.load(old, now).money == old.money)
+	reject("luck", 1)
+	for zone, top in {5, 3, 1.5, 0.5, 0.1} do
+		for quality = 25, 200 do
+			local w = C.cloneWeights(quality, zone)
+			local sum = 0
+			for _, v in w do assert(v >= 0) sum += v end
+			assert(math.abs(sum - 100) < 1e-8)
+			if quality >= 100 then assert(w[1] == 0 and w[2] == 0) end
+			if quality == 200 then assert(w[6] == top) end
 		end
-		assert(single.money == bulk.money and single.luckLevel == bulk.luckLevel)
 	end
-	local sample = E.defaults()
-	sample.money = 1e9
-	purchase(sample, 10)
-	E.escape(sample, 1, 100)
-	assert(not E.action(sample, "clone", sample.dna[1].uid, now, send))
-	purchase(sample, 1)
-	assert(sample.jobs[1].luckLevel == 10)
-	local base = C.cloneWeights(100)
-	local boosted = C.cloneWeights(100, 10)
-	for i, weight in base do assert(boosted[i] == weight * (i >= 5 and 2 or 1)) end
+	assert(C.strike(0, 0, 0) == 25 and C.strike(0, 0, 0.91) == 100)
+	assert(C.strike(100, 1, 0.3) == 90 and C.strike(150, 2, 0.96) == 200)
+	assert(C.needle(1, 0, 0) == 0 and C.needle(1, 0, 1/0.72) > 0.99999)
 end
 assert(#parts == 46 and #C.creatures == 40)
 local Route = require("../skills/roblox-monster-route/scripts/Route")
@@ -66,9 +50,7 @@ end
 for i, c in C.creatures do
 	assert(#parts[i] > 10 and C.rarities[c.rarity] and C.zones[c.zone] and c.income > 0)
 end
-assert(C.percent(0.99) == 0)
 for _, level in C.levels do
-	assert(C.percent(level * C.hold / 150) == level)
 	for i, center in L.centers do
 		assert(L.zone(center) == i)
 		for _ = 1, 100 do
@@ -82,7 +64,7 @@ local function escapes(zone, percent, speed)
 	local gap = 0
 	for t = 0.08, distance / speed, 0.08 do
 		gap += speed * 0.08
-		if t >= 0.65 then
+		if t >= C.chaseDelay then
 			if gap <= 6 then return false end
 			gap -= C.chaseSpeed(zone, percent, speed, t) * 0.08
 			if gap <= 6 then return false end

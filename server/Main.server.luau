@@ -203,8 +203,8 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		dismount(p, true)
 		return
 	end
-	if cmd == "release" then
-		Hunt.release(p, workspace:GetServerTimeNow())
+	if cmd == "strike" or cmd == "push" or cmd == "run" then
+		Hunt.input(p, root, cmd, arg, workspace:GetServerTimeNow())
 		return
 	end
 	if p.guardian then
@@ -232,10 +232,6 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 	if cmd == "train" and (p.training or p.waitingForExit) then return end
 	if cmd == "home" or cmd == "train" then
 		move(p, if cmd == "home" then World.spawn(player) else World.belt(player))
-		return
-	end
-	if cmd == "luck" and not World.nearLuck(player, root) then
-		p.send("toast", "Move closer to your luck board")
 		return
 	end
 	local err = E.action(p.data, cmd, arg, os.time(), p.send)
