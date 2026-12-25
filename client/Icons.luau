@@ -42,6 +42,19 @@ local function icon(parent, key)
 			part(amber, 0, y, 0, 1.02, 0.74, 2.6)
 			part(gold, 0, y + 0.14, 0, 0.94, 0.51, 2.62)
 		end
+	elseif key == "Inventory" then
+		local leather = "703023"
+		part(leather, 0, 1.93, 0, 1.6, 0.35, 0.42)
+		for _, side in { -1, 1 } do
+			part(leather, side * 0.62, 1.57, 0, 0.35, 0.75, 0.42)
+			part(leather, side * 1.72, -0.77, 0, 0.54, 1.57, 1.4)
+		end
+		part(amber, 0, -0.24, 0, 3.18, 3.35, 1.74)
+		part("AF4220", 0, -1, 1, 2.56, 1.35, 0.65)
+		part(gold, 0, 0.8, 0.94, 3.31, 1.19, 0.54)
+		part(leather, 0, 0.34, 1.31, 0.68, 1.38, 0.22)
+		part(gold, 0, -0.06, 1.51, 0.85, 0.69, 0.24)
+		part(ink, 0, -0.06, 1.66, 0.39, 0.27, 0.1)
 	elseif key == "Shop" then
 		part("A03F24", 0, -0.52, 0, 3.5, 2.5, 1.8)
 		part(ink, 0, -0.15, 0.92, 3.1, 1.5, 0.18)

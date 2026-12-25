@@ -250,7 +250,7 @@ end
 local function jump(name)
 	open(name)
 end
-local sidebar = require(script.Parent:WaitForChild("Sidebar"))(hud, send, renderPreview, jump)
+local sidebar = require(script.Parent:WaitForChild("Sidebar"))(hud, send, renderPreview)
 local timers = {}
 local pendingOffline
 local revealLayer
@@ -282,7 +282,7 @@ indexHeader.BackgroundTransparency = 1
 K.icon(indexHeader, "Index").Position = UDim2.fromOffset(0, 2)
 label(indexHeader, "Mutant Index", 70, 1, 240, 54, 36)
 button(indexHeader, "Recipes", 368, 10, 116, 38, K.violet, function() jump("Recipes") end)
-button(indexHeader, "Creatures", 499, 10, 132, 38, K.green, function() jump("Creatures") end)
+button(indexHeader, "Inventory", 499, 10, 132, 38, K.green, function() jump("Inventory") end)
 local function show(name, draw)
 	if sidebar.frame.Visible then sidebar.close() end
 	if revealLayer then
@@ -392,7 +392,7 @@ local function inventory(mode)
 		sort = sort == "Income" and "Rarity" or "Income"
 		open(mode)
 	end)
-	if mode == "Creatures" then
+	if mode == "Inventory" then
 		tabs({ "Equip Best", "Unequip All", "Sell", "Fusion", "Hybrid" }, function(name)
 			if name == "Equip Best" then
 				send("best")
@@ -459,7 +459,7 @@ local function inventory(mode)
 				pick
 			)
 		end)
-		tabs({ "Recipes", "Creatures" }, jump)
+		tabs({ "Recipes", "Inventory" }, jump)
 	end
 	if #pets == 0 then
 		item("No matches", "Clone DNA to grow new mutants")
@@ -488,7 +488,7 @@ local function inventory(mode)
 			25,
 			19
 		)
-		if mode == "Creatures" then
+		if mode == "Inventory" then
 			for i, a in ipairs({
 				{ "equip", p.equipped, "Equip", "Remove" },
 				{ "lock", p.locked, "Lock", "Unlock" },
@@ -603,7 +603,7 @@ open = function(name)
 		elseif name == "Base" then
 			upgrade(data.slots .. " habitat slots", "Add an active mutant", C.slots[data.slots + 1], "slot")
 			upgrade(data.chambers .. " chambers", "Grow more DNA at once", C.chambers[data.chambers + 1], "chamber")
-			tabs({ "Clone", "Creatures", "Train" }, jump)
+			tabs({ "Clone", "Inventory", "Train" }, jump)
 		elseif name == "Trails" then
 			title.Text = "Trail Shop"
 			trailShop(scroll, data, send, changed, head)
@@ -676,7 +676,8 @@ local hints = {
 	Index = "See discoveries and recipes",
 	Slow = "Toggle precise movement",
 	DNA = "Grow a mutant from bottled DNA",
-	Creatures = "Active mutants and inventory",
+	Creatures = "View active mutants",
+	Inventory = "Manage your mutants",
 	Daily = "Claim your login bonus",
 	Events = "Check the server event timer",
 	Settings = "Adjust sound and effects",
@@ -687,9 +688,9 @@ tooltip.ZIndex = 5
 local hint = label(tooltip, "", 5, 2, 258, 39, 19)
 local buttons = {}
 local slow
-for i, name in ipairs({ "Shop", "Index", "Slow", "DNA", "Creatures", "Daily", "Events", "Settings" }) do
+for i, name in ipairs({ "Shop", "Index", "Slow", "DNA", "Creatures", "Inventory", "Daily", "Events", "Settings" }) do
 	local left = i <= 3
-	local color = ({ K.green, K.violet, K.blue, K.blue, K.violet, K.gold, K.red, K.blue })[i]
+	local color = ({ K.green, K.violet, K.blue, K.blue, K.violet, K.green, K.gold, K.red, K.blue })[i]
 	local b, l = button(hud, name, 0, 0, 72, 69, color, function()
 		if active then
 			close()
@@ -702,11 +703,12 @@ for i, name in ipairs({ "Shop", "Index", "Slow", "DNA", "Creatures", "Daily", "E
 		end
 	end)
 	b.Name = name
-	b.Position = UDim2.new(left and 0 or 1, left and 48 or -48, 0.5, ((left and i - 2 or i - 6) * 79) - 18)
-	if UIS.TouchEnabled then
-		local index = left and i - 1 or i - 4
-		local x = 48 + index % 3 * 80
-		b.Position = UDim2.new(left and 0 or 1, left and x or -x, 0, 98 + math.floor(index / 3) * 80)
+	if i >= 7 then
+		b.Position = UDim2.new(1, -48 - (9 - i) * 80, 0, 43)
+	elseif left and UIS.TouchEnabled then
+		b.Position = UDim2.fromOffset(48 + (i - 1) * 80, 98)
+	else
+		b.Position = UDim2.new(left and 0 or 1, left and 48 or -48, 0.5, (left and i - 2 or i - 5) * 79 - 18)
 	end
 	l.Text = name
 	l.Size = UDim2.fromOffset(74, 22)
@@ -721,7 +723,7 @@ for i, name in ipairs({ "Shop", "Index", "Slow", "DNA", "Creatures", "Daily", "E
 		if active or UIS.TouchEnabled then
 			return
 		end
-		tooltip.Position = UDim2.new(left and 0 or 1, left and 98 or -366, 0.5, b.Position.Y.Offset - 22)
+		tooltip.Position = UDim2.new(left and 0 or 1, left and 98 or -366, b.Position.Y.Scale, b.Position.Y.Offset - 22)
 		hint.Text = hints[name]
 		tooltip.Visible = true
 	end
@@ -910,7 +912,7 @@ Run.RenderStepped:Connect(function()
 		counters.Visible = visible
 		if sidebar.frame.Visible then sidebar.tick() end
 		for name, button in buttons do
-			button.Visible = visible and (not sidebar.frame.Visible or name == "Shop" or name == "Index" or name == "Slow")
+			button.Visible = visible and (not sidebar.frame.Visible or name ~= "DNA" and name ~= "Creatures" and name ~= "Inventory")
 		end
 	end
 	hold.Visible = (near or extracting ~= nil) and not active
@@ -989,7 +991,7 @@ local function queueClone(pet, fresh)
 		local ok, err = pcall(cloneReveal, layer, entry[1], entry[2], renderPreview, play, settings, function(view)
 			if revealLayer ~= layer then return end
 			close()
-			if view then open("Creatures") end
+			if view then open("Inventory") end
 		end)
 		if not ok then
 			warn("Clone reveal", err)
@@ -1079,7 +1081,7 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 			K.shine(f)
 			preview(f, a.id, a.mutation, 0, 0, 570, 235)
 			item(petName(a), "$" .. num(C.income(a)) .. "/s", "View pets", K.green, function()
-				open("Creatures")
+				open("Inventory")
 			end)
 		end)
 	end
