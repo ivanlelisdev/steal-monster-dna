@@ -16,6 +16,41 @@ local function reject(cmd, arg)
 	assert(E.action(d, cmd, arg, now, send))
 	assert(serde.encode("json", d) == before, cmd .. " modified state")
 end
+do
+	local function purchase(profile, bundle)
+		local err = E.action(profile, "luck", bundle, now, send)
+		assert(not err, err)
+	end
+	local old = E.load({ money = 5000 }, now)
+	assert(old.luckLevel == 0)
+	purchase(old, 1)
+	assert(old.money == 0 and old.luckLevel == 1 and E.load(old, now).luckLevel == 1)
+	for _, invalid in { 0, -1, 2, "100", 1.5, {}, "Max", 1 } do reject("luck", invalid) end
+	for _, bundle in C.luckBundles do
+		local bulk, single = E.defaults(), E.defaults()
+		bulk.money, single.money = 1e9, 1e9
+		purchase(bulk, 5)
+		purchase(single, 5)
+		purchase(bulk, bundle)
+		if bundle == "Max" then
+			while not E.action(single, "luck", 1, now, send) do end
+			assert(single.money > 0 and single.luckLevel > 100)
+		else
+			for _ = 1, bundle do purchase(single, 1) end
+		end
+		assert(single.money == bulk.money and single.luckLevel == bulk.luckLevel)
+	end
+	local sample = E.defaults()
+	sample.money = 1e9
+	purchase(sample, 10)
+	E.escape(sample, 1, 100)
+	assert(not E.action(sample, "clone", sample.dna[1].uid, now, send))
+	purchase(sample, 1)
+	assert(sample.jobs[1].luckLevel == 10)
+	local base = C.cloneWeights(100)
+	local boosted = C.cloneWeights(100, 10)
+	for i, weight in base do assert(boosted[i] == weight * (i >= 5 and 2 or 1)) end
+end
 assert(#parts == 46 and #C.creatures == 40)
 local Route = require("../skills/roblox-monster-route/scripts/Route")
 for _, layout in { L, Route.new(2048, 2048, 5) } do

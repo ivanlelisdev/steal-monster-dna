@@ -1003,15 +1003,18 @@ local function queueClone(pet, fresh)
 	end
 	presenting = false
 end
+local refreshLuck = require(script.Parent.LuckBoard)(player, send)
 remote.OnClientEvent:Connect(function(cmd, a, b, source)
 	if cmd == "balance" and data then
 		data.money = a
+		refreshLuck(data)
 		wallet.Text = "$" .. num(a) .. "  +$" .. num(data.rate) .. "/s"
 		return
 	end
 	if cmd == "state" then
 		local old = data
 		data = a
+		refreshLuck(data)
 		wallet.Text = "$" .. num(a.money) .. "  +$" .. num(a.rate) .. "/s"
 		speed.Text = "SPEED  " .. num(C.speed(a))
 		slow.Text = a.slow and "Slow ON" or "Slow"

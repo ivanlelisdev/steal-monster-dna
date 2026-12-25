@@ -167,6 +167,31 @@ function C.chaseSpeed(zone, percent, runnerSpeed, t)
 	end
 	return speed
 end
+C.luckBundles = { 1, 5, 10, 30, 50, 100, "Max" }
+-- Keep cumulative prices within exact integer precision.
+C.luckCap = 330
+function C.luckQuote(level, money, bundle)
+	local remaining = C.luckCap - level
+	local max = bundle == "Max"
+	local count, cost = 0, 0
+	for i = 1, max and remaining or math.min(bundle, remaining) do
+		local price = math.round(5000 * 1.08 ^ (level + i - 1))
+		if max and cost + price > money then break end
+		count, cost = i, cost + price
+	end
+	return count, cost
+end
+
+function C.cloneWeights(percent, level)
+	local weights, total = {}, 0
+	for i, w in C.weights do
+		local luck = i >= 5 and (1 + (level or 0) / 10) or 1
+		weights[i] = w * (1 + (percent - 25) / 200) ^ (i - 1) * luck
+		total += weights[i]
+	end
+	return weights, total
+end
+
 function C.rebirthCost(count)
 	return 1000000 * (count + 1) ^ 2
 end

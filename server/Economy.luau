@@ -17,6 +17,7 @@ function E.defaults()
 		slow = false,
 		daily = 0,
 		rebirths = 0,
+		luckLevel = 0,
 		rate = 0,
 		event = "",
 		eventEnd = 0,
@@ -112,12 +113,8 @@ local function add(d, id, mutation, size, stage, send, source)
 	d.money += bonus
 	send("toast", C.zones[zone].name .. " complete! +$" .. bonus)
 end
-function E.roll(zone, percent)
-	local weights, total = {}, 0
-	for i, w in C.weights do
-		weights[i] = w * (1 + (percent - 25) / 200) ^ (i - 1)
-		total += weights[i]
-	end
+function E.roll(zone, percent, level)
+	local weights, total = C.cloneWeights(percent, level)
 	local roll = math.random() * total
 	for i, w in weights do
 		roll -= w
@@ -137,7 +134,7 @@ function E.tick(d, now, send)
 			if math.random() < C.reward(j.zone, j.percent) * (d.event == "Mutation Storm" and 2 or 1) then
 				m = 2 + math.floor(math.random() ^ 3 * 9)
 			end
-			local id = E.roll(j.zone, j.percent)
+			local id = E.roll(j.zone, j.percent, j.luckLevel)
 			local c = C.creatures[id]
 			add(d, id, m, math.random(math.round(c.minSize * 100), math.round(c.maxSize * 100)) / 100, 1, send, "clone")
 			if d.tutorial == 5 then
@@ -229,7 +226,17 @@ local function consume(d, cmd, keys, send)
 	end
 end
 function E.action(d, cmd, arg, now, send)
-	if cmd == "slow" then
+	if cmd == "luck" then
+		if not table.find(C.luckBundles, arg) then return "Invalid upgrade" end
+		local count, price = C.luckQuote(d.luckLevel, d.money, arg)
+		if d.luckLevel >= C.luckCap then return "Luck maxed" end
+		if count == 0 then return "Not enough cash" end
+		if arg ~= "Max" and count ~= arg then return "Exceeds level limit" end
+		local err = pay(d, price)
+		if err then return err end
+		d.luckLevel += count
+		send("toast", string.format("+%d levels  •  %.2fx Luck", count, 1 + d.luckLevel / 10))
+	elseif cmd == "slow" then
 		d.slow = not d.slow
 	elseif cmd == "clone" then
 		local sample, i = find(d.dna, arg)
@@ -248,6 +255,7 @@ function E.action(d, cmd, arg, now, send)
 			{
 				zone = sample.zone,
 				percent = sample.percent,
+				luckLevel = d.luckLevel,
 				finish = now + (d.passes["5"] and C.duration / 2 or C.duration),
 			}
 		)

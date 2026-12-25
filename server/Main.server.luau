@@ -234,6 +234,10 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		move(p, if cmd == "home" then World.spawn(player) else World.belt(player))
 		return
 	end
+	if cmd == "luck" and not World.nearLuck(player, root) then
+		p.send("toast", "Move closer to your luck board")
+		return
+	end
 	local err = E.action(p.data, cmd, arg, os.time(), p.send)
 	if err then
 		p.send("toast", err)

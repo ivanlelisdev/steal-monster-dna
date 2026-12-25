@@ -68,7 +68,8 @@ return function(parent, data, state, render)
 				18,
 				known and K.green or hex("C0BCE4")
 			)
-			label(detail, C.weights[(id - 1) % 6 + 1] .. "% at 25% DNA", 4, 223, 212, 21, 16, K.gold)
+			local weights, total = C.cloneWeights(25, data.luckLevel)
+			label(detail, string.format("%.2f%% at 25%% DNA", weights[(id - 1) % 6 + 1] * 100 / total), 4, 223, 212, 21, 16, K.gold)
 		end
 		local complete = data.completed[tostring(z)]
 		local reward = box(info, 8, 252, 204, 70, complete and hex("126649") or hex("39355A"), 2)
