@@ -59,7 +59,7 @@ function Hunt.clear(p)
 	end
 	p.guardian = nil
 	p.percent = nil
-	p.attempt = nil
+	p.siphonStart = nil
 	if p.data.tutorial == 3 then
 		p.data.tutorial = 2
 	end
@@ -67,8 +67,9 @@ function Hunt.clear(p)
 	reset(g)
 	p.dirty = true
 end
-function Hunt.start(p, root, now)
+function Hunt.start(p, root, now, targetZone)
 	local zone = Layout.zone(root.Position)
+	if targetZone ~= nil and targetZone ~= zone then return end
 	local g = guardians[zone]
 	if p.guardian or not g or (root.Position - g.pos).Magnitude > C.range + 1 then
 		return
@@ -83,16 +84,15 @@ function Hunt.start(p, root, now)
 	end
 	g.owner = p
 	p.guardian = g
-	p.attempt = { round = 0, quality = 0, start = now + 0.25 }
+	p.siphonStart = now
 	g.model:SetAttribute("Pose", "Reaction")
-	p.send("extract", zone, p.attempt)
+	p.send("extract", zone, now)
 end
 
-local function chase(p, now)
+local function chase(p, now, percent)
 	local g = p.guardian
-	local percent = p.attempt.quality
 	p.percent = percent
-	p.attempt = nil
+	p.siphonStart = nil
 	p.released = now
 	if p.data.tutorial == 1 or p.data.tutorial == 2 then
 		p.data.tutorial = 3
@@ -101,40 +101,6 @@ local function chase(p, now)
 	g.model:SetAttribute("Pose", if p.data.event == "Sleeping Giants" then "Sleep" else "Attack")
 	p.send("chase", g.zone, percent)
 end
-function Hunt.input(p, root, cmd, arg, now)
-	local a, g = p.attempt, p.guardian
-	if not a or not g or (root.Position - g.pos).Magnitude > C.range + 2
-		or Layout.zone(root.Position) ~= g.zone or now > a.start + C.roundTime then return end
-	if a.choice then
-		if cmd == "run" then
-			chase(p, now)
-		elseif cmd == "push" then
-			a.round += 1
-			a.start = now + 0.25
-			a.choice = nil
-			g.model:SetAttribute("Pose", "Attack")
-			p.send("extract", g.zone, a)
-		end
-		return
-	end
-	if cmd ~= "strike" or type(arg) ~= "number" or arg ~= arg or now < a.start then return end
-	-- Only accept bounded input latency. Quality and timing windows belong to the server.
-	local latency = math.min(0.22, p.player:GetNetworkPing() + 0.05)
-	local elapsed = math.clamp(arg, now - latency, now) - a.start
-	local position = C.needle(g.zone, a.round, elapsed)
-	local quality, perfect = C.strike(a.quality, a.round, position)
-	local miss = quality < a.quality or (a.round > 0 and position < 0.35)
-	a.quality = quality
-	a.start = now
-	a.choice = true
-	p.send("hit", quality, perfect, miss)
-	if miss or quality == 200 or a.round >= 3 then
-		chase(p, now)
-	else
-		p.send("extract", g.zone, a)
-	end
-end
-
 local function ragdoll(p, root)
 	local character = root.Parent
 	local hum = character:FindFirstChildOfClass("Humanoid")
@@ -225,27 +191,24 @@ function Hunt.step(p, root, now, dt)
 	local zone = g.zone
 	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
 	local offset = pos - g.pos
-	if section <= 0 or (not p.percent and section ~= zone) then
-		if section == 0 and p.percent then
-			E.escape(p.data, g.zone, p.percent)
+	if not p.percent then
+		local percent = C.samplePercent(now - p.siphonStart)
+		if percent < 200 and section == zone and (root.Position - g.pos).Magnitude <= C.range + 2 then
+			return
+		end
+		if percent < 25 then
+			Hunt.clear(p)
+			p.send("toast", "Stay close until 25% DNA")
+			return
+		end
+		chase(p, now, percent)
+	end
+	if section <= 0 then
+		if section == 0 then
+			E.escape(p.data, zone, p.percent)
 			p.send("toast", "Escaped! DNA secured • Open Clone")
 		end
 		Hunt.clear(p)
-		return
-	end
-	if not p.percent then
-		if (root.Position - g.pos).Magnitude > C.range + 2 then
-			Hunt.clear(p)
-		elseif now >= p.attempt.start + C.roundTime then
-			local a = p.attempt
-			if a.quality == 0 then
-				Hunt.clear(p)
-				p.send("toast", "Missed the scan • try again")
-			else
-				if not a.choice then a.quality = math.max(25, a.quality - 10) end
-				chase(p, now)
-			end
-		end
 		return
 	end
 	local t = now - p.released

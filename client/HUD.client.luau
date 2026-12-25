@@ -750,20 +750,22 @@ end)
 button(dock, "Train", 177, 6, 73, 45, K.green, function()
 	send("train")
 end)
-local near = false
-local extracting, chasing
-local precision = require(script.Parent.Precision)(hud, player, send, settings)
+local near, extracting, chasing
+local siphon = require(script.Parent.Siphon)(hud, player, settings, play)
 local function begin()
-	if near and not active and not chasing and not extracting then send("start") end
+	if near and not active and not chasing and not extracting then send("start", near:GetAttribute("Zone")) end
 end
-local hold = button(hud, UIS.TouchEnabled and "Extract DNA" or "E / RT • Extract", 0, 0, 225, 62, K.green, begin)
-hold.Position = UDim2.new(0.5, 0, 1, -48)
-hold.Visible = false
+local extractButton = button(hud, UIS.TouchEnabled and "Extract DNA" or "E / RT • Extract", 0, 0, 225, 62, K.green, begin)
+extractButton.Position = UDim2.new(0.5, 0, 1, -48)
+extractButton.Visible = false
+local function target(point)
+	if near and not active and not extracting and not chasing and siphon.aimedAt(near, point) then begin() end
+end
+UIS.TouchTap:Connect(function(points, handled)
+	if not handled and #points == 1 then target(points[1]) end
+end)
 UIS.InputBegan:Connect(function(input, handled)
-	if extracting then
-		if not handled then precision.input(input) end
-		return
-	end
+	if extracting then return end
 	if sidebar.frame.Visible and input.KeyCode == Enum.KeyCode.ButtonB then
 		sidebar.close()
 		return
@@ -776,7 +778,9 @@ UIS.InputBegan:Connect(function(input, handled)
 		return
 	end
 	if input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
-		begin(input)
+		begin()
+	elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+		target(input.Position)
 	elseif input.KeyCode == Enum.KeyCode.ButtonY then
 		if active then
 			close()
@@ -787,7 +791,7 @@ UIS.InputBegan:Connect(function(input, handled)
 end)
 local tutorials = {
 	"Train or run straight to the Grasslands gorilla",
-	"Approach the gorilla • start extraction and hit gold",
+	"Tap the gorilla • run away after 25% DNA",
 	"Run back to the safe plaza!",
 	"Open Clone and choose bottled DNA",
 	"Your mutant is growing!",
@@ -802,7 +806,7 @@ Run.RenderStepped:Connect(function()
 	if not data then
 		return
 	end
-	if extracting then precision.tick() end
+	siphon.tick()
 	if os.clock() - last < 0.12 then
 		return
 	end
@@ -836,7 +840,7 @@ Run.RenderStepped:Connect(function()
 	if z > 0 and not chasing then
 		for _, m in ipairs(game:GetService("CollectionService"):GetTagged("Guardian")) do
 			if m:GetAttribute("Zone") == z and (m:GetPivot().Position - root.Position).Magnitude <= C.range then
-				near = true
+				near = m
 				break
 			end
 		end
@@ -849,8 +853,8 @@ Run.RenderStepped:Connect(function()
 			button.Visible = visible and (not sidebar.frame.Visible or name ~= "DNA" and name ~= "Creatures" and name ~= "Inventory")
 		end
 	end
-	hold.Visible = near and not extracting and not active
-	dock.Visible = not extracting and not hold.Visible and not chasing and not active
+	extractButton.Visible = near and not extracting and not active
+	dock.Visible = not extracting and not extractButton.Visible and not chasing and not active
 	if root and z >= 0 then
 		location(z)
 	else
@@ -961,24 +965,19 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 	elseif cmd == "extract" then
 		if sidebar.frame.Visible then sidebar.close() end
 		extracting = a
-		precision.show(a, b)
-	elseif cmd == "hit" then
-		local color = source and K.red or b and K.gold or a >= 75 and K.violet or K.blue
-		burst(color, a == 200 and 85 or b and 48 or 18)
-		if b or source then shake() end
-		pop((source and "Miss! " or b and "PERFECT! " or "") .. a .. "% DNA", color)
+		siphon.start(a, b)
 	elseif cmd == "chase" then
 		chasing = a
 		extracting = nil
-		precision.clear()
-		play(0.58)
+		siphon.finish(b)
+		if b == 200 then shake() end
 		if active then
 			close()
 		end
 	elseif cmd == "clear" then
 		chasing = nil
 		extracting = nil
-		precision.clear()
+		siphon.clear()
 	elseif cmd == "impact" then
 		burst(K.red)
 		shake()

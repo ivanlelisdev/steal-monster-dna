@@ -31,9 +31,14 @@ do
 			if quality == 200 then assert(w[6] == top) end
 		end
 	end
-	assert(C.strike(0, 0, 0) == 25 and C.strike(0, 0, 0.91) == 100)
-	assert(C.strike(100, 1, 0.3) == 90 and C.strike(150, 2, 0.96) == 200)
-	assert(C.needle(1, 0, 0) == 0 and C.needle(1, 0, 1/0.72) > 0.99999)
+	assert(C.samplePercent(-1) == 0 and C.samplePercent(0.499) == 24)
+	for i = 0, 8 do
+		assert(C.samplePercent(i / 2) == i * 25)
+	end
+	assert(C.samplePercent(4.5) == 200)
+	for quality = 26, 200 do
+		assert(C.cloneWeights(quality, 1)[6] > C.cloneWeights(quality - 1, 1)[6])
+	end
 end
 assert(#parts == 46 and #C.creatures == 40)
 local Route = require("../skills/roblox-monster-route/scripts/Route")

@@ -203,10 +203,6 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		dismount(p, true)
 		return
 	end
-	if cmd == "strike" or cmd == "push" or cmd == "run" then
-		Hunt.input(p, root, cmd, arg, workspace:GetServerTimeNow())
-		return
-	end
 	if p.guardian then
 		return
 	end
@@ -226,7 +222,7 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		return
 	end
 	if cmd == "start" then
-		Hunt.start(p, root, workspace:GetServerTimeNow())
+		Hunt.start(p, root, workspace:GetServerTimeNow(), arg)
 		return
 	end
 	if cmd == "train" and (p.training or p.waitingForExit) then return end

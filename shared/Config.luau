@@ -1,7 +1,7 @@
 local Color = if game then Color3 else require("@lune/roblox").Color3
 local C = {
 	daily = 500,
-	roundTime = 4,
+	siphonTime = 4,
 	chaseDelay = 0.95,
 	range = 18,
 	duration = 8,
@@ -172,7 +172,7 @@ end
 local odds = {
 	{65, 25, 8, 1.7, 0.25, 0.05},
 	{45, 35, 15, 4, 0.9, 0.1},
-	{25, 35, 27, 10, 2.5, 0.5},
+	{25, 35, 27, 10.2, 2.5, 0.3},
 	{0, 0, 60, 34, 5.5, 0.5},
 	{0, 0, 35, 48, 15, 2},
 	{0, 0, 15, 50, 30, 5},
@@ -194,19 +194,8 @@ function C.cloneWeights(percent, zone)
 	return result, 100
 end
 
-function C.needle(zone, round, elapsed)
-	local phase = math.max(0, elapsed) * (0.72 + 0.07 * (zone - 1) + 0.23 * round)
-	return 1 - math.abs(phase % 2 - 1)
-end
-
-function C.strike(quality, round, position)
-	local perfect = position >= 0.90 + 0.02 * round
-	if round == 0 then
-		return perfect and 100 or 25 + math.floor(position / 0.9 * 75), perfect
-	end
-	if position < 0.35 then return math.max(25, quality - 10), false end
-	local gain = perfect and 50 or math.floor(10 + 39 * (position - 0.35) / (0.55 + 0.02 * round))
-	return math.min(200, quality + gain), perfect
+function C.samplePercent(elapsed)
+	return math.clamp(math.floor(elapsed * 200 / C.siphonTime), 0, 200)
 end
 
 function C.rebirthCost(count)
