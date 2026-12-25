@@ -357,7 +357,7 @@ local function inventory(mode)
 			table.insert(pick, p.uid)
 			total += C.sell(p)
 		end
-		if string.find(string.lower(petName(p)), string.lower(search), 1, true) then
+		if (mode ~= "Inventory" or not p.equipped) and string.find(string.lower(petName(p)), string.lower(search), 1, true) then
 			table.insert(pets, p)
 		end
 	end
@@ -393,15 +393,35 @@ local function inventory(mode)
 		open(mode)
 	end)
 	if mode == "Inventory" then
-		tabs({ "Equip Best", "Unequip All", "Sell", "Fusion", "Hybrid" }, function(name)
-			if name == "Equip Best" then
-				send("best")
-			elseif name == "Unequip All" then
-				send("unequip")
-			else
-				open(name)
+		if #pets == 0 then
+			item(search == "" and "No spare mutants" or "No matches", "Only unequipped mutants appear here")
+		end
+		for i, pet in pets do
+			local creature = C.creatures[pet.id]
+			local rarity = C.rarities[creature.rarity]
+			local col = (i - 1) % 3
+			local card = box(scroll, 6 + col * 194, y + 5, 182, 174, rarity.color, 2)
+			card.Name = "BagMutant"
+			K.shine(card)
+			previews[card] = { pet.id, pet.mutation, 32, 6, 118, 92, 1.4 }
+			local star = button(card, "★", 6, 7, 36, 36, pet.favorite and K.gold or K.panel, function()
+				send("favorite", pet.uid)
+			end)
+			star.Name = "Favorite"
+			local lock = button(card, pet.locked and "🔒" or "🔓", 140, 7, 36, 36, pet.locked and K.gold or K.panel, function()
+				send("lock", pet.uid)
+			end)
+			lock.Name = "Lock"
+			star.ZIndex, lock.ZIndex = 2, 2
+			label(card, creature.name, 4, 96, 174, 26, 22)
+			label(card, rarity.name, 4, 122, 174, 21, 17)
+			local income = box(card, 8, 145, 166, 24, K.ink)
+			label(income, "$" .. num(C.income(pet)) .. "/s", 0, 0, 166, 24, 20, K.green)
+			if col == 2 or i == #pets then
+				y += 186
 			end
-		end)
+		end
+		return
 	elseif mode == "Sell" then
 		item(#pick .. " selected", "Locked and favorite mutants are safe", "Sell $" .. num(total), K.red, function()
 			if #pick == 0 then
@@ -488,26 +508,7 @@ local function inventory(mode)
 			25,
 			19
 		)
-		if mode == "Inventory" then
-			for i, a in ipairs({
-				{ "equip", p.equipped, "Equip", "Remove" },
-				{ "lock", p.locked, "Lock", "Unlock" },
-				{ "favorite", p.favorite, "Favorite", "Unfavorite" },
-			}) do
-				button(
-					card,
-					a[2] and a[4] or a[3],
-					125 + (i - 1) * 147,
-					68,
-					137,
-					42,
-					a[2] and K.gold or K.blue,
-					function()
-						send(a[1], p.uid)
-					end
-				)
-			end
-		elseif protected(p) then
+		if protected(p) then
 			label(card, "Protected", 125, 68, 433, 42, 23, K.gold)
 		else
 			button(
@@ -677,7 +678,7 @@ local hints = {
 	Slow = "Toggle precise movement",
 	DNA = "Grow a mutant from bottled DNA",
 	Creatures = "View active mutants",
-	Inventory = "Manage your mutants",
+	Inventory = "View unequipped mutants",
 	Daily = "Claim your login bonus",
 	Events = "Check the server event timer",
 	Settings = "Adjust sound and effects",
@@ -704,7 +705,7 @@ for i, name in ipairs({ "Shop", "Index", "Slow", "DNA", "Creatures", "Inventory"
 	end)
 	b.Name = name
 	if i >= 7 then
-		b.Position = UDim2.new(1, -48 - (9 - i) * 80, 0, 43)
+		b.Position = UDim2.new(1, -48 - (9 - i) * 80, 0, 30)
 	elseif left and UIS.TouchEnabled then
 		b.Position = UDim2.fromOffset(48 + (i - 1) * 80, 98)
 	else
