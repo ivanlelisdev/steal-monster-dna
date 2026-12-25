@@ -52,6 +52,74 @@ C.mutations = palette(
 	{ "FFFFFF", "FFCE26", "80EEFF", "95FF36", "FF5328", "CB93FF", "FF78B6", "6950EC", "35255B", "38FFCA" },
 	{ 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 }
 )
+-- Keep the original numeric IDs for saved pets.
+table.insert(C.rarities, {name = "Ethereal", color = Color.fromHex("7BFFCE")})
+table.insert(C.rarities, {name = "Astral", color = Color.fromHex("B499FF")})
+table.insert(C.rarities, {name = "Ancient", color = Color.fromHex("FFA545")})
+table.insert(C.rarities, {name = "Primordial", color = Color.fromHex("FF5075")})
+table.insert(C.rarities, {name = "Transcendent", color = Color.fromHex("FFEBA1")})
+table.insert(C.rarities, {name = "Eternal", color = Color.fromHex("FFD999")})
+table.insert(C.rarities, {name = "Infinity", color = Color.fromHex("F88BFF")})
+table.insert(C.rarities, {name = "Singularity", color = Color.fromHex("FFF9EA")})
+function C.specimenRarity(species)
+	if math.random() >= 0.04 then return C.creatures[species].rarity end
+	local rank = 11
+	while rank < #C.rarities and math.random() < 0.5 do rank += 1 end
+	return rank
+end
+
+local ids, pools = {}, {}
+for id, m in C.mutations do ids[m.name] = id end
+C.mutations[1].tier = "Standard"
+local function tier(name, names, colors, mult)
+	local pool = {}
+	table.insert(pools, pool)
+	for i, variant in names do
+		local id = ids[variant] or #C.mutations + 1
+		local m = C.mutations[id] or {name = variant, color = Color.fromHex(colors[i]), mult = mult}
+		m.tier = name
+		if variant == "Big" then m.scale = 1.45 elseif variant == "Mini" then m.scale = 0.68 end
+		C.mutations[id] = m
+		pool[i] = id
+	end
+end
+tier("Common", {"Big", "Mini", "Spotted", "Mossy"}, {"FFCEA2", "FFEBC3", "A28166", "68BE43"}, 1.1)
+tier("Uncommon", {"Bronze", "Silver", "Copper", "Pearl"}, {"CD8542", "D5E7FA", "DA6234", "FFF2EA"}, 1.25)
+tier("Rare", {"Golden", "Jade", "Amber", "Rosegold"}, {"FFCF24", "00E593", "FF9100", "FF979E"}, 1.5)
+tier("Epic", {"Frozen", "Toxic", "Magma", "Storm"}, {"79DFFF", "87FF38", "FF572B", "5477FA"}, 2.5)
+tier("Legendary", {"Crystal", "Prismatic", "Obsidian", "Opal"}, {"3EF8EC", "FF8DE9", "34284F", "D5FFED"}, 4)
+tier("Mythic", {"Rainbow", "Aurora", "Phantom", "Solar"}, {"FF74CC", "56FFD1", "806EB0", "FFAC16"}, 5)
+tier("Cosmic", {"Lunar", "Nebula", "Starlight", "Comet"}, {"C8D0FF", "C153FF", "FFFFAB", "4CCFFF"}, 5.5)
+tier("Secret", {"Galaxy", "Void", "Eclipse", "Antimatter"}, {"7045FF", "281B5B", "DD586D", "DE55FF"}, 7)
+tier("Divine", {"Glitched", "Seraphic", "Abyssal", "Radiant"}, {"FF1541", "FFFFCD", "241883", "FFC74D"}, 10)
+tier("Celestial", {"Supernova", "Quasar", "Pulsar", "Starforged"}, {"FF7256", "51D3FF", "823BFF", "FADF91"}, 13)
+tier("Ethereal", {"Spectral", "Dreambound", "Spiritfire", "Mirage"}, {"ACFFE6", "EDADFF", "18F7FF", "FFC170"}, 17)
+tier("Astral", {"Chrono", "Dark Matter", "Cosmic Bloom", "Event Horizon"}, {"42FFD3", "351857", "FF5B99", "AC7AFF"}, 24)
+
+function C.sampleLuck(elapsed, seed)
+	local t = math.max(0, elapsed) / C.siphonTime
+	return 1 + 2 * t^2 / (1 - seed)^0.8
+end
+
+-- Multiply cumulative mutation odds. Each successive tier starts three times rarer.
+function C.rollVariant(luck, roll)
+	for rank = #pools, 1, -1 do
+		if roll < luck / (luck + 12 * 3^(rank-1)) then
+			return pools[rank][math.random(1,4)]
+		end
+	end
+	return 1
+end
+
+function C.petRarity(p)
+	return p.rarity or C.creatures[p.id].rarity
+end
+
+function C.petName(p)
+	local name = C.creatures[p.id].name
+	return p.mutation == 1 and name or C.mutations[p.mutation].name .. " " .. name
+end
+
 C.stages = {
 	{ name = "Normal", mult = 1 },
 	{ name = "Big", mult = 4 },
@@ -144,7 +212,7 @@ function C.indexBonus(zone)
 end
 function C.income(p)
 	return math.floor(
-		C.creatures[p.id].income * C.stages[p.stage].mult * C.mutations[p.mutation].mult * (p.size or 1) + 0.5
+		C.creatures[p.id].income * C.stages[p.stage].mult * C.mutations[p.mutation].mult * (p.size or 1) * (C.petRarity(p) > 10 and 1.4 ^ (C.petRarity(p) - 10) or 1) + 0.5
 	)
 end
 function C.sell(p)

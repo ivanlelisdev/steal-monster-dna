@@ -68,8 +68,14 @@ local function uid(d)
 	d.serial += 1
 	return d.serial
 end
-function E.escape(d, zone, percent)
-	table.insert(d.dna, { uid = uid(d), zone = zone, percent = percent })
+function E.escape(d, zone, value, species, rarity)
+	local sample = { uid = uid(d), zone = zone }
+	if species then
+		sample.species, sample.rarity, sample.luck = species, rarity, value
+	else
+		sample.percent = value
+	end
+	table.insert(d.dna, sample)
 	if d.tutorial > 0 then
 		d.tutorial = 4
 	end
@@ -90,11 +96,12 @@ local function active(d)
 	end
 	return n
 end
-local function add(d, id, mutation, size, stage, send, source)
+local function add(d, id, mutation, size, stage, send, source, rarity)
 	local p = {
 		uid = uid(d),
 		id = id,
 		stage = stage,
+		rarity = rarity,
 		mutation = mutation,
 		size = size,
 		locked = false,
@@ -144,13 +151,20 @@ function E.tick(d, now, send)
 		local j = d.jobs[i]
 		if now >= j.finish then
 			table.remove(d.jobs, i)
-			local m = 1
-			if math.random() < C.reward(j.zone, j.percent) * (d.event == "Mutation Storm" and 2 or 1) then
-				m = 2 + math.floor(math.random() ^ 3 * 9)
+			local storm = d.event == "Mutation Storm" and 2 or 1
+			local id, m = j.species, 1
+			if id then
+				m = C.rollVariant(j.luck * storm, math.random())
+			else
+				-- Existing bottled DNA and queued jobs keep their legacy odds.
+				if math.random() < C.reward(j.zone, j.percent) * storm then
+					m = 2 + math.floor(math.random() ^ 3 * 9)
+				end
+				id = E.roll(j.zone, j.percent, j.luckLevel)
 			end
-			local id = E.roll(j.zone, j.percent, j.luckLevel)
 			local c = C.creatures[id]
-			add(d, id, m, math.random(math.round(c.minSize * 100), math.round(c.maxSize * 100)) / 100, 1, send, "clone")
+			local size = math.random(math.round(c.minSize * 100), math.round(c.maxSize * 100)) / 100
+			add(d, id, m, size, 1, send, "clone", j.rarity)
 			if d.tutorial == 5 then
 				d.tutorial = 0
 			end
@@ -204,7 +218,7 @@ local function consume(d, cmd, keys, send)
 			return "Select three matching creatures"
 		end
 		for _, p in list do
-			if p.id ~= a.id or p.stage ~= a.stage or p.mutation ~= a.mutation then
+			if C.petRarity(p) ~= C.petRarity(a) or p.id ~= a.id or p.stage ~= a.stage or p.mutation ~= a.mutation then
 				return "Match species, mutation and stage"
 			end
 		end
@@ -234,9 +248,10 @@ local function consume(d, cmd, keys, send)
 		d.money += amount
 		send("toast", "Sold for $" .. amount)
 	elseif result then
-		add(d, result, math.max(a.mutation, b.mutation), 1, 1, send)
+		local inherited = C.mutations[a.mutation].mult > C.mutations[b.mutation].mult and a or b
+		add(d, result, inherited.mutation, 1, 1, send)
 	else
-		add(d, a.id, a.mutation, a.size, a.stage + 1, send)
+		add(d, a.id, a.mutation, a.size, a.stage + 1, send, nil, a.rarity)
 	end
 end
 function E.action(d, cmd, arg, now, send)
@@ -259,6 +274,7 @@ function E.action(d, cmd, arg, now, send)
 			{
 				zone = sample.zone,
 				percent = sample.percent,
+				species = sample.species, rarity = sample.rarity, luck = sample.luck,
 				finish = now + (d.passes["5"] and C.duration / 2 or C.duration),
 			}
 		)

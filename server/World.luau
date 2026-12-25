@@ -284,7 +284,7 @@ function World.update(player, data)
 			old.model:Destroy()
 		end
 		local home = lab.pos + v(-16.5 + 11 * ((count - 1) % 4), 0.18, -4 + 13 * math.floor((count - 1) / 4))
-		local model = prop(lab.model, home, pet.id, (1.1 + 0.18 * pet.stage) * (pet.size or 1), 0, pet.mutation)
+		local model = prop(lab.model, home, pet.id, (1.1 + 0.18 * pet.stage) * (pet.size or 1) * (Config.mutations[pet.mutation].scale or 1), 0, pet.mutation)
 		local title = Instance.new("BillboardGui")
 		title.Size = UDim2.fromScale(7, 1.8)
 		title.StudsOffsetWorldSpace = v(0, model:GetExtentsSize().Y + 1, 0)
@@ -297,7 +297,7 @@ function World.update(player, data)
 		text.TextScaled = true
 		text.TextColor3 = lime
 		text.TextStrokeTransparency = 0
-		text.Text = Config.creatures[pet.id].name .. "\n$" .. Config.income(pet) .. "/s"
+		text.Text = Config.petName(pet) .. "\n$" .. Config.income(pet) .. "/s"
 		text.Parent = title
 		model:SetAttribute("Home", home)
 		model:SetAttribute("Phase", count * 2.4)

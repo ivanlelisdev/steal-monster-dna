@@ -7,28 +7,8 @@ local palette = {
 	K.gold, K.red, Color3.fromHex("FF79C9"),
 }
 
--- The guardian meshes have CanQuery off. Test the cursor ray against their local bounds.
-local function aimedAt(model, point)
-	local cf, size = model:GetBoundingBox()
-	local ray = workspace.CurrentCamera:ViewportPointToRay(point.X, point.Y)
-	local origin = cf:PointToObjectSpace(ray.Origin)
-	local dir = cf:VectorToObjectSpace(ray.Direction)
-	local lo, hi = 0, math.huge
-	for _, axis in {"X", "Y", "Z"} do
-		local half = size[axis] * 0.5
-		if math.abs(dir[axis]) < 1e-6 then
-			if math.abs(origin[axis]) > half then return false end
-		else
-			local a = (-half - origin[axis]) / dir[axis]
-			local b = (half - origin[axis]) / dir[axis]
-			lo, hi = math.max(lo, math.min(a,b)), math.min(hi, math.max(a,b))
-		end
-	end
-	return hi >= lo
-end
-
 return function(hud, player, settings, play)
-	local ui = { aimedAt = aimedAt }
+	local ui = {}
 	local tag = K.box(hud, 0, 0, 244, 80, K.ink)
 	tag.BackgroundTransparency = 1
 	tag.Name = "SiphonLuck"
@@ -50,41 +30,40 @@ return function(hud, player, settings, play)
 		table.insert(leaves, leaf)
 	end
 	local lastPercent
-	local folder, update, stream, guardian, start, zone, previous, flight, launch, final
+	local folder, update, stream, node, start, seed, previous, flight, launch, final
 	function ui.clear()
 		if folder then folder:Destroy() end
-		folder, flight, stream, guardian, update, final = nil,nil,nil,nil,nil,nil
+		folder, flight, stream, node, update, final = nil,nil,nil,nil,nil,nil
 		tag.Visible = false
 	end
-	function ui.start(z, timestamp)
+	function ui.start(part, timestamp, roll)
 		ui.clear()
-		start, zone, previous, lastPercent = timestamp, z, 0, -1
-		for _, g in game:GetService("CollectionService"):GetTagged("Guardian") do
-			if g:GetAttribute("Zone") == z then guardian = g break end
-		end
+		if not part then return end
+		node, start, seed, previous, lastPercent = part, timestamp, roll, 0, -1
+		dna.Text = C.rarities[node:GetAttribute("Rarity")].name .. " DNA"
 		folder = K.new("Folder", workspace, {Name = "LocalSiphon"})
 		update = capsule(folder)
 		if settings.Effects then stream = energy(folder) end
 	end
-	function ui.finish(percent)
+	function ui.finish(multiplier)
 		if not folder then return end
-		flight, final = workspace:GetServerTimeNow(), percent
+		flight, final = workspace:GetServerTimeNow(), multiplier
 		play(1.85)
 	end
 	function ui.tick()
 		if not folder then return end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local camera = workspace.CurrentCamera
-		if not root or not camera or not guardian or not guardian.Parent then ui.clear() return end
+		if not root or not camera or not node or not node.Parent then ui.clear() return end
 		local now = workspace:GetServerTimeNow()
 		local t = math.max(0, now - start)
-		local q = final or C.samplePercent(t)
+		local q = math.floor(math.min(t / C.siphonTime, 1) * 200)
 		local progress = q / 200
 		local step = math.floor(q / 25)
 		local milestone = step > previous
 		if milestone and not flight then play(0.78 + step * 0.12) end
 		local tint = step == 8 and Color3.fromHSV((t * 2.8) % 1, 0.74, 1) or palette[math.max(1,step)]
-		local origin = guardian:GetPivot().Position + Vector3.yAxis * 5.5
+		local origin = node.Position
 		local center = root.Position + (origin - root.Position)*0.16 + camera.CFrame.RightVector*2.35
 			+ Vector3.yAxis*(1.15 + 0.14*math.sin(t*5))
 		local pulse = settings.Effects and math.max(0, 1 - (q % 25)/9) or 0
@@ -115,9 +94,8 @@ return function(hud, player, settings, play)
 		luck.TextColor3 = tint
 		if lastPercent ~= q then
 			lastPercent = q
-			local odds = C.cloneWeights(math.max(25,q), zone)[6] / C.cloneWeights(25, zone)[6]
-			luck.Text = string.format("%.2fx Luck", odds)
-			dna.Text = q < 25 and (q .. "% • Stay close") or (q .. "% DNA")
+			local odds = final or C.sampleLuck(math.min(t, C.siphonTime), seed)
+			luck.Text = (odds >= 1000 and K.num(odds) or string.format("%.2f", odds)) .. "x Luck"
 		end
 		previous = step
 	end

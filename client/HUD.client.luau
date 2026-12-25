@@ -344,7 +344,7 @@ local function confirm(name, desc, cmd, arg, id, mutation)
 	end)
 end
 local function petName(p)
-	return C.mutations[p.mutation].name .. " " .. C.creatures[p.id].name .. "  /  " .. C.stages[p.stage].name
+	return C.petName(p) .. (p.stage > 1 and " / " .. C.stages[p.stage].name or "")
 end
 local function protected(p)
 	return p.favorite or p.locked
@@ -362,8 +362,8 @@ local function inventory(mode)
 		end
 	end
 	table.sort(pets, function(a, b)
-		if sort == "Rarity" and C.creatures[a.id].rarity ~= C.creatures[b.id].rarity then
-			return C.creatures[a.id].rarity > C.creatures[b.id].rarity
+		if sort == "Rarity" and C.petRarity(a) ~= C.petRarity(b) then
+			return C.petRarity(a) > C.petRarity(b)
 		end
 		if C.income(a) == C.income(b) then
 			return a.uid < b.uid
@@ -398,7 +398,7 @@ local function inventory(mode)
 		end
 		for i, pet in pets do
 			local creature = C.creatures[pet.id]
-			local rarity = C.rarities[creature.rarity]
+			local rarity = C.rarities[C.petRarity(pet)]
 			local col = (i - 1) % 3
 			local card = box(scroll, 6 + col * 194, y + 5, 182, 174, rarity.color, 2)
 			card.Name = "BagMutant"
@@ -413,7 +413,7 @@ local function inventory(mode)
 			end)
 			lock.Name = "Lock"
 			star.ZIndex, lock.ZIndex = 2, 2
-			label(card, creature.name, 4, 96, 174, 26, 22)
+			label(card, C.petName(pet), 4, 96, 174, 26, 22)
 			label(card, rarity.name, 4, 122, 174, 21, 17)
 			local income = box(card, 8, 145, 166, 24, K.ink)
 			label(income, "$" .. num(C.income(pet)) .. "/s", 0, 0, 166, 24, 20, K.green)
@@ -433,7 +433,7 @@ local function inventory(mode)
 	elseif mode == "Fusion" then
 		item(
 			"Select three identical mutants",
-			"Match species, stage and mutation",
+			"Match species, rarity, stage and mutation",
 			"Fuse " .. #pick .. "/3",
 			K.green,
 			function()
@@ -444,7 +444,7 @@ local function inventory(mode)
 				local out
 				for _, p in ipairs(data.pets) do
 					if selected[p.uid] then
-						if out and (p.id ~= out.id or p.stage ~= out.stage or p.mutation ~= out.mutation) then
+						if out and (C.petRarity(p) ~= C.petRarity(out) or p.id ~= out.id or p.stage ~= out.stage or p.mutation ~= out.mutation) then
 							notify("Mismatched mutants")
 							return
 						end
@@ -474,7 +474,7 @@ local function inventory(mode)
 			end
 			confirm(
 				"Crossbreed",
-				"Consume both selected parents if compatible? Stages reset. The higher mutation ID is inherited.",
+				"Consume both selected parents if compatible? Stages reset. The stronger mutation is inherited.",
 				"hybrid",
 				pick
 			)
@@ -485,10 +485,10 @@ local function inventory(mode)
 		item("No matches", "Clone DNA to grow new mutants")
 	end
 	for _, p in ipairs(pets) do
-		local rarity = C.rarities[C.creatures[p.id].rarity]
+		local rarity = C.rarities[C.petRarity(p)]
 		local card = row(rarity.color, 118)
 		local gradient = K.shine(card)
-		if C.creatures[p.id].rarity >= 7 and settings.Effects then
+		if C.petRarity(p) >= 7 and settings.Effects then
 			game:GetService("TweenService")
 				:Create(
 					gradient,
@@ -753,13 +753,19 @@ end)
 local near, extracting, chasing
 local siphon = require(script.Parent.Siphon)(hud, player, settings, play)
 local function begin()
-	if near and not active and not chasing and not extracting then send("start", near:GetAttribute("Zone")) end
+	if near and not active and not chasing and not extracting then send("start", near) end
 end
-local extractButton = button(hud, UIS.TouchEnabled and "Extract DNA" or "E / RT • Extract", 0, 0, 225, 62, K.green, begin)
+local extractButton, prompt = button(hud, UIS.TouchEnabled and "Extract DNA" or "E / RT • Extract", 0, 0, 225, 62, K.green, begin)
 extractButton.Position = UDim2.new(0.5, 0, 1, -48)
 extractButton.Visible = false
 local function target(point)
-	if near and not active and not extracting and not chasing and siphon.aimedAt(near, point) then begin() end
+	if not near or active or extracting or chasing then return end
+	local ray = workspace.CurrentCamera:ViewportPointToRay(point.X, point.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = game:GetService("CollectionService"):GetTagged("Specimen")
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 150, params)
+	if hit and hit.Instance:GetAttribute("Available") then send("start", hit.Instance) end
 end
 UIS.TouchTap:Connect(function(points, handled)
 	if not handled and #points == 1 then target(points[1]) end
@@ -790,8 +796,8 @@ UIS.InputBegan:Connect(function(input, handled)
 	end
 end)
 local tutorials = {
-	"Train or run straight to the Grasslands gorilla",
-	"Tap the gorilla • run away after 25% DNA",
+	"Find fossils, pods and DNA echoes in Grasslands",
+	"Tap a specimen • let luck grow or run early",
 	"Run back to the safe plaza!",
 	"Open Clone and choose bottled DNA",
 	"Your mutant is growing!",
@@ -838,11 +844,11 @@ Run.RenderStepped:Connect(function()
 	local z = root and Layout.zone(root.Position) or 0
 	near = false
 	if z > 0 and not chasing then
-		for _, m in ipairs(game:GetService("CollectionService"):GetTagged("Guardian")) do
-			if m:GetAttribute("Zone") == z and (m:GetPivot().Position - root.Position).Magnitude <= C.range then
-				near = m
-				break
-			end
+		local distance = C.range
+		for _, m in game:GetService("CollectionService"):GetTagged("Specimen") do
+			if m:GetAttribute("Zone") ~= z or not m:GetAttribute("Available") then continue end
+			local gap = (m.Position - root.Position).Magnitude
+			if gap <= distance then near, distance = m, gap end
 		end
 	end
 	do
@@ -853,7 +859,8 @@ Run.RenderStepped:Connect(function()
 			button.Visible = visible and (not sidebar.frame.Visible or name ~= "DNA" and name ~= "Creatures" and name ~= "Inventory")
 		end
 	end
-	extractButton.Visible = near and not extracting and not active
+	extractButton.Visible = near ~= false and not extracting and not active
+	if near then prompt.Text = (UIS.TouchEnabled and "Tap • " or "E / RT • ") .. near:GetAttribute("Title") end
 	dock.Visible = not extracting and not extractButton.Visible and not chasing and not active
 	if root and z >= 0 then
 		location(z)
@@ -965,12 +972,12 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 	elseif cmd == "extract" then
 		if sidebar.frame.Visible then sidebar.close() end
 		extracting = a
-		siphon.start(a, b)
+		siphon.start(a, b, source)
 	elseif cmd == "chase" then
 		chasing = a
 		extracting = nil
 		siphon.finish(b)
-		if b == 200 then shake() end
+		if b >= 10 then shake() end
 		if active then
 			close()
 		end
@@ -1008,11 +1015,11 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 			queueClone(a, b)
 			return
 		end
-		burst(C.rarities[C.creatures[a.id].rarity].color)
+		burst(C.rarities[C.petRarity(a)].color)
 		play(1.9)
 		show("Discovery", function()
 			title.Text = b and "New discovery!" or "Mutant revealed!"
-			local f = row(C.rarities[C.creatures[a.id].rarity].color, 235)
+			local f = row(C.rarities[C.petRarity(a)].color, 235)
 			K.shine(f)
 			preview(f, a.id, a.mutation, 0, 0, 570, 235)
 			item(petName(a), "$" .. num(C.income(a)) .. "/s", "View pets", K.green, function()

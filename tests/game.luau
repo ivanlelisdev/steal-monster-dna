@@ -186,4 +186,16 @@ end
 for i = 1, 10 do
 	assert(found[i])
 end
+assert(#C.rarities == 18 and #C.mutations == 49)
+assert(C.sampleLuck(4, 0.999999) > 10000)
+assert(C.rollVariant(1, 0.5) == 1)
+assert(C.mutations[C.rollVariant(1e9, 0.5)].tier == "Astral")
+for rank = 1, #C.rarities do
+	local fresh = E.defaults()
+	E.escape(fresh, 1, 3, 1, rank)
+	assert(not E.action(fresh, "clone", fresh.dna[1].uid, now, send))
+	local saved = E.load(serde.decode("json", serde.encode("json", fresh)), now)
+	E.tick(saved, now + 9, send)
+	assert(saved.pets[1].id == 1 and C.petRarity(saved.pets[1]) == rank)
+end
 print("Game checks passed")

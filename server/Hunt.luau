@@ -15,17 +15,75 @@ local function reset(g)
 	g.model:SetAttribute("Pose", "Idle")
 	place(g, Layout.centers[g.zone], Vector3.zAxis)
 end
+local function guardian(zone)
+	local model = Models.make(30 + zone, 1)
+	model:ScaleTo(3.4)
+	model.Name = C.creatures[30 + zone].name
+	model:SetAttribute("Zone", zone)
+	return {model = model, zone = zone}
+end
+
+local function show(g)
+	g.model.Parent = workspace
+	g.model:AddTag("Guardian")
+end
+
+local specimens = {}
+local rng = Random.new()
+local titles = {
+	{"Ancient Jaw", "Petrified Fang", "Titan Skull"},
+	{"Wild DNA Pod", "Bloom Pod", "Primal Pod"},
+	{"DNA Echo", "Mutant Mirage", "Genetic Wisp"},
+}
+local function populate(node, rank)
+	local part = node.part
+	if not rank then
+		local roll = rng:NextNumber(0, 100)
+		for i, threshold in {40, 67, 84, 94, 99, 100} do
+			if roll <= threshold then rank = i break end
+		end
+	end
+	local species = (node.zone - 1) * 6 + rank
+	local kind = part:GetAttribute("Kind")
+	repeat node.seed = rng:NextNumber() until node.seed < 1
+	part:SetAttribute("Species", species)
+	part:SetAttribute("Rarity", C.specimenRarity(species))
+	part:SetAttribute("Title", titles[kind][rng:NextInteger(1, 3)])
+	part:SetAttribute("Available", true)
+end
+
 function Hunt.build()
-	for i in Layout.centers do
-		local model = Models.make(30 + i, 1)
-		model:ScaleTo(3.4)
-		model.Name = C.creatures[30 + i].name
-		model:SetAttribute("Zone", i)
-		local g = { model = model, zone = i }
-		guardians[i] = g
+	for zone in Layout.centers do
+		local g = guardian(zone)
+		guardians[zone] = g
 		reset(g)
-		model.Parent = workspace
-		model:AddTag("Guardian")
+		show(g)
+		local ranks = {1, 2, 3, 4, 5, 6}
+		for i = 1, 20 do
+			local row = math.floor((i - 1) / 4)
+			local col = (i - 1) % 4
+			local part = Instance.new("Part")
+			part.Name = "Specimen"
+			part.Size = Vector3.new(5, 5, 5)
+			part.Anchored = true
+			part.Transparency = 1
+			part.CanCollide, part.CanTouch, part.CastShadow = false, false, false
+			local x = (col - 1.5) * 26 + rng:NextNumber(-5, 5)
+			local depth = 19 + row * 21 + rng:NextNumber(-3, 3)
+			part.Position = Vector3.new(x, 2.5, -(zone - 1) * Layout.span - depth)
+			part:SetAttribute("Zone", zone)
+			part:SetAttribute("Kind", (i + zone) % 3 + 1)
+			local node = {part = part, zone = zone}
+			specimens[part] = node
+			-- Scatter one of each species among the weighted spawns.
+			local rank
+			if rng:NextInteger(1, 21 - i) <= #ranks then
+				rank = table.remove(ranks, rng:NextInteger(1, #ranks))
+			end
+			populate(node, rank)
+			part:AddTag("Specimen")
+			part.Parent = workspace
+		end
 	end
 end
 -- A closed path through spawn, with a sniff/look break every quarter turn.
@@ -58,48 +116,65 @@ function Hunt.clear(p)
 		return
 	end
 	p.guardian = nil
-	p.percent = nil
-	p.siphonStart = nil
+	if g.node then
+		g.node.part:SetAttribute("Collecting", false)
+	elseif guardians[g.zone] == g then
+		reset(g)
+	else
+		g.model:Destroy()
+	end
 	if p.data.tutorial == 3 then
 		p.data.tutorial = 2
 	end
 	p.send("clear")
-	reset(g)
 	p.dirty = true
 end
-function Hunt.start(p, root, now, targetZone)
-	local zone = Layout.zone(root.Position)
-	if targetZone ~= nil and targetZone ~= zone then return end
-	local g = guardians[zone]
-	if p.guardian or not g or (root.Position - g.pos).Magnitude > C.range + 1 then
-		return
-	end
-	if g.owner then
-		p.send("toast", "Guardian busy! Wait for it to return.")
+
+function Hunt.start(p, root, now, part)
+	local node = specimens[part]
+	if p.guardian or not node or not part:GetAttribute("Available") or Layout.zone(root.Position) ~= node.zone
+		or (root.Position - part.Position).Magnitude > C.range + 1 then return end
+	if part:GetAttribute("Collecting") then
+		p.send("toast", "Someone is collecting this sample")
 		return
 	end
 	if #p.data.dna >= C.maxDNA then
 		p.send("toast", "Clone some DNA first")
 		return
 	end
-	g.owner = p
-	p.guardian = g
-	p.siphonStart = now
-	g.model:SetAttribute("Pose", "Reaction")
-	p.send("extract", zone, now)
+	part:SetAttribute("Collecting", true)
+	p.guardian = {zone = node.zone, node = node, started = now}
+	p.send("extract", part, now, node.seed)
 end
 
-local function chase(p, now, percent)
-	local g = p.guardian
-	p.percent = percent
-	p.siphonStart = nil
-	p.released = now
+local function chase(p, now, elapsed)
+	local node = p.guardian.node
+	local part = node.part
+	-- A second runner needs a separate pursuer without stealing the first chase.
+	local g = guardians[node.zone]
+	if g.owner then g = guardian(node.zone) end
+	g.owner = p
+	g.species = part:GetAttribute("Species")
+	g.rarity = part:GetAttribute("Rarity")
+	g.luck = C.sampleLuck(elapsed, node.seed)
+	g.intensity = math.min(200, elapsed * 200 / C.siphonTime)
+	g.released = now
+	p.guardian = g
+	local z = math.max(-node.zone * Layout.span + 5, part.Position.Z - 8)
+	place(g, Vector3.new(part.Position.X, 0, z), Vector3.zAxis)
+	if not g.model.Parent then show(g) end
+	part:SetAttribute("Available", false)
+	task.delay(12, function()
+		part:SetAttribute("Collecting", false)
+		populate(node)
+	end)
 	if p.data.tutorial == 1 or p.data.tutorial == 2 then
 		p.data.tutorial = 3
 		p.dirty = true
 	end
 	g.model:SetAttribute("Pose", if p.data.event == "Sleeping Giants" then "Sleep" else "Attack")
-	p.send("chase", g.zone, percent)
+	p.send("chase", g.zone, g.luck)
+	return g
 end
 local function ragdoll(p, root)
 	local character = root.Parent
@@ -190,37 +265,37 @@ function Hunt.step(p, root, now, dt)
 	local section = Layout.zone(root.Position)
 	local zone = g.zone
 	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
-	local offset = pos - g.pos
-	if not p.percent then
-		local percent = C.samplePercent(now - p.siphonStart)
-		if percent < 200 and section == zone and (root.Position - g.pos).Magnitude <= C.range + 2 then
+	if g.node then
+		local elapsed = now - g.started
+		if elapsed < C.siphonTime and section == zone and (root.Position - g.node.part.Position).Magnitude <= C.range + 2 then
 			return
 		end
-		if percent < 25 then
+		if elapsed < 0.5 then
 			Hunt.clear(p)
-			p.send("toast", "Stay close until 25% DNA")
+			p.send("toast", "Stay close for half a second")
 			return
 		end
-		chase(p, now, percent)
+		g = chase(p, now, math.min(elapsed, C.siphonTime))
 	end
+	local offset = pos - g.pos
 	if section <= 0 then
 		if section == 0 then
-			E.escape(p.data, zone, p.percent)
+			E.escape(p.data, zone, g.luck, g.species, g.rarity)
 			p.send("toast", "Escaped! DNA secured • Open Clone")
 		end
 		Hunt.clear(p)
 		return
 	end
-	local t = now - p.released
+	local t = now - g.released
 	if t > 25 + Layout.depth / 16 then
 		Hunt.clear(p)
 		return
 	end
-	if t < (p.data.event == "Sleeping Giants" and 2 or 0.65) then
+	if t < (p.data.event == "Sleeping Giants" and 2 or C.chaseDelay) then
 		return
 	end
 	g.model:SetAttribute("Pose", "Run")
-	local speed = C.chaseSpeed(zone, p.percent, C.speed(p.data), t)
+	local speed = C.chaseSpeed(zone, g.intensity, C.speed(p.data), t)
 	if offset.Magnitude <= 6 + speed * dt then
 		Hunt.clear(p)
 		ragdoll(p, root)

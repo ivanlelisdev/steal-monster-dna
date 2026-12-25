@@ -88,12 +88,9 @@ return function(hud, send, preview)
 				local card = row(zone.color)
 				local icon = K.icon(card, "DNA")
 				icon.Position = UDim2.fromOffset(-6, 6)
-				label(card, zone.name, 58, 6, 146, 27, 19)
-				local text = d.percent .. "% DNA"
-				if d.luckLevel == nil then
-					local top = C.cloneWeights(d.percent, d.zone)[6]
-					text ..= string.format(" • %.1fx", top / C.cloneWeights(25, d.zone)[6])
-				end
+				local name = d.species and C.creatures[d.species].name or zone.name
+				label(card, name, 58, 6, 146, 27, 19)
+				local text = d.species and (C.rarities[d.rarity].name .. " • " .. K.num(d.luck) .. "x") or d.percent .. "% DNA"
 				label(card, text, 55, 34, 152, 26, 18)
 				if growing then
 					local pill = box(card, 210, 13, 90, 42, K.ink, 2)
@@ -125,10 +122,10 @@ return function(hud, send, preview)
 				end
 				count += 1
 				local creature = C.creatures[pet.id]
-				local card = row(C.rarities[creature.rarity].color)
+				local card = row(C.rarities[C.petRarity(pet)].color)
 				card:SetAttribute("DNA", pet.id)
 				card:SetAttribute("Mutation", pet.mutation)
-				label(card, creature.name, 75, 6, 224, 27, 22)
+				label(card, C.petName(pet), 75, 6, 224, 27, 22)
 				label(card, "$" .. K.num(C.income(pet)) .. "/s", 75, 34, 224, 27, 22, K.green)
 			end
 			title.Text = count .. "/" .. data.slots .. " Active"
@@ -140,7 +137,7 @@ return function(hud, send, preview)
 			label(list, cloning and "No bottled DNA" or "No active mutants", 5, 121, 309, 32, 24)
 			label(
 				list,
-				cloning and "Extract DNA from a guardian" or "Choose a mutant from Inventory",
+				cloning and "Collect a fossil, pod or echo" or "Choose a mutant from Inventory",
 				5,
 				157,
 				309,

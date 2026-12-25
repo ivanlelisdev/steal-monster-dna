@@ -140,7 +140,7 @@ end
 
 return function(layer, pet, fresh, render, play, settings, done)
 	local species = C.creatures[pet.id]
-	local rarity = C.rarities[species.rarity]
+	local rarity = C.rarities[C.petRarity(pet)]
 	local stage = box(layer, 0, 0, 600, 530, K.ink)
 	stage.AnchorPoint = Vector2.one * 0.5
 	stage.Position = UDim2.fromScale(0.5, 0.5)
@@ -160,7 +160,6 @@ return function(layer, pet, fresh, render, play, settings, done)
 		end
 	end
 	focus(action)
-	local previews = {}
 	local function specimen(id, mutation)
 		local vp = render(stage, id, mutation, 138, 139, 324, 224, 1.06)
 		vp.Visible = false
@@ -182,45 +181,22 @@ return function(layer, pet, fresh, render, play, settings, done)
 			until os.clock() >= finish
 			return true
 		end
-		local first = (species.zone - 1) * 6
-		local order = { 1, 3, 2, 5, 4, 6, 2, 4, 3 }
-		local offset = Random.new():NextInteger(0, 5)
-		for i = 1, 6 do
-			local id = first + i
-			previews[i] = if id == pet.id and pet.mutation == 1 then prize else specimen(id, 1)
-		end
+		prize.Visible = true
+		title.Text = string.upper(rarity.name)
+		title.TextColor3 = rarity.color:Lerp(white, 0.18)
+		status.Text = "Scanning for mutations"
 		play(0.76)
 		waitFor(0.75)
-		local last
-		for i, rank in order do
-			rank = (rank + offset - 1) % 6 + 1
-			if skip or not layer.Parent then
-				break
-			end
-			if last then
-				last.Visible = false
-			end
-			local tier = C.rarities[C.creatures[first + rank].rarity]
-			local color = tier.color:Lerp(white, 0.18)
-			title.Text = string.upper(tier.name)
-			title.TextColor3 = color
-			status.Text = "Scanning DNA"
-			tint(color)
-			last = previews[rank]
-			last.Visible = true
+		for i = 1, 9 do
+			if skip or not layer.Parent then break end
+			local m = C.mutations[math.random(#C.mutations)]
+			status.Text = m.name
+			tint(m.color)
+			prize.ImageColor3 = m.color:Lerp(Color3.new(), 0.5)
 			play(0.84 + i * 0.106)
-			if not waitFor(0.103 + 0.0038 * i * i) then
-				break
-			end
+			waitFor(0.103 + 0.0038 * i * i)
 		end
-		if not layer.Parent then
-			return
-		end
-		for _, vp in previews do
-			if vp ~= prize then
-				vp:Destroy()
-			end
-		end
+		if not layer.Parent then return end
 		release()
 		K.tween(tank, { ImageTransparency = 1 }, 0.33)
 		if not skip then
@@ -232,7 +208,7 @@ return function(layer, pet, fresh, render, play, settings, done)
 	end
 	title.Text = string.upper(rarity.name)
 	title.TextColor3 = rarity.color:Lerp(white, 0.18)
-	status.Text = fresh and "NEW DISCOVERY!" or "Clone complete!"
+	status.Text = (fresh and "NEW DISCOVERY!  •  " or "") .. (pet.mutation == 1 and "No mutation" or C.mutations[pet.mutation].tier .. " mutation")
 	prize.AnchorPoint = Vector2.one * 0.5
 	prize.Position = UDim2.fromOffset(300, 238)
 	prize.Size = UDim2.fromOffset(444, 280)

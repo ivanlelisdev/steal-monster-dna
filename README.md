@@ -7,10 +7,10 @@
 Open [StealMonsterDNA.rbxl](StealMonsterDNA.rbxl) in Roblox Studio and press **Play (F5)**. The Blender environment is visible under Workspace → Island in Edit mode. Guardians, active lab equipment, prompts and HUD appear during Play. No asset uploads or plugins are required to play.
 
 1. Select **Train** to jump onto your belt. Walk off when ready. **Lab** returns you home outside a hunt.
-2. Run straight across the red line into Grasslands. Click or tap the gorilla, press **E** or **RT**, or tap **Extract DNA**. Stay nearby for at least half a second (25% DNA). Run away when ready or fill the capsule to 200% in four seconds to start the chase. At 100% or higher the two lowest species in that biome cannot roll. The displayed odds multiplier compares the rarest species with a 25% sample.
+2. Cross the red line and tap a fossil, wild DNA pod or DNA manifestation, or use **E** or **RT** nearby. Run after half a second or stay for the four-second spin to build more mutation luck. The guardian starts chasing when you take the sample.
 3. Run back through the earlier sections and cross the red line into the plaza. Getting caught loses that sample. Open **Clone**, choose the sample and wait eight seconds. The new mutant earns cash automatically if a slot is open.
 4. Use **Creatures** to manage your team. Protect favorites before selling or merging. Fusion consumes three matching species, mutations and stages. Hybrid recipes consume both parents and reset evolution. Find recipes in **Index**.
-5. All five biomes are free from spawn. Try any guardian at any speed. Rebirth resets money, treadmill tier and speed. Your collection stays and each rebirth adds 50% to base earnings.
+5. All five biomes are free from spawn. Collect any specimen at any speed. Rebirth resets money, treadmill tier and speed. Your collection stays and each rebirth adds 50% to base earnings.
 
 **Y** focuses the menu controls on gamepad. **B** closes a window. Use Settings for music, sounds, shake and visual effects.
 
@@ -27,7 +27,7 @@ lune run tests/island
 rojo build -o StealMonsterDNA.rbxl
 ```
 
-Close the place before rebuilding it. For live editing use `rojo serve` with the Studio Rojo plugin. Source lives in [server](server), [client](client) and [shared](shared). Edit [Config](shared/Config.luau) to tune progression, mutation odds, trail modifiers, events and passes. [Layout](shared/Layout.luau) defines one 140 × 600 stud course with five consecutive 120-stud sections. Each guardian accepts one challenger at a time.
+Close the place before rebuilding it. For live editing use `rojo serve` with the Studio Rojo plugin. Source lives in [server](server), [client](client) and [shared](shared). Edit [Config](shared/Config.luau) to tune progression, mutation odds, trail modifiers, events and passes. [Layout](shared/Layout.luau) defines one 140 × 600 stud course with five consecutive 120-stud sections. Each section has 20 specimen spots. A collected specimen respawns after 12 seconds.
 
 Studio runs use fresh temporary profiles. Live servers use DataStoreService with the MonsterLab1 store, session leases, 60-second autosaves and leave/shutdown saves. Offline earnings are 25% of normal income for up to eight hours. No experience was published. Before launching, validate persistence in a private staging experience and test concurrent players. Game passes are disabled with zero IDs. The extra slot and chamber passes currently advance one upgrade within the normal caps. Keep them disabled until maxed-out buyers are handled.
 
@@ -62,3 +62,26 @@ See [testing and limitations](TESTING.md).
 ## Trail Shop
 
 The [Sprint Cards](assets/TrailShop.jpg) use static illustrations from assets/SprintCards.png and assets/SprintAtlas.png. Run `./assets/pack_trails.ps1` after updating either sheet, then rebuild with Rojo. Prices, stats and ownership controls are live. Published experiences need Mesh / Image APIs enabled for local images. Controls remain available without art.
+
+## Specimen rarities and mutations
+
+A specimen keeps its displayed rarity through cloning. In ascending order these are Normal, Uncommon, Rare, Epic, Legendary, Mythic, Cosmic, Secret, Divine, Celestial, Ethereal, Astral, Ancient, Primordial, Transcendent, Eternal, Infinity and Singularity.
+
+96% of spawns keep the species rank. The other 4% start at Ethereal with a coin flip to advance at each step through Singularity. Each rank above Celestial multiplies base income by 1.4.
+
+Luck affects only the mutation. At 1× luck, 12 out of 13 clones on average have no mutation. At 3×, that drops to 80%. A full spin gives at least 3× with no configured ceiling. Mutation Storm doubles effective luck. For tier n starting at 1, the chance of reaching at least that tier is `luck / (luck + 12 * 3^(n-1))`. Each tier splits equally among four variants. Legacy samples keep their original roll rules.
+
+| Tier | Variants |
+| --- | --- |
+| Common | Big, Mini, Spotted, Mossy |
+| Uncommon | Bronze, Silver, Copper, Pearl |
+| Rare | Golden, Jade, Amber, Rosegold |
+| Epic | Frozen, Toxic, Magma, Storm |
+| Legendary | Crystal, Prismatic, Obsidian, Opal |
+| Mythic | Rainbow, Aurora, Phantom, Solar |
+| Cosmic | Lunar, Nebula, Starlight, Comet |
+| Secret | Galaxy, Void, Eclipse, Antimatter |
+| Divine | Glitched, Seraphic, Abyssal, Radiant |
+| Celestial | Supernova, Quasar, Pulsar, Starforged |
+| Ethereal | Spectral, Dreambound, Spiritfire, Mirage |
+| Astral | Chrono, Dark Matter, Cosmic Bloom, Event Horizon |

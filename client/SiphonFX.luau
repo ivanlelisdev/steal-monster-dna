@@ -1,3 +1,4 @@
+local Tween = game:GetService("TweenService")
 local white = Color3.new(1, 1, 1)
 
 local function bead(parent, size)
@@ -11,7 +12,45 @@ local function bead(parent, size)
 	return p
 end
 
+-- Four cubic quarter arcs. Reuse the wave between strikes and tween past the final flight.
+local function wave(parent)
+	local hub = bead(parent, 0.1)
+	hub.Transparency = 1
+	local points, arcs = {}, {}
+	for i = 1, 4 do
+		local point = Instance.new("Attachment", hub)
+		point.CFrame = CFrame.Angles(0, i * math.pi/2, 0)
+		points[i] = point
+	end
+	for i, point in points do
+		local arc = Instance.new("Beam", point)
+		arc.Attachment0, arc.Attachment1 = point, points[i%4 + 1]
+		arc.FaceCamera = true
+		arc.LightEmission = 0.65
+		arc.Segments = 10
+		arc.Enabled = false
+		arcs[i] = arc
+	end
+	return function(cf, color, radius, duration, rainbow)
+		hub.CFrame = cf
+		local ease = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		for i, point in points do
+			local normal = -point.CFrame.LookVector
+			point.Position = normal * 0.72
+			Tween:Create(point, ease, {Position = normal * radius}):Play()
+			local arc = arcs[i]
+			arc.Enabled = true
+			arc.Color = rainbow and ColorSequence.new(Color3.fromHSV((i-1)/4,0.8,1), Color3.fromHSV(i/4,0.8,1)) or ColorSequence.new(color)
+			arc.Width0, arc.Width1 = 0.17, 0.17
+			arc.CurveSize0, arc.CurveSize1 = 0.398, 0.398
+			local handle = radius * 0.552285
+			Tween:Create(arc, ease, {CurveSize0 = handle, CurveSize1 = handle, Width0 = 0, Width1 = 0}):Play()
+		end
+	end
+end
+
 return function(parent)
+	local ripple, shock = wave(parent), wave(parent)
 	local anchor = bead(parent, 0.1)
 	anchor.Transparency = 1
 	local flash = Instance.new("PointLight", anchor)
@@ -46,10 +85,15 @@ return function(parent)
 		tail.Attachment1.Position = -tail.Attachment0.Position
 		tail.LightEmission = 0.85
 		tail.FaceCamera = true
-		tail.Lifetime = 0.19
+		tail.Lifetime = 0.24
 		tail.MinLength = 0.02
 		tail.WidthScale = NumberSequence.new(1, 0)
-		tail.Transparency = NumberSequence.new(0.05, 1)
+		tail.Transparency = NumberSequence.new(0.12, 1)
+		local veil = tail:Clone()
+		veil.Name = "Veil"
+		veil.WidthScale = NumberSequence.new(3.4, 0)
+		veil.Transparency = NumberSequence.new(0.72, 1)
+		veil.Parent = star
 		orbit[i] = star
 	end
 	local aura = sparks:Clone()
@@ -83,13 +127,17 @@ return function(parent)
 
 	local launched, pulse = false, -1
 	return function(origin, center, color, progress, time, milestone, finish)
-		local rotation = time * (5 + progress*3)
+		local rotation = time * (5 + progress*4)
+		local hot = finish and progress >= 0.999
+		local lift = 1.2 * math.sin(time*4.7)
+		local radius = (1.12 + 0.48*progress + math.max(0, 1-(time-pulse)*5)*0.28) * (finish and 0.5 or 1)
+		local ribbon = ColorSequence.new(white, color)
 		for i, star in orbit do
 			local phase = rotation + math.pi*i
-			local radius = (1.03 + 0.42*progress) * (finish and 0.55 or 1)
-			star.Position = center + Vector3.new(math.cos(phase)*radius, math.sin(phase)*0.75, math.sin(phase)*radius)
+			star.Position = center + Vector3.new(math.cos(phase)*radius, (i == 1 and lift or -lift) + math.sin(phase)*0.27, math.sin(phase)*radius)
 			star.Color = color:Lerp(white, 0.65)
-			star.Trail.Color = ColorSequence.new(white, color)
+			if hot then ribbon = ColorSequence.new(Color3.fromHSV(time%1, 0.8, 1), Color3.fromHSV((time+0.5)%1, 0.8, 1)) end
+			star.Trail.Color, star.Veil.Color = ribbon, ribbon
 		end
 		if launched then return end
 		aura.Color = ColorSequence.new(color)
@@ -97,7 +145,12 @@ return function(parent)
 		if finish or milestone then
 			pulse = time
 			local tint = ColorSequence.new(white, color)
-			if finish and progress == 1 then
+			local plane = CFrame.new(center) * workspace.CurrentCamera.CFrame.Rotation
+			ripple(plane * CFrame.Angles(0.55, 0, 0), color, finish and 5.4 or 2.3 + progress, finish and 0.32 or 0.24, hot)
+			if finish then
+				shock(plane * CFrame.Angles(1.52, 0, 0), white, 4.1, 0.42, hot)
+			end
+			if hot then
 				tint = ColorSequence.new({
 					ColorSequenceKeypoint.new(0, white), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(57,245,255)),
 					ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255,67,201)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255,220,54)),
@@ -119,7 +172,7 @@ return function(parent)
 				s.core.Enabled, s.glow.Enabled = false, false
 				for _, mote in s.motes do mote.Transparency = 1 end
 			end
-			game:GetService("TweenService"):Create(flash, TweenInfo.new(0.3), {Brightness = 0}):Play()
+			Tween:Create(flash, TweenInfo.new(0.3), {Brightness = 0}):Play()
 			return
 		end
 

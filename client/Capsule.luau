@@ -69,7 +69,9 @@ return function(parent)
 
 	return function(cf, color, progress, time, pulse)
 		-- A quadratic angle gives continuous acceleration over the four-second charge.
-		local spin = cf * CFrame.Angles(0, time * (3 + progress * 4), 0)
+		local turn = time * (3 + progress * 4)
+		local tilt = 0.12 + 0.16 * progress
+		local spin = cf * CFrame.Angles(tilt * math.sin(turn), 0, tilt * math.cos(turn)) * CFrame.Angles(0, turn, 0)
 		local width, height = 1 + pulse * 0.11, 1 - pulse * 0.065
 		for i, offset in offsets do
 			local p = offset.Position
