@@ -352,7 +352,6 @@ local last = workspace:GetServerTimeNow()
 local second = math.floor(last)
 while task.wait(0.08) do
 	local now = workspace:GetServerTimeNow()
-	Hunt.patrol(now - last)
 	for player, p in sessions do
 		local ok, err = pcall(step, player, p, now - last, now, math.floor(now) > second)
 		if not ok then

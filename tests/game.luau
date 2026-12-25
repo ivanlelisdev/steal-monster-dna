@@ -66,7 +66,7 @@ end
 -- Straight sprint from each guardian's home, sampled at the server cadence.
 local function escapes(zone, percent, speed)
 	local distance = -L.centers[zone].Z
-	local gap = 0
+	local gap = 11
 	for t = 0.08, distance / speed, 0.08 do
 		gap += speed * 0.08
 		if t >= C.chaseDelay then
@@ -82,7 +82,7 @@ for zone, target in {20, 44, 78, 116, 140} do
 	assert(C.chaseSpeed(zone, 50, 140, 1) > C.chaseSpeed(zone, 50, 20, 1))
 	if zone > 1 then assert(not escapes(zone, 50, 20)) end
 end
-assert(not escapes(5, 150, 140) and escapes(5, 150, 210))
+assert(not escapes(5, 200, 140) and escapes(5, 200, 210))
 reject("zone")
 doIt("daily")
 reject("daily")

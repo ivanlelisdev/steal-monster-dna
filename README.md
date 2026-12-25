@@ -7,7 +7,7 @@
 Open [StealMonsterDNA.rbxl](StealMonsterDNA.rbxl) in Roblox Studio and press **Play (F5)**. The Blender environment is visible under Workspace → Island in Edit mode. Guardians, active lab equipment, prompts and HUD appear during Play. No asset uploads or plugins are required to play.
 
 1. Select **Train** to jump onto your belt. Walk off when ready. **Lab** returns you home outside a hunt.
-2. Cross the red line and tap a fossil, wild DNA pod or DNA manifestation, or use **E** or **RT** nearby. Run after half a second or stay for the four-second spin to build more mutation luck. The guardian starts chasing when you take the sample.
+2. Cross the red line and tap a fossil, wild DNA pod or DNA manifestation, or use **E** or **RT** nearby. Run after half a second or stay for the four-second spin to build more mutation luck. When extraction ends, your guardian appears 11 studs beyond the specimen along your approach line. You have 1.25 seconds to run before pursuit begins (2 seconds during Sleeping Giants).
 3. Run back through the earlier sections and cross the red line into the plaza. Getting caught loses that sample. Open **Clone**, choose the sample and wait eight seconds. The new mutant earns cash automatically if a slot is open.
 4. Use **Creatures** to manage your team. Protect favorites before selling or merging. Fusion consumes three matching species, mutations and stages. Hybrid recipes consume both parents and reset evolution. Find recipes in **Index**.
 5. All five biomes are free from spawn. Collect any specimen at any speed. Rebirth resets money, treadmill tier and speed. Your collection stays and each rebirth adds 50% to base earnings.

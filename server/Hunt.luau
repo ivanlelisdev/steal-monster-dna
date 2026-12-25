@@ -4,16 +4,9 @@ local Layout = require(Shared.Layout)
 local Models = require(Shared.Models)
 local E = require(script.Parent.Economy)
 local Hunt = {}
-local guardians = {}
 local function place(g, pos, dir)
 	g.pos = pos
 	g.model:PivotTo(CFrame.lookAt(pos, pos + dir))
-end
-local function reset(g)
-	g.owner = nil
-	g.clock = 0
-	g.model:SetAttribute("Pose", "Idle")
-	place(g, Layout.centers[g.zone], Vector3.zAxis)
 end
 local function guardian(zone)
 	local model = Models.make(30 + zone, 1)
@@ -54,10 +47,6 @@ end
 
 function Hunt.build()
 	for zone in Layout.centers do
-		local g = guardian(zone)
-		guardians[zone] = g
-		reset(g)
-		show(g)
 		local ranks = {1, 2, 3, 4, 5, 6}
 		for i = 1, 20 do
 			local row = math.floor((i - 1) / 4)
@@ -86,30 +75,6 @@ function Hunt.build()
 		end
 	end
 end
--- A closed path through spawn, with a sniff/look break every quarter turn.
-function Hunt.patrol(dt)
-	for zone, g in guardians do
-		if g.owner then
-			continue
-		end
-		local walk = 4 + zone * 0.25
-		local cycle = walk + 2
-		g.clock = (g.clock + dt) % (4 * cycle)
-		local elapsed = g.clock % cycle
-		local moving = elapsed < walk
-		local pose = moving and "Walk" or "Idle"
-		if g.model:GetAttribute("Pose") ~= pose then
-			g.model:SetAttribute("Pose", pose)
-		end
-		local theta = (math.floor(g.clock / cycle) + math.min(elapsed / walk, 1)) * math.pi / 2
-		local x, z = math.sin(theta), math.cos(theta)
-		local pos = Layout.centers[zone] + Vector3.new(19 * x, 0, 13 * (z - 1))
-		if (pos - g.pos).Magnitude > 0.001 then
-			place(g, pos, Vector3.new(19 * z, 0, -13 * x))
-		end
-	end
-end
-
 function Hunt.clear(p)
 	local g = p.guardian
 	if not g then
@@ -118,8 +83,6 @@ function Hunt.clear(p)
 	p.guardian = nil
 	if g.node then
 		g.node.part:SetAttribute("Collecting", false)
-	elseif guardians[g.zone] == g then
-		reset(g)
 	else
 		g.model:Destroy()
 	end
@@ -147,22 +110,26 @@ function Hunt.start(p, root, now, part)
 	p.send("extract", part, now, node.seed)
 end
 
-local function chase(p, now, elapsed)
+local function chase(p, root, now, elapsed)
 	local node = p.guardian.node
 	local part = node.part
-	-- A second runner needs a separate pursuer without stealing the first chase.
-	local g = guardians[node.zone]
-	if g.owner then g = guardian(node.zone) end
-	g.owner = p
+	local g = guardian(node.zone)
 	g.species = part:GetAttribute("Species")
 	g.rarity = part:GetAttribute("Rarity")
 	g.luck = C.sampleLuck(elapsed, node.seed)
 	g.intensity = math.min(200, elapsed * 200 / C.siphonTime)
 	g.released = now
 	p.guardian = g
-	local z = math.max(-node.zone * Layout.span + 5, part.Position.Z - 8)
-	place(g, Vector3.new(part.Position.X, 0, z), Vector3.zAxis)
-	if not g.model.Parent then show(g) end
+	-- Extend the actual approach line, including side and reverse approaches.
+	local ground = Vector3.new(part.Position.X, 0, part.Position.Z)
+	local delta = ground - root.Position * Vector3.new(1, 0, 1)
+	if delta.Magnitude < 0.01 then
+		delta = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	end
+	local forward = if delta.Magnitude > 0 then delta.Unit else -Vector3.zAxis
+	place(g, ground + forward * 11, -forward)
+	g.model:SetAttribute("SpawnTime", now)
+	show(g)
 	part:SetAttribute("Available", false)
 	task.delay(12, function()
 		part:SetAttribute("Collecting", false)
@@ -275,7 +242,7 @@ function Hunt.step(p, root, now, dt)
 			p.send("toast", "Stay close for half a second")
 			return
 		end
-		g = chase(p, now, math.min(elapsed, C.siphonTime))
+		g = chase(p, root, now, math.min(elapsed, C.siphonTime))
 	end
 	local offset = pos - g.pos
 	if section <= 0 then

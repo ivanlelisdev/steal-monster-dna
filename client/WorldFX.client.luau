@@ -5,7 +5,41 @@ local function near(camera, point, radius)
 	return (camera - point).Magnitude < radius
 end
 
--- Server patrol updates move the whole model. Reapply the local pose before drawing.
+local entranceFX = require(script.Parent.EntranceFX)
+local delayTime = require(game.ReplicatedStorage.Shared.Config).chaseDelay
+local started = setmetatable({}, { __mode = "k" })
+
+-- Local +Z extends away from the runner. All five land on the server pivot at 0.72s.
+local function entrance(zone, age)
+	local u = math.clamp(age / 0.72, 0, 1)
+	local wind = math.sin(math.pi * u)
+	local settle = math.clamp((age - 0.72) / (delayTime - 0.72), 0, 1)
+	local recoil = math.sin(settle * math.pi * 2) * (1 - settle)^2
+	local y, z, pitch, roll, yaw = 0, 0, 0, 0, 0
+	if zone == 1 then
+		-- Drop with fists raised, throw the weight onto the knuckles.
+		y, z = 17 * (1 - u^3), 3 * (1 - u)
+		pitch = 0.34 * math.sin(2 * math.pi * u) - 0.22 * recoil
+	elseif zone == 2 then
+		-- Twist up out of the sand, shoulders locking square.
+		y, yaw = -14 * (1 - u)^2, -1.9 * (1 - u)^3
+		roll = 0.15 * wind - 0.12 * recoil
+	elseif zone == 3 then
+		-- Break the ice, hang for a beat, then stamp down.
+		y = -15 * math.max(1 - 2.4 * u, 0)^2 + 3 * wind^2
+		pitch = -0.29 * wind + 0.23 * recoil
+	elseif zone == 4 then
+		-- Bank into a diving flare.
+		y, z = 12 * (1 - u)^2, 7 * (1 - u)^2
+		roll, pitch = 0.68 * wind, -0.48 * (1 - u) + 0.26 * wind - 0.14 * recoil
+	else
+		-- Corkscrew breach followed by a heavy belly landing.
+		y = -14 * math.max(1 - 2 * u, 0) + 4 * wind
+		roll, pitch = 0.32 * math.sin(2 * math.pi * u), 0.36 * wind - 0.25 * recoil
+	end
+	return CFrame.new(0, y - 0.9 * recoil, z) * CFrame.Angles(pitch, yaw, roll)
+end
+
 local rendered = setmetatable({}, { __mode = "k" })
 game:GetService("RunService").PreRender:Connect(function(dt)
 	local camera = workspace.CurrentCamera
@@ -36,6 +70,18 @@ game:GetService("RunService").PreRender:Connect(function(dt)
 			continue
 		end
 		local pose = poses[model:GetAttribute("Pose")] or "idle"
+		local stamp = model:GetAttribute("SpawnTime")
+		local age = stamp and workspace:GetServerTimeNow() - stamp
+		if age and age < delayTime then
+			local zone = model:GetAttribute("Zone")
+			if not started[model] then
+				started[model] = true
+				entranceFX(zone, target, stamp)
+			end
+			local action = if zone == 4 and age < 0.72 then "run" else "attack"
+			Models.animate(model, action, age + 0.06, target * entrance(zone, age))
+			continue
+		end
 		local previous = rendered[model]
 		if pose == "walk" and previous and (target.Position - previous.Position).Magnitude < 5 then
 			target = previous:Lerp(target, 1 - math.exp(-18 * dt))
@@ -52,7 +98,7 @@ while task.wait(1 / 20) do
 	end
 	local eye = camera.CFrame.Position
 	local t = os.clock()
-	-- Distant client meshes still need to follow their replicated patrol roots.
+	-- Distant client meshes still need to follow their replicated chase roots.
 	for _, model in tags:GetTagged("Guardian") do
 		if model.PrimaryPart and model:FindFirstChild("Sculpt") and not near(eye, model:GetPivot().Position, 180) then
 			Models.animate(model, poses[model:GetAttribute("Pose")] or "idle", t + (model:GetAttribute("Zone") or 0))
