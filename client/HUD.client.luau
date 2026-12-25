@@ -250,6 +250,7 @@ end
 local function jump(name)
 	open(name)
 end
+local sidebar = require(script.Parent:WaitForChild("Sidebar"))(hud, send, renderPreview, jump)
 local timers = {}
 local pendingOffline
 local revealLayer
@@ -283,6 +284,7 @@ label(indexHeader, "Mutant Index", 70, 1, 240, 54, 36)
 button(indexHeader, "Recipes", 368, 10, 116, 38, K.violet, function() jump("Recipes") end)
 button(indexHeader, "Creatures", 499, 10, 132, 38, K.green, function() jump("Creatures") end)
 local function show(name, draw)
+	if sidebar.frame.Visible then sidebar.close() end
 	if revealLayer then
 		close()
 	end
@@ -538,6 +540,14 @@ open = function(name)
 	if not data then
 		return
 	end
+	if name == "Active" or name == "DNA" or name == "Clone" then
+		if active then
+			close()
+			if active then return end
+		end
+		sidebar.show(data, name ~= "Active")
+		return
+	end
 	local changed = name ~= active
 	if changed then
 		selected = {}
@@ -597,20 +607,6 @@ open = function(name)
 		elseif name == "Trails" then
 			title.Text = "Trail Shop"
 			trailShop(scroll, data, send, changed, head)
-		elseif name == "DNA" or name == "Clone" then
-			title.Text = "Cloning   " .. #data.jobs .. " / " .. data.chambers
-			tabs({ "Base", "Creatures" }, jump)
-			for _, job in ipairs(data.jobs) do
-				timer(item(C.zones[job.zone].name, job.percent .. "% • Growing"), job.finish)
-			end
-			if #data.dna == 0 then
-				item("No bottled DNA", "Hold Extract near a guardian")
-			end
-			for _, d in ipairs(data.dna) do
-				item(C.zones[d.zone].name, d.percent .. "% DNA", "Clone", K.green, function()
-					send("clone", d.uid)
-				end)
-			end
 		elseif name == "Index" then
 			mutantIndex(scroll, data, selected, renderPreview)
 		elseif name == "Recipes" then
@@ -680,7 +676,7 @@ local hints = {
 	Index = "See discoveries and recipes",
 	Slow = "Toggle precise movement",
 	DNA = "Grow a mutant from bottled DNA",
-	Creatures = "Equip and organize mutants",
+	Creatures = "Active mutants and inventory",
 	Daily = "Claim your login bonus",
 	Events = "Check the server event timer",
 	Settings = "Adjust sound and effects",
@@ -702,7 +698,7 @@ for i, name in ipairs({ "Shop", "Index", "Slow", "DNA", "Creatures", "Daily", "E
 		if name == "Slow" then
 			send("slow")
 		else
-			open(name)
+			open(name == "Creatures" and "Active" or name)
 		end
 	end)
 	b.Name = name
@@ -784,6 +780,10 @@ hold.InputBegan:Connect(function(input)
 	end
 end)
 UIS.InputBegan:Connect(function(input, handled)
+	if sidebar.frame.Visible and input.KeyCode == Enum.KeyCode.ButtonB then
+		sidebar.close()
+		return
+	end
 	if active and input.KeyCode == Enum.KeyCode.ButtonB then
 		close()
 		return
@@ -908,8 +908,9 @@ Run.RenderStepped:Connect(function()
 	do
 		local visible = not revealLayer and (not UIS.TouchEnabled or (not extracting and not active))
 		counters.Visible = visible
-		for _, button in buttons do
-			button.Visible = visible
+		if sidebar.frame.Visible then sidebar.tick() end
+		for name, button in buttons do
+			button.Visible = visible and (not sidebar.frame.Visible or name == "Shop" or name == "Index" or name == "Slow")
 		end
 	end
 	hold.Visible = (near or extracting ~= nil) and not active
@@ -971,10 +972,10 @@ local function queueClone(pet, fresh)
 	if presenting then return end
 	presenting = true
 	while #cloneQueue > 0 and screen.Parent do
-		while chasing or extracting or (active and active ~= "Clone" and active ~= "DNA") do
+		while chasing or extracting or active do
 			task.wait(.1)
 		end
-		if active then close() end
+		if sidebar.frame.Visible then sidebar.close() end
 		window.Visible = false
 		active = "CloneReveal"
 		if settings.Effects then K.tween(blur, {Size = 10}) end
@@ -1013,6 +1014,9 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 		slow.Text = a.slow and "Slow ON" or "Slow"
 		if not old then
 			open("Daily")
+		elseif sidebar.frame.Visible and (dirty or old.rate ~= a.rate or old.slots ~= a.slots
+			or old.chambers ~= a.chambers or #old.dna ~= #a.dna or #old.jobs ~= #a.jobs or #old.pets ~= #a.pets) then
+			sidebar.show(data, sidebar.cloning)
 		elseif active and old and (dirty or old.daily ~= a.daily or #old.pets ~= #a.pets or #old.jobs ~= #a.jobs or old.event ~= a.event) then
 			if not revealLayer and not string.match(active, "^Confirm") and active ~= "Discovery" and active ~= "Offline" then
 				open(active)
@@ -1022,6 +1026,7 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 	elseif cmd == "open" then
 		open(a)
 	elseif cmd == "extract" then
+		if sidebar.frame.Visible then sidebar.close() end
 		extracting = a
 		started = b
 	elseif cmd == "chase" then
