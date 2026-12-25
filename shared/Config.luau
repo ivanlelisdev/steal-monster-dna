@@ -61,8 +61,8 @@ table.insert(C.rarities, {name = "Transcendent", color = Color.fromHex("FFEBA1")
 table.insert(C.rarities, {name = "Eternal", color = Color.fromHex("FFD999")})
 table.insert(C.rarities, {name = "Infinity", color = Color.fromHex("F88BFF")})
 table.insert(C.rarities, {name = "Singularity", color = Color.fromHex("FFF9EA")})
-function C.specimenRarity(species)
-	if math.random() >= 0.04 then return C.creatures[species].rarity end
+function C.specimenRarity(baseRank)
+	if math.random() >= 0.04 then return baseRank end
 	local rank = 11
 	while rank < #C.rarities and math.random() < 0.5 do rank += 1 end
 	return rank

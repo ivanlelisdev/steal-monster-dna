@@ -36,11 +36,9 @@ local function populate(node, rank)
 			if roll <= threshold then rank = i break end
 		end
 	end
-	local species = (node.zone - 1) * 6 + rank
 	local kind = part:GetAttribute("Kind")
 	repeat node.seed = rng:NextNumber() until node.seed < 1
-	part:SetAttribute("Species", species)
-	part:SetAttribute("Rarity", C.specimenRarity(species))
+	part:SetAttribute("Rarity", C.specimenRarity(node.zone + rank - 1))
 	part:SetAttribute("Title", titles[kind][rng:NextInteger(1, 3)])
 	part:SetAttribute("Available", true)
 end
@@ -64,7 +62,7 @@ function Hunt.build()
 			part:SetAttribute("Kind", (i + zone) % 3 + 1)
 			local node = {part = part, zone = zone}
 			specimens[part] = node
-			-- Scatter one of each species among the weighted spawns.
+			-- Scatter one of each base rank among the weighted spawns.
 			local rank
 			if rng:NextInteger(1, 21 - i) <= #ranks then
 				rank = table.remove(ranks, rng:NextInteger(1, #ranks))
@@ -114,7 +112,6 @@ local function chase(p, root, now, elapsed)
 	local node = p.guardian.node
 	local part = node.part
 	local g = guardian(node.zone)
-	g.species = part:GetAttribute("Species")
 	g.rarity = part:GetAttribute("Rarity")
 	g.luck = C.sampleLuck(elapsed, node.seed)
 	g.intensity = math.min(200, elapsed * 200 / C.siphonTime)
@@ -247,7 +244,7 @@ function Hunt.step(p, root, now, dt)
 	local offset = pos - g.pos
 	if section <= 0 then
 		if section == 0 then
-			E.escape(p.data, zone, g.luck, g.species, g.rarity)
+			E.escape(p.data, zone, g.luck, g.rarity)
 			p.send("toast", "Escaped! DNA secured • Open Clone")
 		end
 		Hunt.clear(p)

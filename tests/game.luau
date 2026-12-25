@@ -192,10 +192,25 @@ assert(C.rollVariant(1, 0.5) == 1)
 assert(C.mutations[C.rollVariant(1e9, 0.5)].tier == "Astral")
 for rank = 1, #C.rarities do
 	local fresh = E.defaults()
-	E.escape(fresh, 1, 3, 1, rank)
+	E.escape(fresh, 1, 3, rank)
+	assert(fresh.dna[1].species == nil)
 	assert(not E.action(fresh, "clone", fresh.dna[1].uid, now, send))
+	assert(fresh.jobs[1].species == nil and fresh.jobs[1].mutation == nil)
+	fresh.jobs[1].species = 30
 	local saved = E.load(serde.decode("json", serde.encode("json", fresh)), now)
+	E.tick(saved, now + 1, send)
+	assert(saved.jobs[1].species == nil and #saved.pets == 0)
 	E.tick(saved, now + 9, send)
-	assert(saved.pets[1].id == 1 and C.petRarity(saved.pets[1]) == rank)
+	assert(C.creatures[saved.pets[1].id].zone == 1 and C.petRarity(saved.pets[1]) == rank)
 end
+local results = {}
+for i = 1, 50 do
+	local fresh = E.defaults()
+	fresh.jobs = {{zone = 3, rarity = 5, luck = 3, finish = now}}
+	E.tick(fresh, now, send)
+	local pet = fresh.pets[1]
+	assert(C.creatures[pet.id].zone == 3 and pet.rarity == 5 and pet.mutation)
+	results[pet.id] = true
+end
+assert(next(results, next(results)) ~= nil)
 print("Game checks passed")

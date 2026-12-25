@@ -67,7 +67,7 @@ The [Sprint Cards](assets/TrailShop.jpg) use static illustrations from assets/Sp
 
 A specimen keeps its displayed rarity through cloning. In ascending order these are Normal, Uncommon, Rare, Epic, Legendary, Mythic, Cosmic, Secret, Divine, Celestial, Ethereal, Astral, Ancient, Primordial, Transcendent, Eternal, Infinity and Singularity.
 
-96% of spawns keep the species rank. The other 4% start at Ethereal with a coin flip to advance at each step through Singularity. Each rank above Celestial multiplies base income by 1.4.
+Species and mutation are rolled when cloning finishes. The biome and sample rank select the species odds, with ranks above the sixth biome tier using the sixth odds table. Luck only affects mutation. 96% of spawns keep the base rank. The other 4% start at Ethereal with a coin flip to advance at each step through Singularity. Each rank above Celestial multiplies base income by 1.4.
 
 Luck affects only the mutation. At 1× luck, 12 out of 13 clones on average have no mutation. At 3×, that drops to 80%. A full spin gives at least 3× with no configured ceiling. Mutation Storm doubles effective luck. For tier n starting at 1, the chance of reaching at least that tier is `luck / (luck + 12 * 3^(n-1))`. Each tier splits equally among four variants. Legacy samples keep their original roll rules.
 

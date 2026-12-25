@@ -55,6 +55,10 @@ function E.load(old, now)
 		end
 		d.luckLevel = nil
 	end
+	-- Old specimens had a species attached before cloning.
+	for _, list in {d.dna, d.jobs} do
+		for _, sample in list do sample.species = nil end
+	end
 	d.event = ""
 	d.eventEnd = 0
 	d.rate = E.rate(d)
@@ -68,10 +72,10 @@ local function uid(d)
 	d.serial += 1
 	return d.serial
 end
-function E.escape(d, zone, value, species, rarity)
+function E.escape(d, zone, value, rarity)
 	local sample = { uid = uid(d), zone = zone }
-	if species then
-		sample.species, sample.rarity, sample.luck = species, rarity, value
+	if rarity then
+		sample.rarity, sample.luck = rarity, value
 	else
 		sample.percent = value
 	end
@@ -152,8 +156,10 @@ function E.tick(d, now, send)
 		if now >= j.finish then
 			table.remove(d.jobs, i)
 			local storm = d.event == "Mutation Storm" and 2 or 1
-			local id, m = j.species, 1
-			if id then
+			local id, m = nil, 1
+			if j.rarity then
+				local rank = math.clamp(j.rarity - j.zone + 1, 1, #C.levels)
+				id = E.roll(j.zone, C.levels[rank])
 				m = C.rollVariant(j.luck * storm, math.random())
 			else
 				-- Existing bottled DNA and queued jobs keep their legacy odds.
@@ -274,7 +280,7 @@ function E.action(d, cmd, arg, now, send)
 			{
 				zone = sample.zone,
 				percent = sample.percent,
-				species = sample.species, rarity = sample.rarity, luck = sample.luck,
+				rarity = sample.rarity, luck = sample.luck,
 				finish = now + (d.passes["5"] and C.duration / 2 or C.duration),
 			}
 		)

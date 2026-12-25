@@ -88,9 +88,9 @@ return function(hud, send, preview)
 				local card = row(zone.color)
 				local icon = K.icon(card, "DNA")
 				icon.Position = UDim2.fromOffset(-6, 6)
-				local name = d.species and C.creatures[d.species].name or zone.name
+				local name = zone.name .. " DNA"
 				label(card, name, 58, 6, 146, 27, 19)
-				local text = d.species and (C.rarities[d.rarity].name .. " • " .. K.num(d.luck) .. "x") or d.percent .. "% DNA"
+				local text = d.rarity and (C.rarities[d.rarity].name .. " • " .. K.num(d.luck) .. "x") or d.percent .. "% DNA"
 				label(card, text, 55, 34, 152, 26, 18)
 				if growing then
 					local pill = box(card, 210, 13, 90, 42, K.ink, 2)
