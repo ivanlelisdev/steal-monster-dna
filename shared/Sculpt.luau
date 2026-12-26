@@ -14,10 +14,11 @@ local function decode(str)
 	return encoding:Base64Decode(buffer.fromstring(str))
 end
 
-local function dragonAtlas()
+local atlasNames = { [34] = "Dragon", [35] = "Behemoth" }
+local function loadAtlas(name)
 	local chunks = {}
 	for _, source in geometry:GetChildren() do
-		local index = source.Name:match("^Dragon(%d+)$")
+		local index = source.Name:match("^" .. name .. "(%d+)$")
 		if index then chunks[tonumber(index)] = source.Value end
 	end
 	local size = Vector2.new(1024, 1024)
@@ -25,7 +26,7 @@ local function dragonAtlas()
 	assert(buffer.len(pixels) == size.X * size.Y * 4)
 	local image = assert(assets:CreateEditableImage({ Size = size }), "Image budget exhausted")
 	image:WritePixelsBuffer(Vector2.zero, size, pixels)
-	return Content.fromObject(image), http:JSONDecode(geometry.DragonUV.Value)
+	return Content.fromObject(image), http:JSONDecode(geometry[name .. "UV"].Value)
 end
 
 local function partFrom(data, texture, uv)
@@ -112,12 +113,12 @@ local function build(id)
 	local parts = http:JSONDecode(source.Value)
 	local model = Instance.new("Model")
 	local texture, uvs
-	if id == 34 then
-		local ok, atlas, coordinates = pcall(dragonAtlas)
+	if atlasNames[id] then
+		local ok, atlas, coordinates = pcall(loadAtlas, atlasNames[id])
 		if ok then
 			texture, uvs = atlas, coordinates
 		else
-			warn("Dragon texture unavailable, using baked vertex colors", atlas)
+			warn(atlasNames[id] .. " texture unavailable, using baked vertex colors", atlas)
 		end
 	end
 	for i, data in parts do
@@ -196,7 +197,7 @@ return function(model, id)
 				if not unavailable then
 					warn("Using standard mutant models", template)
 				end
-				unavailable = id ~= 34 and not tostring(template):find("memory")
+				unavailable = not atlasNames[id] and not tostring(template):find("memory")
 				return
 			end
 			cache[id] = template

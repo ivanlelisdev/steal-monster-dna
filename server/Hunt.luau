@@ -10,7 +10,7 @@ local function place(g, pos, dir)
 end
 local function guardian(zone)
 	local model = Models.make(30 + zone, 1)
-	model:ScaleTo(if zone == 4 then 6.8 else 3.4)
+	model:ScaleTo(if zone == 4 or zone == 5 then 6.8 else 3.4)
 	model.Name = C.creatures[30 + zone].name
 	model:SetAttribute("Zone", zone)
 	return {model = model, zone = zone}

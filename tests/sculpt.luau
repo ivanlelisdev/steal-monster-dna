@@ -19,8 +19,15 @@ for i = 1, 40 do
 		for part, pivot in stopped do
 			assert(part:GetPivot():FuzzyEq(pivot, 0.001), "Idle snap: " .. i .. " " .. part.Name)
 		end
-		if i == 34 then
-			assert(#skin:GetChildren() == 10 and skin.Jaw and skin.WingLeft and skin.WingRight)
+		if i == 34 or i == 35 then
+			if i == 34 then
+				assert(#skin:GetChildren() == 10 and skin.Jaw and skin.WingLeft and skin.WingRight)
+			else
+				assert(#skin:GetChildren() == 14 and skin.Back and skin.DripLeft and skin.DripRight)
+				for _, pair in { "", "MidFront", "MidRear", "Rear" } do
+					assert(skin[pair .. "Left"] and skin[pair .. "Right"])
+				end
+			end
 			assert(skin.Body.TextureContent ~= Content.none, "Missing scale texture")
 			local delta = skin.Jaw:GetAttribute("Rest").Position - skin.Head:GetAttribute("Rest").Position
 			m:ScaleTo(6.8)
@@ -32,6 +39,11 @@ for i = 1, 40 do
 					for _, part in skin:GetChildren() do
 						local parent = if part == skin.Jaw then skin.Head:GetPivot() else base
 						local offset = if part == skin.Jaw then delta else part:GetAttribute("Rest").Position
+						if part.Name:match("^Drip") then
+							parent = skin.Jaw:GetPivot()
+							offset -= skin.Jaw:GetAttribute("Rest").Position
+							assert(part:GetPivot().UpVector:Dot(base.UpVector) > 0.999)
+						end
 						assert((part:GetPivot().Position - parent * (offset * m:GetScale())).Magnitude < 0.001, pose .. part.Name)
 					end
 					local hinge = skin.Head:GetPivot():ToObjectSpace(skin.Jaw:GetPivot())
@@ -39,7 +51,7 @@ for i = 1, 40 do
 					if pose ~= "run" or frame == 0 then
 						assert(math.abs(angle) < 0.01)
 					elseif frame >= 12 then
-						assert(math.abs(angle + 43) < 0.01)
+						assert(math.abs(angle + (if i == 34 then 43 else 35)) < 0.01)
 					end
 				end
 			end

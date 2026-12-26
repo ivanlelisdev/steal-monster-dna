@@ -34,10 +34,19 @@ local function entrance(zone, age)
 		roll, pitch = 0.68 * wind, -0.48 * (1 - u) + 0.26 * wind - 0.14 * recoil
 	else
 		-- Corkscrew breach followed by a heavy belly landing.
-		y = -14 * math.max(1 - 2 * u, 0) + 4 * wind
+		y = -27 * math.max(1 - 2 * u, 0) + 6 * wind
 		roll, pitch = 0.32 * math.sin(2 * math.pi * u), 0.36 * wind - 0.25 * recoil
 	end
 	return CFrame.new(0, y - 0.9 * recoil, z) * CFrame.Angles(pitch, yaw, roll)
+end
+
+-- Center the breach under the chest and the front feet at the catch radius.
+local function guardianOrigin(model)
+	local pivot = model:GetPivot()
+	if model:GetAttribute("DNA") == 35 then
+		return pivot * CFrame.new(0, 0, model:GetScale() * 1.84)
+	end
+	return pivot
 end
 
 local rendered = setmetatable({}, { __mode = "k" })
@@ -64,7 +73,7 @@ game:GetService("RunService").PreRender:Connect(function(dt)
 		Models.animate(model, clock < 12 and "walk" or "idle", t + offset, nil, edge * 2)
 	end
 	for _, model in tags:GetTagged("Guardian") do
-		local target = model:GetPivot()
+		local target = guardianOrigin(model)
 		if not model.PrimaryPart or not near(camera.CFrame.Position, target.Position, 180) then
 			rendered[model] = nil
 			continue
@@ -100,8 +109,8 @@ while task.wait(1 / 20) do
 	local t = os.clock()
 	-- Distant client meshes still need to follow their replicated chase roots.
 	for _, model in tags:GetTagged("Guardian") do
-		if model.PrimaryPart and model:FindFirstChild("Sculpt") and not near(eye, model:GetPivot().Position, 180) then
-			Models.animate(model, poses[model:GetAttribute("Pose")] or "idle", t + (model:GetAttribute("Zone") or 0))
+		if model.PrimaryPart and model:FindFirstChild("Sculpt") and not near(eye, guardianOrigin(model).Position, 180) then
+			Models.animate(model, poses[model:GetAttribute("Pose")] or "idle", t + (model:GetAttribute("Zone") or 0), guardianOrigin(model))
 		end
 	end
 	for _, sample in tags:GetTagged("Sample") do

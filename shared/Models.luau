@@ -171,12 +171,9 @@ local function flurry(skin, base, scale, pose, t, weight)
 	skin.Orbit:PivotTo(body * CFrame.Angles(0, 0.24 * math.sin(t * 1.7), 0))
 end
 
--- The lower jaw is authored relative to the skull. All other joints are
--- in model space, including the wing roots and the four planted legs.
-local function dragon(skin, base, scale, pose, t, step, weight)
+-- Apply the skull transform to the hinge before adding the local bite.
+local function hingedHead(skin, base, scale, pose, t, breath, degrees)
 	local running = pose == "run"
-	local stride = math.sin(t * step * 0.72) * weight
-	local breath = math.sin(t * 2.1)
 	local head = skin.Head:GetAttribute("Rest").Position
 	local jaw = skin.Jaw:GetAttribute("Rest").Position
 	local nod = if running then 0.04 elseif pose == "sleep" then -0.12 else 0
@@ -191,11 +188,45 @@ local function dragon(skin, base, scale, pose, t, step, weight)
 			skin:SetAttribute("RoarStart", t)
 		end
 		local u = math.clamp((t - start) / 0.4, 0, 1)
-		angle = math.rad(43) * u * u * (3 - 2 * u)
+		angle = math.rad(degrees) * u * u * (3 - 2 * u)
 	elseif skin:GetAttribute("RoarStart") then
 		skin:SetAttribute("RoarStart", nil)
 	end
 	skin.Jaw:PivotTo(skull * CFrame.new((jaw - head) * scale) * CFrame.Angles(-angle, 0, 0))
+end
+
+local function behemoth(skin, base, scale, pose, t, step, weight)
+	local breath = math.sin(t * 1.85)
+	hingedHead(skin, base, scale, pose, t, breath, 35)
+	local jaw = skin.Jaw:GetPivot()
+	local hinge = skin.Jaw:GetAttribute("Rest").Position
+	local phase = step * t * 0.61
+	local swing = math.sin(phase)
+	for _, part in skin:GetChildren() do
+		local name = part.Name
+		if name == "Head" or name == "Jaw" then continue end
+		local rest = part:GetAttribute("Rest").Position
+		local joint = base * CFrame.new(rest * scale)
+		if name == "DripLeft" or name == "DripRight" then
+			local anchor = jaw:PointToWorldSpace((rest - hinge) * scale)
+			joint = CFrame.new(anchor) * base.Rotation
+		elseif name ~= "Body" and name ~= "Back" then
+			-- Alternating groups of four. Roll out from each hip for clearance
+			-- before swinging forward, without translating the shoulder socket.
+			local side = math.sign(rest.X)
+			local pair = if name:match("^MidFront") or name:match("^Rear") then -side else side
+			local lift = math.max(0, swing * pair) ^ 2 * weight
+			local sweep = -0.21 * math.cos(phase) * pair * lift
+			joint *= CFrame.Angles(0, side * sweep, side * 0.16 * lift)
+		end
+		part:PivotTo(joint)
+	end
+end
+
+local function dragon(skin, base, scale, pose, t, step, weight)
+	local stride = math.sin(t * step * 0.72) * weight
+	local breath = math.sin(t * 2.1)
+	hingedHead(skin, base, scale, pose, t, breath, 43)
 	for _, part in skin:GetChildren() do
 		if part == skin.Head or part == skin.Jaw then continue end
 		local rest = part:GetAttribute("Rest").Position
@@ -230,7 +261,9 @@ function Models.animate(model, pose, t, origin, walkWeight)
 	local step = pose == "run" and 12 or pose == "walk" and 6 or 0
 	local weight = walkWeight or (pose == "idle" and 0 or 1)
 	local wave = math.sin(t * step) * weight
-	if skin and model:GetAttribute("DNA") == 34 and skin:FindFirstChild("Jaw") then
+	if skin and model:GetAttribute("DNA") == 35 and skin:FindFirstChild("Jaw") then
+		return behemoth(skin, base, scale, pose, t, step, weight)
+	elseif skin and model:GetAttribute("DNA") == 34 and skin:FindFirstChild("Jaw") then
 		-- Keep the enlarged guardian's forefeet near the server catch radius.
 		if model:GetAttribute("Zone") == 4 then
 			base *= CFrame.new(0, 0, scale * 0.89)
