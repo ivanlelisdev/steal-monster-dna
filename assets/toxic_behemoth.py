@@ -101,48 +101,71 @@ for s,side in [(-1,'Left'),(1,'Right')]:
    p=f+V((k*.254,-.355+.048*abs(k),0))
    tube('Split hoof',[(*(p+V((k*z*.08,-.19+z*.45,z))),w,w*1.46) for z,w in [(.002,.136),(.13,.14),(.29,.115),(.355,.085)]],steel,24,.033)
 joint('Head',(0,-2.05,2.61));head=j
-orb('Neck',(0,-2.31,2.74),(1.18,.99,.995),hide,4)
-tube('Braincase',[(0,-2.02,2.77,.98,.799),(0,-2.66,2.822,1.146,.829),(0,-3.25,2.78,.93,.529),(0,-3.85,2.64,.55,.209)],hide,32,.12)
-tube('Crown',[(0,-1.97,3.09,.93,.53),(0,-2.69,3.23,1.035,.473),(0,-3.31,3.132,.776,.31),(0,-3.82,2.916,.474,.207),(0,-4.036,2.708,.282,.092)],plate,40,.097)
+# Cross sections run from the jaw joint to the nose. Both tooth rows
+# share the same undulating bite line.
+def sculpt(name,rows,h):
+ vs=[];fs=[]
+ for i,(y,w,lo,hi) in enumerate(rows):
+  for k in range(48):
+   t=k*pi/24
+   x=math.copysign(abs(cos(t))**.68,cos(t))
+   z=math.copysign(abs(sin(t))**.7,sin(t))
+   vs.append((w*x,-y,lo+(hi-lo)*(.5+.5*z)))
+   if i:
+    q=i*48+k;r=i*48+(k+1)%48
+    fs.append((q-48,r-48,r,q))
+ fs.extend([tuple(reversed(range(48))),tuple(range(len(vs)-48,len(vs)))])
+ o=obj(name,vs,fs,h)
+ o.modifiers.new('Smooth cartilage','SUBSURF').levels=2
+
+orb('Neck',(0,-2.25,2.68),(1.21,1.02,1.04),hide,4)
+sculpt('Skull',[(2,1,2.12,3.44),(2.66,1.23,2.07,3.59),(3.19,1.126,2.24,3.47),(3.71,.857,2.27,3.04),(4,.638,2.32,2.76)],hide)
+sculpt('Crown',[(2,.95,2.99,3.53),(2.55,1.09,3.01,3.724),(3,.908,2.964,3.64),(3.55,.53,2.74,3.28),(3.97,.293,2.628,2.882),(4.165,.089,2.632,2.71)],plate)
+bite=[(3.04,.928,2.235,2.61),(3.57,.962,2.198,2.75),(3.925,.84,2.212,2.791),(4.21,.754,2.134,2.68),(4.394,.72,2.097,2.674),(4.62,.647,2.192,2.642),(4.81,.666,2.213,2.691),(5.033,.736,2.116,2.78),(5.212,.681,2.043,2.754),(5.385,.483,2.106,2.653),(5.455,.21,2.167,2.55),(5.463,.045,2.234,2.47)]
+sculpt('Premaxilla',bite,'9CC90D')
+sculpt('Palate',[(y,w*.92,z-.056,z+.102) for y,w,z,h in bite],'280F2A')
 for s in [-1,1]:
- tube('Cheek plate',[(s*.82,-2.72,2.58,.31,.54),(s*.948,-3.06,2.446,.323,.432),(s*.82,-3.48,2.434,.232,.324),(s*.651,-3.822,2.467,.129,.153)],'693885',32,.118)
- tube('Temple',[(s*.71,-2.04,2.983,.46,.542),(s*.884,-2.66,3.047,.389,.516),(s*.885,-3.15,3.015,.272,.33),(s*.719,-3.66,2.912,.168,.124)],plate,32,.09)
- def slant(n,p,r,h):
-  o=orb(n,(s*p[0],p[1],p[2]),r,h,4);o.rotation_euler=(.43,0,-s*.76)
- slant('Socket',(.691,-3.583,2.688),(.175,.464,.202),ink)
- slant('Venom iris',(.784,-3.73,2.674),(.072,.152,.108),'D5FF02')
- slant('Slit',(.806,-3.788,2.69),(.038,.043,.078),ink)
- orb('Glint',(s*.838,-3.796,2.738),(.022,)*3,'FFFFFF')
- tube('Brow',[(s*.117,-4.017,2.687,.107,.119),(s*.527,-3.828,2.784,.147,.193),(s*.93,-3.49,3.025,.129,.219),(s*1.098,-3.07,3.131,.072,.144)],'622B84',32,.04,(0,0,1))
- tube('Cheek flash',[(s*1.21,-3.172,2.458,.094),(s*1.15,-3.347,2.562,.12),(s*1.03,-3.55,2.566,.094),(s*.736,-3.861,2.39,.063)],lime,32,.035,(0,0,1))
- rod('Hub',(s*1.181,-3.201,2.45),(s*1.26,-3.201,2.45),.112,'CCDC45')
-tube('Upper muzzle',[(0,-3.46,2.348,.797,.191),(0,-3.916,2.414,.712,.223),(0,-4.209,2.369,.653,.238),(0,-4.532,2.27,.521,.203),(0,-4.596,2.22,.465,.153)],lime,40,.069)
+ tube('Cheek ridge',[(s*.914,-2.5,2.66,.284,.538),(s*1.04,-2.99,2.56,.262,.457),(s*.974,-3.373,2.49,.223,.335),(s*.758,-3.98,2.48,.078,.179)],plate,36,.078)
+ def eye(n,x,y,z,r,h):
+  o=orb(n,(s*x,-y,z),r,h,4);o.rotation_euler=(.34,0,-s*.663)
+ eye('Orbital hollow',.796,3.525,2.933,(.236,.487,.269),ink)
+ eye('Luminous iris',.933,3.716,2.93,(.098,.217,.175),fire[1])
+ eye('Slit',.994,3.769,2.926,(.038,.04,.126),ink)
+ orb('Catchlight',(s*1.028,-3.79,2.98),(.027,)*3,'FFFFFF')
+ tube('Supraorbital ridge',[(s*.244,-3.931,2.849,.108,.117),(s*.607,-3.83,2.939,.146,.194),(s*1.016,-3.516,3.186,.17,.224),(s*1.087,-3.167,3.296,.18,.203),(s*.896,-2.57,3.364,.192,.263)],plate,36,.064,(0,0,1))
+ tube('Lower lid',[(s*.529,-3.835,2.747,.112),(s*.884,-3.709,2.709,.086),(s*1.068,-3.396,2.805,.112),(s*1.146,-3.103,2.916,.092)],hide,32,.028,(0,0,1))
+ tube('Cheek flash',[(s*1.234,-3.062,2.521,.12),(s*1.187,-3.351,2.594,.103),(s*.981,-3.707,2.54,.092),(s*.782,-4.006,2.411,.043)],lime,28,.032,(0,0,1))
+ rod('Hub',(s*1.233,-3.064,2.513),(s*1.314,-3.064,2.513),.119,'D6EF43')
+ tube('Nasal ridge',[(s*.387,-3.72,2.702,.189,.132),(s*.426,-4.163,2.65,.091,.053),(s*.379,-4.793,2.613,.079,.077),(s*.354,-5.079,2.63,.134,.155)],'95C20C',32,.053)
+ for n,r,h,extra in [('Nasal rim',(.185,.251,.14),lime,0),('Naris',(.116,.161,.052),'27320A',.099)]:
+  o=orb(n,(s*(.359+extra*.42),-5.108-extra*.47,2.716+extra*.74),r,h,4)
+  o.rotation_euler=(.55,-s*.41,-s*.23)
+ for k in range(1,8):
+  y,w,z,h=bite[k+1]
+  orb('Pressure pore',(s*(w-.025),-y,z+.163),(.027,.033,.021),'658811')
+ for x,y,z,r,l in [(.209,5.393,2.218,.091,.211),(.496,5.274,2.149,.098,.299),(.648,5.077,2.177,.121,.392),(.609,4.814,2.265,.076,.181),(.61,4.589,2.247,.078,.226),(.665,4.366,2.188,.127,.413),(.741,4.114,2.237,.092,.237),(.831,3.877,2.276,.09,.204),(.878,3.637,2.27,.072,.166)]:
+  tooth((s*x,-y,z),(s*(x+.014),-y+.041,z-l),r,'FFF4BE')
+joint('Jaw',(0,-3.07,2.245));jaw=j
+sculpt('Mandible',[(y,w*.857,z-.13-.234*min(1,(5.525-y)*3),z-.067) for y,w,z,h in bite[:-1]],'85B309')
+sculpt('Inner gum',[(y,w*.759,z-.16,z-.029) for y,w,z,h in bite[:-1]],'412035')
+orb('Throat',(0,-3.309,2.178),(.73,.474,.267),'230E26')
+orb('Tongue',(0,-4.374,2.11),(.428,.881,.138),'B3E72D')
 for s in [-1,1]:
- o=orb('Nostril',(s*.28,-4.486,2.437),(.083,.15,.063),'2D3C07')
- o.rotation_euler=(.54,-s*.38,-s*.324)
- for i,(x,y,z,r,l) in enumerate([(.421,-4.444,2.197,.107,.31),(.574,-4.179,2.232,.123,.357),(.651,-3.903,2.254,.119,.282),(.677,-3.624,2.287,.087,.198)]):
-  tooth((s*x,y,z),(s*(x+.018),y+.044,z-l),r,'EEFF9D')
-orb('Palate',(0,-3.869,2.204),(.625,.639,.111),'291020')
-joint('Jaw',(0,-3.13,2.34));jaw=j
-tube('Mandible',[(0,-3.001,2.237,.692,.222),(0,-3.472,2.027,.666,.171),(0,-3.982,1.934,.499,.143),(0,-4.283,1.968,.438,.143),(0,-4.396,2.037,.387,.098)],'8CC706',40,.051)
-orb('Throat',(0,-3.36,2.206),(.531,.326,.233),'1A0B25')
-orb('Tongue',(0,-3.938,2.081),(.36,.391,.122),'A4F218')
-for s in [-1,1]:
- for i in range(3):
-  tooth((s*(.347+.079*i),-4.191+.252*i,2.002),(s*(.383+.076*i),-4.247+.252*i,2.257-.031*i),.093,'EFFF68')
+ for x,y,z,l in [(.322,5.305,1.99,.21),(.49,5.182,1.96,.193),(.554,4.94,2.04,.254),(.559,4.701,2.089,.275),(.569,4.47,2.039,.212),(.616,4.242,1.993,.224),(.691,3.99,2.042,.204),(.738,3.756,2.065,.181)]:
+  tooth((s*(x-.077),-y,z),(s*(x-.059),-y+.034,z+l*.84),.069,'F1FFAA')
 drops=[]
 for x,z in [(.249,.469),(-.198,.212)]:
- start=V((x,-4.198,1.95))
+ start=V((x,-5.126,1.95))
  j=empty('Drip',start,jaw)
  drops.append(j)
- tube('Venom',[(x,-4.213,1.964,.094),(x,-4.199,1.826,.064),(x,-4.2,1.853-z,.04)],acid,24,.015)
- orb('Drop',(x,-4.2,1.853-z),(.081,.076,.126),acid)
+ tube('Venom',[(x,-5.126,1.964,.094),(x,-5.126,1.826,.064),(x,-5.126,1.853-z,.04)],acid,24,.015)
+ orb('Drop',(x,-5.126,1.853-z),(.081,.076,.126),acid)
  j.location-=jaw.location
 jaw.parent=head;jaw.location-=head.location
 head.rotation_euler.x=.061
 head.location.y-=.18
-head.location.z+=.385
-for f,a in [(1,0),(16,0),(28,46),(34,42),(64,42),(78,0)]:
+head.location.z+=.316
+for f,a in [(1,0),(16,0),(28,39),(34,35),(64,35),(78,0)]:
  for drip in drops:
   drip.rotation_euler.x=-math.radians(a)-head.rotation_euler.x;drip.keyframe_insert('rotation_euler',index=0,frame=f)
  jaw.rotation_euler.x=math.radians(a);jaw.keyframe_insert('rotation_euler',index=0,frame=f)
@@ -206,7 +229,7 @@ for h,m in mats.items():
  if h in fire:
   p.inputs['Emission Strength'].default_value=.28
   p.inputs['Coat Weight'].default_value=.68
- if h not in (steel,edge,dark,hide,plate,rim,lime):continue
+ if h not in ('9CC90D','85B309',steel,edge,dark,hide,plate,rim,lime):continue
  def node(n,x,y):
   v=tree.nodes.new('ShaderNode'+n);v.location=(x,y);return v
  link=tree.links.new
@@ -229,7 +252,7 @@ for loc,power,size,color in [((-5,-6,10),1050,5,(1,.88,.8)),((4,-4,7),750,4,(.92
 b.ops.object.camera_add();cam=b.context.object;sc.camera=cam;cam.data.type='ORTHO'
 def view(pos,target,w):
  cam.location=pos;aim(cam,target);cam.data.ortho_scale=w
-view((18,-14,4.19),(0,-.601,2.91),10.24)
+view((18,-14,4.19),(0,-1.05,2.91),10.94)
 sc.render.engine='CYCLES';sc.cycles.samples=5;sc.cycles.use_denoising=True;sc.render.resolution_x=840;sc.render.resolution_y=600;sc.render.resolution_percentage=100
 sc.view_settings.view_transform='Standard';sc.view_settings.exposure=-.88
 def render(n,f):
@@ -250,19 +273,20 @@ for area in b.context.screen.areas:
   space=area.spaces.active;space.region_3d.view_perspective='CAMERA'
   space.overlay.show_overlays=False;space.shading.type='MATERIAL'
 b.ops.object.select_all(action='DESELECT')
-sc.render.resolution_x=1190;sc.render.resolution_y=850;sc.cycles.samples=8
+sc.render.resolution_x=1064;sc.render.resolution_y=760;sc.cycles.samples=7
 sc.render.filepath='//ToxicBehemoth.png'
 sc.timeline_markers.new('Idle',frame=1)
 sc.timeline_markers.new('Chase',frame=16)
 sc.timeline_markers.new('Settle',frame=64)
 path=str(out/'ToxicBehemoth.blend')
+b.context.preferences.filepaths.save_version=0
 b.ops.wm.save_as_mainfile(filepath=path,compress=True)
 b.ops.wm.open_mainfile(filepath=path)
 sc=b.context.scene
 root=b.data.objects['Toxic Behemoth']
 jaw=b.data.objects['Jaw']
 assert jaw.parent.name=='Head' and root['species']==35
-for f,a in [(1,0),(34,42),(64,42),(78,0)]:
+for f,a in [(1,0),(34,35),(64,35),(78,0)]:
  sc.frame_set(f)
  assert abs(math.degrees(jaw.rotation_euler.x)-a)<.001
 sc.frame_set(1)
@@ -275,3 +299,7 @@ pts=[o.matrix_world@v.co for o in meshes for v in o.data.vertices]
 print('Bounds', [round(max(a)-min(a),2) for a in zip(*pts)],'tris',sum(len(o.data.loop_triangles) for o in meshes),flush=True)
 render('ToxicRest',1)
 render('ToxicChase',34)
+cam=sc.camera
+view((84,-102,36.72),(0,-24.24,13.8),36.2)
+render('ToxicBite',34)
+render('ToxicFace',1)
