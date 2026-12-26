@@ -81,18 +81,6 @@ def build(b,oak):
         b(g,x,h-2,z,w+.35,2.3,d+.35,'d78c4d')
         b(g,x,h-.55,z,w+.6,.65,d+.6,'94523c')
         b(g,x,h+.4,z,w+.8,1.3,d+.8,'5cba3a',material='studs')
-    def fence(g,x,z,n,ax):
-        for k in range(n+1):
-            a=x+8*k*ax
-            c=z+8*k*(1-ax)
-            b(g,a,1.6,c,1,3.2,1,bark)
-            b(g,a,3.26,c,1.2,.28,1.2,'e29344',material='studs')
-            if k==n: break
-            c+=4*(1-ax)
-            for y in (.61,2.56):
-                b(g,a+4*ax,y,c,8 if ax else .43,.53,.43 if ax else 8,wood)
-            b(g,a+4*ax,1.55,c,8.1 if ax else .36,.43,.36 if ax else 8,'9c512b',rz=14*ax,rx=-14*(1-ax))
-
     g='Market'
     lawn(g,0,30,400,60,'80d943','8cde4d',10)
     for s in (-1,1):
@@ -168,11 +156,8 @@ def build(b,oak):
             oak(b,g,s*191,0,70+j*24,1.1)
     for index,x in enumerate((0,-76,76,-152,152)):
         accent=[mint,'ffbc38','ff7590','ad91ff','59cdff'][index]
-        fence(g,x-32,148,8,1)
         for s in (-1,1):
-            fence(g,x+32*s,76,9,0)
-            fence(g,x+(-32 if s<0 else 8),76,3,1)
-            lamp(g,x+8*s,76)
+            lamp(g,x+8*s,73)
             hedge(g,x+23*s,141)
             b(g,x+18*s,.09,83,22,.17,13,'e2f2e6',material='studs')
             b(g,x+18*s,.17,89,22,.2,.7,accent)

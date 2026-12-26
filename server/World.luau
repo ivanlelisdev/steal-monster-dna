@@ -131,16 +131,28 @@ local function station(pos, menu, name, color)
 	outline.Parent = title
 end
 local rows, rowDepth = 1, 100
+local fences = {}
+local function addPens(r)
+	for _, x in { 0, -76, 76, -152, 152 } do
+		local anchor = block(map, v(x, 0, 100 + rowDepth * r), v(1, 1, 1), ink)
+		anchor.Name, anchor.Transparency, anchor.CanQuery = "Habitat", 1, false
+		anchor:SetAttribute("Slots", 3)
+		table.insert(fences, anchor)
+		anchor:AddTag("HabitatFence")
+	end
+end
 local function row()
 	local extra = map.Paddocks:Clone()
 	extra.Name = "Paddocks" .. (rows + 1)
 	extra:PivotTo(extra:GetPivot() + v(0, 0, rowDepth * rows))
 	map.Orchard:PivotTo(map.Orchard:GetPivot() + v(0, 0, rowDepth))
 	extra.Parent = map
+	addPens(rows)
 	rows += 1
 end
 function World.build(callback)
 	open = callback
+	addPens(0)
 	landscape()
 	for i, entry in
 		{
@@ -182,15 +194,16 @@ function World.base(player, index)
 	while r >= rows do
 		row()
 	end
-	local pos = v(({ 0, -76, 76, -152, 152 })[(index - 1) % 5 + 1], 0, 100 + rowDepth * r)
+	local pos = fences[index].Position
 	local model = Instance.new("Model")
 	model.Name = player.Name .. "'s Lab"
 	local lab = { model = model, player = player, pos = pos, belt = pos + v(-21, 0, -17), pets = {}, tanks = {} }
 	labs[player] = lab
+	lab.fence = fences[index]
 	local plate = block(model, pos + v(0, 12.8, -24), v(18, 2.8, 0.8), ink)
 	sign(plate, player.DisplayName .. " • DNA LAB", Enum.NormalId.Front)
 	sign(plate, player.DisplayName .. " • DNA LAB")
-	local terminal = block(model, pos + v(18, 4.8, -24.5), v(11, 3, 0.7), ink)
+	local terminal = block(model, pos + v(18, 6.35, -24.5), v(11, 3, 0.7), ink)
 	lab.income = sign(terminal, "", Enum.NormalId.Front)
 	lab.income.TextColor3 = lime
 	sign(terminal, "UPGRADE LAB").TextColor3 = gold
@@ -223,6 +236,9 @@ function World.update(player, data)
 	local lab = labs[player]
 	if not lab then
 		return
+	end
+	if lab.fence:GetAttribute("Slots") ~= data.slots then
+		lab.fence:SetAttribute("Slots", data.slots)
 	end
 	if lab.tier ~= data.tier then
 		treadmill(lab, data.tier)
@@ -300,6 +316,7 @@ end
 
 function World.remove(player)
 	if labs[player] then
+		labs[player].fence:SetAttribute("Slots", 3)
 		labs[player].model:Destroy()
 		labs[player] = nil
 	end

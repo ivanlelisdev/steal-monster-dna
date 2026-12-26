@@ -16,6 +16,10 @@ Open [StealMonsterDNA.rbxl](StealMonsterDNA.rbxl) in Roblox Studio and press **P
 
 [Treadmill upgrade sheet](assets/Treadmills.png) · Eight tiers from +2 to +24 speed per second. The plaza spans 400 studs with five 64 × 72 pens per row. Each additional row adds 100 studs of depth.
 
+[Habitat fences in Studio](assets/FencesStudio.jpg) · Each pen uses Scout, Pulse, Spore, Prism, Apex or Nova for 3–8 active slots respectively. The client builds the perimeter during Play. Empty plots use Scout. If EditableMesh is unavailable, the client draws a simpler color-coded boundary.
+
+To refresh the [Blender fence kit](assets/HabitatFences.blend), run `python assets/pack_fences.py` with the Blender Python environment below, then rebuild the place. The export uses the Post and Span objects at 8-stud spacing. Run [the fence check](tests/fences.luau) on a Studio Play client.
+
 [Course](assets/Route.jpg) · [Plaza](assets/Plaza.jpg) · [Research pens](assets/Habitat.jpg) · [Discovery](assets/Reveal.jpg) · [Phone](assets/Phone.jpg) · [Tablet](assets/Tablet.jpg) · [Blender roster](assets/Mutants.png)
 
 ## Development
