@@ -60,7 +60,7 @@ return function(parent, data, state, render)
 		label(detail, rarity.name, 6, 175, 208, 22, 19, c.rarity == 8 and hex("DBBFFF") or rarity.color)
 			label(
 				detail,
-				known and ("$" .. K.num(c.income) .. "/s base") or "Undiscovered",
+				known and ("$" .. K.num(C.baseIncome(id)) .. "/s base") or "Undiscovered",
 				4,
 				199,
 				212,

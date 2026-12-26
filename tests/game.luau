@@ -53,7 +53,7 @@ for _, layout in { L, Route.new(2048, 2048, 5) } do
 	assert(layout.zone({ X = 0, Z = -layout.depth - 1 }) == -1)
 end
 for i, c in C.creatures do
-	assert(#parts[i] > 10 and C.rarities[c.rarity] and C.zones[c.zone] and c.income > 0)
+	assert(#parts[i] > 10 and C.rarities[c.rarity] and C.zones[c.zone] and C.baseIncome(i) > 0)
 end
 for _, level in C.levels do
 	for i, center in L.centers do
@@ -213,4 +213,28 @@ for i = 1, 50 do
 	results[pet.id] = true
 end
 assert(next(results, next(results)) ~= nil)
+for rank in C.rarities do
+	local previous = 0
+	for zone in C.zones do
+		local id = (zone - 1) * 6 + 1
+		local rate = C.baseIncome(id, rank)
+		assert(zone == 1 or rate == previous * 2)
+		assert(rank == 1 or rate > C.baseIncome(id, rank - 1))
+		previous = rate
+	end
+end
+local ember = {id = 10, stage = 1, mutation = 1, equipped = true}
+assert(C.income(ember) == 1000)
+ember.mutation = 2
+assert(C.income(ember) == 2000)
+ember.rarity = 6
+assert(C.income(ember) == 4000 and C.sell(ember) == 60000)
+local lab = E.defaults()
+lab.pets = {ember}
+assert(E.rate(lab) == 4000)
+assert(C.baseIncome(37) == 160000)
+for id, mutation in C.mutations do
+	ember.mutation = id
+	assert(C.income(ember) == 2000 * mutation.mult)
+end
 print("Game checks passed")

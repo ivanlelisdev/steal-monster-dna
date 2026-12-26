@@ -49,8 +49,7 @@ C.rarities = palette(
 )
 C.mutations = palette(
 	{ "Normal", "Golden", "Frozen", "Toxic", "Magma", "Crystal", "Rainbow", "Galaxy", "Void", "Glitched" },
-	{ "FFFFFF", "FFCE26", "80EEFF", "95FF36", "FF5328", "CB93FF", "FF78B6", "6950EC", "35255B", "38FFCA" },
-	{ 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 }
+	{ "FFFFFF", "FFCE26", "80EEFF", "95FF36", "FF5328", "CB93FF", "FF78B6", "6950EC", "35255B", "38FFCA" }
 )
 -- Keep the original numeric IDs for saved pets.
 table.insert(C.rarities, {name = "Ethereal", color = Color.fromHex("7BFFCE")})
@@ -70,27 +69,27 @@ end
 
 local ids, pools = {}, {}
 for id, m in C.mutations do ids[m.name] = id end
-C.mutations[1].tier = "Standard"
+C.mutations[1].tier, C.mutations[1].mult = "Standard", 1
 local function tier(name, names, colors, mult)
 	local pool = {}
 	table.insert(pools, pool)
 	for i, variant in names do
 		local id = ids[variant] or #C.mutations + 1
-		local m = C.mutations[id] or {name = variant, color = Color.fromHex(colors[i]), mult = mult}
-		m.tier = name
+		local m = C.mutations[id] or {name = variant, color = Color.fromHex(colors[i])}
+		m.tier, m.mult = name, mult
 		if variant == "Big" then m.scale = 1.45 elseif variant == "Mini" then m.scale = 0.68 end
 		C.mutations[id] = m
 		pool[i] = id
 	end
 end
-tier("Common", {"Big", "Mini", "Spotted", "Mossy"}, {"FFCEA2", "FFEBC3", "A28166", "68BE43"}, 1.1)
-tier("Uncommon", {"Bronze", "Silver", "Copper", "Pearl"}, {"CD8542", "D5E7FA", "DA6234", "FFF2EA"}, 1.25)
-tier("Rare", {"Golden", "Jade", "Amber", "Rosegold"}, {"FFCF24", "00E593", "FF9100", "FF979E"}, 1.5)
-tier("Epic", {"Frozen", "Toxic", "Magma", "Storm"}, {"79DFFF", "87FF38", "FF572B", "5477FA"}, 2.5)
+tier("Common", {"Big", "Mini", "Spotted", "Mossy"}, {"FFCEA2", "FFEBC3", "A28166", "68BE43"}, 1.25)
+tier("Uncommon", {"Bronze", "Silver", "Copper", "Pearl"}, {"CD8542", "D5E7FA", "DA6234", "FFF2EA"}, 1.5)
+tier("Rare", {"Golden", "Jade", "Amber", "Rosegold"}, {"FFCF24", "00E593", "FF9100", "FF979E"}, 2)
+tier("Epic", {"Frozen", "Toxic", "Magma", "Storm"}, {"79DFFF", "87FF38", "FF572B", "5477FA"}, 3)
 tier("Legendary", {"Crystal", "Prismatic", "Obsidian", "Opal"}, {"3EF8EC", "FF8DE9", "34284F", "D5FFED"}, 4)
 tier("Mythic", {"Rainbow", "Aurora", "Phantom", "Solar"}, {"FF74CC", "56FFD1", "806EB0", "FFAC16"}, 5)
-tier("Cosmic", {"Lunar", "Nebula", "Starlight", "Comet"}, {"C8D0FF", "C153FF", "FFFFAB", "4CCFFF"}, 5.5)
-tier("Secret", {"Galaxy", "Void", "Eclipse", "Antimatter"}, {"7045FF", "281B5B", "DD586D", "DE55FF"}, 7)
+tier("Cosmic", {"Lunar", "Nebula", "Starlight", "Comet"}, {"C8D0FF", "C153FF", "FFFFAB", "4CCFFF"}, 6)
+tier("Secret", {"Galaxy", "Void", "Eclipse", "Antimatter"}, {"7045FF", "281B5B", "DD586D", "DE55FF"}, 8)
 tier("Divine", {"Glitched", "Seraphic", "Abyssal", "Radiant"}, {"FF1541", "FFFFCD", "241883", "FFC74D"}, 10)
 tier("Celestial", {"Supernova", "Quasar", "Pulsar", "Starforged"}, {"FF7256", "51D3FF", "823BFF", "FADF91"}, 13)
 tier("Ethereal", {"Spectral", "Dreambound", "Spiritfire", "Mirage"}, {"ACFFE6", "EDADFF", "18F7FF", "FFC170"}, 17)
@@ -191,12 +190,10 @@ for id, name in
 do
 	local z = if id <= 30 then math.ceil(id / 6) else (id - 1) % 5 + 1
 	local rank = (id - 1) % 6 + 1
-	local income = ({ 5, 10, 18, 35, 70, 160 })[rank] * 4 ^ (z - 1)
 	C.creatures[id] = {
 		name = name,
 		zone = z,
 		rarity = if id > 35 then 10 elseif id > 30 then z + 4 else rank + z - 1,
-		income = income,
 		minSize = 0.85,
 		maxSize = 1.2,
 	}
@@ -205,15 +202,23 @@ for _, r in C.recipes do
 	local a, b = C.creatures[r.a], C.creatures[r.b]
 	local c = C.creatures[r.result]
 	c.zone = math.max(a.zone, b.zone)
-	c.income = (a.income + b.income) * 5
+	c.hybrid = true
 end
 function C.indexBonus(zone)
 	return 5000 * 4 ^ (zone - 1)
 end
+-- Grasslands cash per second in rarity order. Clones keep the rank of their DNA.
+local payouts = {
+	5, 20, 60, 180, 500, 1000, 1600, 2400, 3500, 5000,
+	7000, 10000, 14000, 20000, 28000, 40000, 56000, 80000,
+}
+function C.baseIncome(id, rarity)
+	local c = C.creatures[id]
+	return payouts[rarity or c.rarity] * 2 ^ (c.zone - 1) * (c.hybrid and 2 or 1)
+end
 function C.income(p)
-	return math.floor(
-		C.creatures[p.id].income * C.stages[p.stage].mult * C.mutations[p.mutation].mult * (p.size or 1) * (C.petRarity(p) > 10 and 1.4 ^ (C.petRarity(p) - 10) or 1) + 0.5
-	)
+	local base = C.baseIncome(p.id, p.rarity)
+	return math.round(base * C.mutations[p.mutation].mult * C.stages[p.stage].mult * (p.size or 1))
 end
 function C.sell(p)
 	return 15 * C.income(p)

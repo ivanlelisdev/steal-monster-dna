@@ -67,21 +67,50 @@ The [Sprint Cards](assets/TrailShop.jpg) use static illustrations from assets/Sp
 
 A specimen keeps its displayed rarity through cloning. In ascending order these are Normal, Uncommon, Rare, Epic, Legendary, Mythic, Cosmic, Secret, Divine, Celestial, Ethereal, Astral, Ancient, Primordial, Transcendent, Eternal, Infinity and Singularity.
 
-Species and mutation are rolled when cloning finishes. The biome and sample rank select the species odds, with ranks above the sixth biome tier using the sixth odds table. Luck only affects mutation. 96% of spawns keep the base rank. The other 4% start at Ethereal with a coin flip to advance at each step through Singularity. Each rank above Celestial multiplies base income by 1.4.
+Species and mutation are rolled when cloning finishes. The biome and sample rank select the species odds, with ranks above the sixth biome tier using the sixth odds table. Luck only affects mutation. 96% of spawns keep the base rank. The other 4% start at Ethereal with a coin flip to advance at each step through Singularity. See the income table below for each rank.
 
 Luck affects only the mutation. At 1× luck, 12 out of 13 clones on average have no mutation. At 3×, that drops to 80%. A full spin gives at least 3× with no configured ceiling. Mutation Storm doubles effective luck. For tier n starting at 1, the chance of reaching at least that tier is `luck / (luck + 12 * 3^(n-1))`. Each tier splits equally among four variants. Legacy samples keep their original roll rules.
 
 | Tier | Variants |
 | --- | --- |
-| Common | Big, Mini, Spotted, Mossy |
-| Uncommon | Bronze, Silver, Copper, Pearl |
-| Rare | Golden, Jade, Amber, Rosegold |
-| Epic | Frozen, Toxic, Magma, Storm |
-| Legendary | Crystal, Prismatic, Obsidian, Opal |
-| Mythic | Rainbow, Aurora, Phantom, Solar |
-| Cosmic | Lunar, Nebula, Starlight, Comet |
-| Secret | Galaxy, Void, Eclipse, Antimatter |
-| Divine | Glitched, Seraphic, Abyssal, Radiant |
-| Celestial | Supernova, Quasar, Pulsar, Starforged |
-| Ethereal | Spectral, Dreambound, Spiritfire, Mirage |
-| Astral | Chrono, Dark Matter, Cosmic Bloom, Event Horizon |
+| Common (1.25×) | Big, Mini, Spotted, Mossy |
+| Uncommon (1.5×) | Bronze, Silver, Copper, Pearl |
+| Rare (2×) | Golden, Jade, Amber, Rosegold |
+| Epic (3×) | Frozen, Toxic, Magma, Storm |
+| Legendary (4×) | Crystal, Prismatic, Obsidian, Opal |
+| Mythic (5×) | Rainbow, Aurora, Phantom, Solar |
+| Cosmic (6×) | Lunar, Nebula, Starlight, Comet |
+| Secret (8×) | Galaxy, Void, Eclipse, Antimatter |
+| Divine (10×) | Glitched, Seraphic, Abyssal, Radiant |
+| Celestial (13×) | Supernova, Quasar, Pulsar, Starforged |
+| Ethereal (17×) | Spectral, Dreambound, Spiritfire, Mirage |
+| Astral (24×) | Chrono, Dark Matter, Cosmic Bloom, Event Horizon |
+
+## Income per second
+
+Use the clone's actual rarity and biome. The Index shows each species at its default rarity. These are reference values at size 1, Normal stage and no mutation. Some biome and rarity combinations are outside the current spawn pool.
+
+| DNA rarity | Grasslands | Desert | Frozen Tundra | Volcano | Radioactive Wasteland |
+|---|---:|---:|---:|---:|---:|
+| Normal | $5 | $10 | $20 | $40 | $80 |
+| Uncommon | $20 | $40 | $80 | $160 | $320 |
+| Rare | $60 | $120 | $240 | $480 | $960 |
+| Epic | $180 | $360 | $720 | $1,440 | $2,880 |
+| Legendary | $500 | $1,000 | $2,000 | $4,000 | $8,000 |
+| Mythic | $1,000 | $2,000 | $4,000 | $8,000 | $16,000 |
+| Cosmic | $1,600 | $3,200 | $6,400 | $12,800 | $25,600 |
+| Secret | $2,400 | $4,800 | $9,600 | $19,200 | $38,400 |
+| Divine | $3,500 | $7,000 | $14,000 | $28,000 | $56,000 |
+| Celestial | $5,000 | $10,000 | $20,000 | $40,000 | $80,000 |
+| Ethereal | $7,000 | $14,000 | $28,000 | $56,000 | $112,000 |
+| Astral | $10,000 | $20,000 | $40,000 | $80,000 | $160,000 |
+| Ancient | $14,000 | $28,000 | $56,000 | $112,000 | $224,000 |
+| Primordial | $20,000 | $40,000 | $80,000 | $160,000 | $320,000 |
+| Transcendent | $28,000 | $56,000 | $112,000 | $224,000 | $448,000 |
+| Eternal | $40,000 | $80,000 | $160,000 | $320,000 | $640,000 |
+| Infinity | $56,000 | $112,000 | $224,000 | $448,000 | $896,000 |
+| Singularity | $80,000 | $160,000 | $320,000 | $640,000 | $1,280,000 |
+
+Multiply by the mutation tier above, evolution stage and size, then round to the nearest dollar. Hybrids use twice the Celestial rate of the later parent biome. Only equipped units earn cash. Rebirths, VIP and Golden Rush apply to the combined team rate.
+
+A Legendary Emberwing earns $1,000/s at size 1. A Golden one earns $2,000/s at that size.
