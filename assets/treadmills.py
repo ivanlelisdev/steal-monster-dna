@@ -300,6 +300,9 @@ def crest(i,a,d,g):
         points=[(-3,4,8),(-.3,4,8.48),(-.94,4,7.49),(3,4,8)]
         for p,q in zip(points,points[1:]):bar(p,q,.14,cyan)
 
+detailed='--detail' in sys.argv
+if detailed:
+    exec(Path(__file__).with_name('treadmill_details.py').read_text())
 angle=.51
 pitch=18
 font=b.data.fonts.load('C:/Windows/Fonts/ARLRDBD.TTF')
@@ -313,6 +316,9 @@ for j in range(8):
     root=empty(title,(X,Y,0))
     root.rotation_euler.z=-.55
     build(i)
+    if detailed:
+        detail(i)
+        assert len(coll.objects)>110
     data=b.data.curves.new('Caption','FONT')
     data.font=font
     data.body=title
@@ -351,6 +357,12 @@ scene.view_settings.look='AgX - High Contrast'
 scene.render.resolution_x=2040
 scene.render.resolution_y=1080
 name=f'Treadmills{page}'
+if detailed:
+    name+='Detail'
+    scene.render.resolution_x=2448
+    scene.render.resolution_y=1296
+    scene.render.threads_mode='FIXED'
+    scene.render.threads=10
 scene.render.filepath='//'+name+'.png'
 b.context.preferences.filepaths.save_version=0
 b.ops.object.select_all(action='DESELECT')
