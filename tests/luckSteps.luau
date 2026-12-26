@@ -17,23 +17,43 @@ node.Parent = workspace
 local start = workspace:GetServerTimeNow()
 ui.start(node, start, 0.5)
 local prev = 0
+local glass, initialHeight, previousFrame, lastTick
+local rates, durations = {}, {}
 local ticks = 0
 while workspace:GetServerTimeNow() - start < 4 do
 	ui.tick()
-	local scale = workspace.LocalSiphon["DNA Capsule"]:GetScale()
+	local model = workspace.LocalSiphon["DNA Capsule"]
+	if not glass then
+		for _, part in model:GetChildren() do
+			if part.Transparency > 0 then glass = part break end
+		end
+		initialHeight = glass.Size.X
+	end
+	local scale = model:GetScale()
+	local now = workspace:GetServerTimeNow()
+	local frame = workspace.CurrentCamera.CFrame:ToObjectSpace(glass.CFrame)
+	assert(math.abs(glass.Size.X / initialHeight - scale) < 0.001)
 	if scale ~= prev then
 		ticks += 1
-		assert(scale > prev and tag.UIScale.Scale >= scale - 0.001)
+		assert(scale >= ({1, 1.4, 1.7, 1.9})[ticks] and tag.UIScale.Scale >= 1)
 		prev = scale
+		rates[ticks], durations[ticks] = 0, 0
+	elseif now - lastTick < 0.15 then
+		local _, angle = previousFrame:ToObjectSpace(frame):ToAxisAngle()
+		rates[ticks] += angle
+		durations[ticks] += now - lastTick
 	end
+	previousFrame, lastTick = frame, now
 	game:GetService("RunService").RenderStepped:Wait()
 end
 ui.clear()
 ui.start(node, workspace:GetServerTimeNow() - 3, 0.999999)
 ui.tick()
-assert(workspace.LocalSiphon["DNA Capsule"]:GetScale() < 1.61 and hits == 4)
+assert(workspace.LocalSiphon["DNA Capsule"]:GetScale() <= 2.5 and hits == 4)
 ui.clear()
 node:Destroy()
 tag:Destroy()
 assert(ticks == 4)
-return "passed"
+for i = 1, 3 do rates[i] /= durations[i] end
+assert(rates[1] < rates[2] and rates[2] < rates[3])
+return table.concat(rates, ", ", 1, 3)

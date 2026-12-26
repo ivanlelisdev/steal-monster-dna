@@ -42,7 +42,7 @@ return function(hud, player, settings, play)
 			end
 		end
 	end
-	local lastHit, lastOdds
+	local lastHit, lastOdds, lastTime, turn
 	local folder, update, stream, node, start, seed, previous, flight, launch, final
 	function ui.clear()
 		if folder then folder:Destroy() end
@@ -53,7 +53,7 @@ return function(hud, player, settings, play)
 		ui.clear()
 		if not part then return end
 		node, start, seed, previous = part, timestamp, roll, 1
-		lastHit, lastOdds = -math.huge, nil
+		lastHit, lastOdds, lastTime, turn = -math.huge, nil, 0, 0
 		dna.Text = C.rarities[node:GetAttribute("Rarity")].name .. " DNA"
 		folder = K.new("Folder", workspace, {Name = "LocalSiphon"})
 		update = capsule(folder)
@@ -82,11 +82,15 @@ return function(hud, player, settings, play)
 			play(math.min(1.85, 0.85 + step * 0.13))
 		end
 		local pulse = settings.Effects and math.max(0, 1 - (t - lastHit) / 0.22)^2 or 0
-		local size = 1 + 0.6 * (1 - 0.72^(step - 1))
+		local growth = 1 - 0.72^(step - 1)
+		local size = 1 + 1.5 * growth
+		-- Integrate angular speed so a new multiplier never jumps the helix to a different angle.
+		turn += (t - lastTime) * (3 + 17 * (odds - 1) / (odds + 2))
+		lastTime = t
 		local band = math.floor(progress * 8)
 		local tint = band == 8 and Color3.fromHSV((t * 2.8) % 1, 0.74, 1) or palette[math.max(1,band)]
 		local origin = node.Position
-		local center = root.Position + (origin - root.Position)*0.16 + camera.CFrame.RightVector*2.35
+		local center = root.Position + (origin - root.Position)*0.16 + camera.CFrame.RightVector*(2.35 + 0.75 * growth)
 			+ Vector3.yAxis*(1.15 + 0.14*math.sin(t*5))
 		if flight then
 			local u = math.min(1, (now-flight)/0.33)
@@ -102,13 +106,13 @@ return function(hud, player, settings, play)
 		else
 			launch = center
 		end
-		update(CFrame.new(center)*camera.CFrame.Rotation*CFrame.Angles(0,0,0.18*math.sin(t*3)), tint, progress, t, pulse, size)
-		if stream then stream(origin, center, tint, progress, t, milestone, flight ~= nil, size) end
+		update(CFrame.new(center)*camera.CFrame.Rotation*CFrame.Angles(0,0,0.18*math.sin(t*3)), tint, progress, turn, pulse, size)
+		if stream then stream(origin, center, tint, progress, t, milestone, flight ~= nil, size, turn) end
 		local point, visible = camera:WorldToScreenPoint(center + camera.CFrame.UpVector * (1.52 * size))
 		tag.Visible = visible and not flight
 		local w,h = hud.Size.X.Offset, hud.Size.Y.Offset
 		local scale = hud.UIScale.Scale
-		zoom.Scale = math.min(size * (1 + pulse * 0.18), w / 270, h / 190)
+		zoom.Scale = math.min((1 + 0.6 * growth) * (1 + pulse * 0.18), w / 270, h / 190)
 		local margin = 130 * zoom.Scale
 		tag.Position = UDim2.fromOffset(math.clamp(point.X/scale, margin, w-margin), math.clamp(point.Y/scale, 86*zoom.Scale, h-12))
 		clover.Rotation = -14 + pulse * 18

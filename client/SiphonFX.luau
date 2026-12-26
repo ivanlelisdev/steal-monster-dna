@@ -126,8 +126,8 @@ return function(parent)
 	end
 
 	local launched, pulse = false, -1
-	return function(origin, center, color, progress, time, milestone, finish, size)
-		local rotation = time * (5 + progress*4)
+	return function(origin, center, color, progress, time, milestone, finish, size, turn)
+		local rotation = turn + 2 * time
 		local hot = finish and progress >= 0.999
 		local lift = 1.2 * size * math.sin(time*4.7)
 		local radius = (1.12 * size + math.max(0, 1-(time-pulse)*5)*0.28) * (finish and 0.5 or 1)
@@ -181,7 +181,7 @@ return function(parent)
 		local axis = length > 0.001 and delta.Unit or Vector3.zAxis
 		local right = axis:Cross(math.abs(axis.Y) > 0.98 and Vector3.xAxis or Vector3.yAxis).Unit
 		local up = axis:Cross(right)
-		local angle = time * (3 + progress * 2)
+		local angle = turn
 		local bow = (right * math.cos(angle) + up * math.sin(angle)) * math.min(length * 0.32, 2.2)
 		local tint = ColorSequence.new(color, color:Lerp(white, 0.75))
 		local halo = ColorSequence.new(color)
