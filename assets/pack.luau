@@ -25,7 +25,12 @@ for _, key in keys do
 		local shape, hex, style, solid = table.unpack(t, 1, 4)
 		local part = rb.Instance.new(if shape == "wedge" then "WedgePart" else "Part")
 		part.Name = key .. " " .. i
-		if shape ~= "wedge" then
+		-- Native Ball forces one diameter. Keep the lodge crest and cushions elliptical.
+		if key == "Paddocks" and shape == "ball" and math.max(t[8], t[9], t[10]) - math.min(t[8], t[9], t[10]) > 0.001 then
+			local mesh = rb.Instance.new("SpecialMesh")
+			mesh.MeshType = rb.Enum.MeshType.Sphere
+			mesh.Parent = part
+		elseif shape ~= "wedge" then
 			part.Shape = assert(shapes[shape])
 		end
 		part.Size = rb.Vector3.new(t[8], t[9], t[10])

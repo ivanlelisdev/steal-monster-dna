@@ -130,12 +130,12 @@ local function station(pos, menu, name, color)
 	outline.Thickness = 2.5
 	outline.Parent = title
 end
-local rows = 1
+local rows, rowDepth = 1, 100
 local function row()
 	local extra = map.Paddocks:Clone()
 	extra.Name = "Paddocks" .. (rows + 1)
-	extra:PivotTo(extra:GetPivot() + v(0, 0, 80 * rows))
-	map.Orchard:PivotTo(map.Orchard:GetPivot() + v(0, 0, 80))
+	extra:PivotTo(extra:GetPivot() + v(0, 0, rowDepth * rows))
+	map.Orchard:PivotTo(map.Orchard:GetPivot() + v(0, 0, rowDepth))
 	extra.Parent = map
 	rows += 1
 end
@@ -159,33 +159,20 @@ function World.build(callback)
 	end
 end
 
+local buildTreadmill = require(script.Parent.Treadmill)
 local function treadmill(lab, tier)
 	if lab.machine then
 		lab.machine:Destroy()
 	end
-	local machine = Instance.new("Model")
-	machine.Name = "Sprint " .. tier
-	lab.machine = machine
-	local anchor = lab.belt
-	machine:SetAttribute("Start", anchor + v(0, 1.1, -5.1))
-	local color = ({ aqua, lime, gold, plum, rgb(255, 94, 62), rgb(255, 95, 197), rgb(77, 90, 255), snow })[tier]
-	block(machine, anchor + v(0, 0.55, 0), v(8, 1, 11), ink, nil, true)
-	for n = 0, 5 do
-		local dash = block(machine, anchor + v(0, 1.1, 1.7 * n - 4.25), v(6, 0.1, 0.42), color)
-		dash:SetAttribute("Step", n)
-		dash:AddTag("BeltMark")
-	end
-	for side = -1, 1, 2 do
-		block(machine, anchor + v(side * 3.6, 1, 0), v(0.94, 1, 11.14), color)
-		block(machine, anchor + v(side * 3.6, 2, -4), v(0.68, 4, 1), ink)
-		block(machine, anchor + v(side * 3.6, 4, -1), v(0.86, 0.6, 6.88), color)
-		for n = 1, tier do
-			block(machine, anchor + v(side * 4.1, 1, n - 4.5), v(0.35, 1.6, 0.6), color, glow)
+	local machine
+	machine = buildTreadmill(lab.belt, tier, function(player)
+		if player ~= lab.player or machine ~= lab.machine then return end
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - machine.Upgrade.Position).Magnitude <= 16 then
+			open(player, "treadmill", tier)
 		end
-	end
-	local panel = block(machine, anchor + v(0, 5.2, -4.8), v(8, 2, 0.8), ink)
-	sign(panel, "RUN  " .. tier .. "   +" .. Config.treadmill[tier].gain)
-	interact(panel, "Upgrade", "Train", lab.player)
+	end)
+	lab.machine = machine
 	machine.Parent = lab.model
 	lab.tier = tier
 end
@@ -195,15 +182,15 @@ function World.base(player, index)
 	while r >= rows do
 		row()
 	end
-	local pos = v(({ 0, -56, 56, -112, 112 })[(index - 1) % 5 + 1], 0, 88 + 80 * r)
+	local pos = v(({ 0, -76, 76, -152, 152 })[(index - 1) % 5 + 1], 0, 100 + rowDepth * r)
 	local model = Instance.new("Model")
 	model.Name = player.Name .. "'s Lab"
-	local lab = { model = model, player = player, pos = pos, belt = pos + v(-16, 0, -17), pets = {}, tanks = {} }
+	local lab = { model = model, player = player, pos = pos, belt = pos + v(-21, 0, -17), pets = {}, tanks = {} }
 	labs[player] = lab
 	local plate = block(model, pos + v(0, 12.8, -24), v(18, 2.8, 0.8), ink)
 	sign(plate, player.DisplayName .. " • DNA LAB", Enum.NormalId.Front)
 	sign(plate, player.DisplayName .. " • DNA LAB")
-	local terminal = block(model, pos + v(15, 4.8, -24.5), v(11, 3, 0.7), ink)
+	local terminal = block(model, pos + v(18, 4.8, -24.5), v(11, 3, 0.7), ink)
 	lab.income = sign(terminal, "", Enum.NormalId.Front)
 	lab.income.TextColor3 = lime
 	sign(terminal, "UPGRADE LAB").TextColor3 = gold
@@ -242,7 +229,7 @@ function World.update(player, data)
 	end
 	for i = 1, data.chambers do
 		if not lab.tanks[i] then
-			local pos = lab.pos + v(20 - (i - 1) * 5.5, 0.5, -16)
+			local pos = lab.pos + v(25 - (i - 1) * 7, 0.5, -16)
 			local vial = prop(lab.model, pos, 46, 1.15, 0)
 			vial.Base.PrimaryPart.Transparency = 0.48
 			local sample = block(lab.model, pos + v(0, 1, 0), v(1, 1, 1), lime, glow)
@@ -283,7 +270,7 @@ function World.update(player, data)
 		if old then
 			old.model:Destroy()
 		end
-		local home = lab.pos + v(-16.5 + 11 * ((count - 1) % 4), 0.18, -4 + 13 * math.floor((count - 1) / 4))
+		local home = lab.pos + v(-22.5 + 15 * ((count - 1) % 4), 0.18, 18 * math.floor((count - 1) / 4))
 		local model = prop(lab.model, home, pet.id, (1.1 + 0.18 * pet.stage) * (pet.size or 1) * (Config.mutations[pet.mutation].scale or 1), 0, pet.mutation)
 		local title = Instance.new("BillboardGui")
 		title.Size = UDim2.fromScale(7, 1.8)

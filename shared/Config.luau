@@ -256,7 +256,7 @@ function C.sell(p)
 	return 15 * C.income(p)
 end
 function C.speed(d)
-	return if d.slow then 16 else math.min(140, d.speed) * (C.trails[d.trail] and C.trails[d.trail].mult or 1)
+	return if d.slow then 16 else d.speed * (C.trails[d.trail] and C.trails[d.trail].mult or 1)
 end
 -- Match part of the runner's advantage so upgrades still buy escape distance.
 function C.chaseSpeed(zone, percent, runnerSpeed, t)

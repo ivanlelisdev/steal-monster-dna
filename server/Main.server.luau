@@ -171,9 +171,20 @@ local function join(player)
 		end
 	end
 end
-World.build(function(player, menu)
+World.build(function(player, menu, tier)
 	local p = sessions[player]
 	if p and p.ready and not p.guardian then
+		if menu == "treadmill" then
+			if p.stunned or tier ~= p.data.tier or p.tokens < 1 or not rootOf(player) then return end
+			p.tokens -= 1
+			local err = E.action(p.data, menu, nil, os.time(), p.send)
+			if err then
+				p.send("toast", err)
+			else
+				p.dirty = true
+			end
+			return
+		end
 		p.send("open", menu)
 	end
 end)
@@ -212,7 +223,7 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		end
 		if arg == "speed" then
 			p.data.slow = false
-			p.data.speed = math.min(140, p.data.speed + 25)
+			p.data.speed += 25
 		elseif arg == "money" then
 			p.data.money += 10000000
 		else
@@ -298,17 +309,15 @@ local function step(player, p, dt, now, tickDue)
 	end
 	if p.training and now >= p.nextGain then
 		p.nextGain = math.max(now, p.nextGain + 1)
-		if d.speed < 140 then
-			local gain = math.min(C.treadmill[d.tier].gain, 140 - d.speed)
-			d.speed += gain
-			p.dirty = true
-			if math.floor((d.speed - gain) / 20) < math.floor(d.speed / 20) then
-				p.send("toast", "Speed milestone • " .. math.floor(d.speed / 20) * 20)
-			end
-			p.send("gain", gain)
-			if d.tutorial == 1 then
-				d.tutorial = 2
-			end
+		local gain = C.treadmill[d.tier].gain
+		d.speed += gain
+		p.dirty = true
+		if math.floor((d.speed - gain) / 20) < math.floor(d.speed / 20) then
+			p.send("toast", "Speed milestone • " .. math.floor(d.speed / 20) * 20)
+		end
+		p.send("gain", gain)
+		if d.tutorial == 1 then
+			d.tutorial = 2
 		end
 	end
 	if tickDue then

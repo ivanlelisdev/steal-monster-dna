@@ -1,6 +1,8 @@
 local C = require("../shared/Config")
 local E = require("../server/Economy")
 local L = require("../shared/Layout")
+assert(L.zone({ X = 184, Z = 148 }) == 0 and L.zone({ X = -184, Z = 248 }) == 0)
+assert(L.zone({ X = 201, Z = 100 }) == -1)
 local parts = require("../shared/Parts")
 local serde = require("@lune/serde")
 local now = 1800000000
@@ -83,6 +85,20 @@ for zone, target in {20, 44, 78, 116, 140} do
 	if zone > 1 then assert(not escapes(zone, 50, 20)) end
 end
 assert(not escapes(5, 200, 140) and escapes(5, 200, 210))
+do
+	local runner = E.defaults()
+	runner.speed = 210
+	assert(C.speed(runner) == 210)
+	for zone = 4, 5 do assert(escapes(zone, 200, C.speed(runner))) end
+	for tier = 2, #C.treadmill do
+		runner.money = C.treadmill[tier].price - 1
+		assert(E.action(runner, "treadmill", nil, now, send) and runner.tier == tier - 1)
+		runner.money += 1
+		assert(not E.action(runner, "treadmill", nil, now, send))
+		assert(runner.tier == tier and runner.money == 0)
+	end
+	assert(E.action(runner, "treadmill", nil, now, send) and runner.tier == #C.treadmill)
+end
 reject("zone")
 doIt("daily")
 reject("daily")

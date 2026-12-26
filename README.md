@@ -6,13 +6,15 @@
 
 Open [StealMonsterDNA.rbxl](StealMonsterDNA.rbxl) in Roblox Studio and press **Play (F5)**. The Blender environment is visible under Workspace → Island in Edit mode. Guardians, active lab equipment, prompts and HUD appear during Play. No asset uploads or plugins are required to play.
 
-1. Select **Train** to jump onto your belt. Walk off when ready. **Lab** returns you home outside a hunt.
+1. Select **Train** or walk onto your treadmill. Tap its **Upgrade** panel to buy the next tier at the displayed price. Training continues past 140 speed while locked on the belt. Jump to dismount and step off before training again. **Slow** sets movement to 16 for precise positioning. **Lab** returns you home outside a hunt.
 2. Cross the red line and tap a fossil, wild DNA pod or DNA manifestation, or use **E** or **RT** nearby. Run after half a second or stay for the four-second spin to build more mutation luck. When extraction ends, your guardian appears 11 studs beyond the specimen along your approach line. You have 1.25 seconds to run before pursuit begins (2 seconds during Sleeping Giants).
 3. Run back through the earlier sections and cross the red line into the plaza. Getting caught loses that sample. Open **Clone**, choose the sample and wait eight seconds. The new mutant earns cash automatically if a slot is open.
 4. Use **Creatures** to manage your team. Protect favorites before selling or merging. Fusion consumes three matching species, mutations and stages. Hybrid recipes consume both parents and reset evolution. Find recipes in **Index**.
 5. All five biomes are free from spawn. Collect any specimen at any speed. Rebirth resets money, treadmill tier and speed. Your collection stays and each rebirth adds 50% to base earnings.
 
 **Y** focuses the menu controls on gamepad. **B** closes a window. Use Settings for music, sounds, shake and visual effects.
+
+[Treadmill upgrade sheet](assets/Treadmills.png) · Eight tiers from +2 to +24 speed per second. The plaza spans 400 studs with five 64 × 72 pens per row. Each additional row adds 100 studs of depth.
 
 [Course](assets/Route.jpg) · [Plaza](assets/Plaza.jpg) · [Research pens](assets/Habitat.jpg) · [Discovery](assets/Reveal.jpg) · [Phone](assets/Phone.jpg) · [Tablet](assets/Tablet.jpg) · [Blender roster](assets/Mutants.png)
 
