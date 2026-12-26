@@ -113,7 +113,7 @@ local function chase(p, root, now, elapsed)
 	local part = node.part
 	local g = guardian(node.zone)
 	g.rarity = part:GetAttribute("Rarity")
-	g.luck = C.sampleLuck(elapsed, node.seed)
+	g.luck = C.sampleLuck(elapsed, node.seed, g.zone, g.rarity)
 	g.intensity = math.min(200, elapsed * 200 / C.siphonTime)
 	g.released = now
 	p.guardian = g

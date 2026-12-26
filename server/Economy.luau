@@ -75,7 +75,7 @@ end
 function E.escape(d, zone, value, rarity)
 	local sample = { uid = uid(d), zone = zone }
 	if rarity then
-		sample.rarity, sample.luck = rarity, value
+		sample.rarity, sample.luck, sample.clover = rarity, value, true
 	else
 		sample.percent = value
 	end
@@ -160,7 +160,7 @@ function E.tick(d, now, send)
 			if j.rarity then
 				local rank = math.clamp(j.rarity - j.zone + 1, 1, #C.levels)
 				id = E.roll(j.zone, C.levels[rank])
-				m = C.rollVariant(j.luck * storm, math.random())
+				m = C.rollVariant(j.luck, math.random(), not j.clover, storm)
 			else
 				-- Existing bottled DNA and queued jobs keep their legacy odds.
 				if math.random() < C.reward(j.zone, j.percent) * storm then
@@ -280,7 +280,7 @@ function E.action(d, cmd, arg, now, send)
 			{
 				zone = sample.zone,
 				percent = sample.percent,
-				rarity = sample.rarity, luck = sample.luck,
+				rarity = sample.rarity, luck = sample.luck, clover = sample.clover,
 				finish = now + (d.passes["5"] and C.duration / 2 or C.duration),
 			}
 		)

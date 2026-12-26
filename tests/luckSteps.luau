@@ -12,10 +12,11 @@ node.Anchored = true
 node.CanCollide = false
 node.Transparency = 1
 node.Position = p.Character.HumanoidRootPart.Position + Vector3.new(0, 0, -10)
-node:SetAttribute("Rarity", 4)
+node:SetAttribute("Zone", 1)
+node:SetAttribute("Rarity", 1)
 node.Parent = workspace
 local start = workspace:GetServerTimeNow()
-ui.start(node, start, 0.5)
+ui.start(node, start, 0.4)
 local prev = 0
 local glass, initialHeight, previousFrame, lastTick
 local rates, durations = {}, {}
@@ -47,9 +48,12 @@ while workspace:GetServerTimeNow() - start < 4 do
 	game:GetService("RunService").RenderStepped:Wait()
 end
 ui.clear()
+assert(hits == 3)
+node:SetAttribute("Zone", 5)
+node:SetAttribute("Rarity", 18)
 ui.start(node, workspace:GetServerTimeNow() - 3, 0.999999)
 ui.tick()
-assert(workspace.LocalSiphon["DNA Capsule"]:GetScale() <= 2.5 and hits == 4)
+assert(workspace.LocalSiphon["DNA Capsule"]:GetScale() <= 2.5 and hits == 5)
 ui.clear()
 node:Destroy()
 tag:Destroy()

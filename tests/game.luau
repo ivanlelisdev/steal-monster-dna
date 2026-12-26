@@ -187,9 +187,24 @@ for i = 1, 10 do
 	assert(found[i])
 end
 assert(#C.rarities == 18 and #C.mutations == 49)
-assert(C.sampleLuck(4, 0.999999) > 10000)
+assert(C.sampleLuck(4, 0.999999, 1, 1) > 10000)
 assert(C.rollVariant(1, 0.5) == 1)
-assert(C.mutations[C.rollVariant(1e9, 0.5)].tier == "Astral")
+assert(C.rollVariant(100, 0.6) == 1 and C.rollVariant(100, 0.6, true) ~= 1)
+assert(C.rollVariant(100, 0.6, false, 2) ~= 1)
+assert(C.sampleLuck(0, 0, 2, 5) == 10 and C.sampleLuck(0, 0, 5, 18) == 125000)
+for i, threshold in {1,5,10,25,50,100,250,500,1000,5000,10000,50000,100000,1000000} do
+	assert(C.luckTier(threshold) == i)
+	if i > 1 then assert(C.luckTier(threshold - 0.01) == i-1) end
+end
+for zone in C.zones do
+	for rank in C.rarities do
+		local start = C.sampleLuck(0, 0.6, zone, rank)
+		local mid = C.sampleLuck(2, 0.6, zone, rank)
+		local finish = C.sampleLuck(4, 0.6, zone, rank)
+		assert(mid > start and finish-mid > mid-start and math.abs(mid^2 / (start * finish) - 1) < 1e-8)
+	end
+end
+assert(C.mutations[C.rollVariant(1e14, 0.5)].tier == "Astral")
 for rank = 1, #C.rarities do
 	local fresh = E.defaults()
 	E.escape(fresh, 1, 3, rank)
@@ -199,7 +214,7 @@ for rank = 1, #C.rarities do
 	fresh.jobs[1].species = 30
 	local saved = E.load(serde.decode("json", serde.encode("json", fresh)), now)
 	E.tick(saved, now + 1, send)
-	assert(saved.jobs[1].species == nil and #saved.pets == 0)
+	assert(saved.jobs[1].clover and saved.jobs[1].species == nil and #saved.pets == 0)
 	E.tick(saved, now + 9, send)
 	assert(C.creatures[saved.pets[1].id].zone == 1 and C.petRarity(saved.pets[1]) == rank)
 end

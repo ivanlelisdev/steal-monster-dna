@@ -113,13 +113,24 @@ tier("Celestial", {"Supernova", "Quasar", "Pulsar", "Starforged"}, {"FF7256", "5
 tier("Ethereal", {"Spectral", "Dreambound", "Spiritfire", "Mirage"}, {"ACFFE6", "EDADFF", "18F7FF", "FFC170"}, 17)
 tier("Astral", {"Chrono", "Dark Matter", "Cosmic Bloom", "Event Horizon"}, {"42FFD3", "351857", "FF5B99", "AC7AFF"}, 24)
 
-function C.sampleLuck(elapsed, seed)
-	local t = math.max(0, elapsed) / C.siphonTime
-	return 1 + 2 * t^2 / (1 - seed)^0.8
+local biomeLuck = {1, 5, 25, 100, 500}
+local rarityLuck = {1, 1.1, 1.25, 1.5, 2, 3, 4, 5, 7, 10, 15, 20, 30, 50, 75, 100, 150, 250}
+local thresholds = {1, 5, 10, 25, 50, 100, 250, 500, 1000, 5000, 10000, 50000, 100000, 1000000}
+function C.luckTier(luck)
+	for i = #thresholds, 2, -1 do
+		if luck >= thresholds[i] then return i end
+	end
+	return 1
+end
+
+function C.sampleLuck(elapsed, seed, zone, rarity)
+	local progress = math.clamp(elapsed / C.siphonTime, 0, 1)
+	return biomeLuck[zone] * rarityLuck[rarity] * (3 / (1 - seed)^0.8)^progress
 end
 
 -- Multiply cumulative mutation odds. Each successive tier starts three times rarer.
-function C.rollVariant(luck, roll)
+function C.rollVariant(luck, roll, legacy, storm)
+	luck = (legacy and luck or math.sqrt(luck)) * (storm or 1)
 	for rank = #pools, 1, -1 do
 		if roll < luck / (luck + 12 * 3^(rank-1)) then
 			return pools[rank][math.random(1,4)]

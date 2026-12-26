@@ -69,7 +69,9 @@ A specimen keeps its displayed rarity through cloning. In ascending order these 
 
 Species and mutation are rolled when cloning finishes. The biome and sample rank select the species odds, with ranks above the sixth biome tier using the sixth odds table. Luck only affects mutation. 96% of spawns keep the base rank. The other 4% start at Ethereal with a coin flip to advance at each step through Singularity. See the income table below for each rank.
 
-Luck affects only the mutation. At 1× luck, 12 out of 13 clones on average have no mutation. At 3×, that drops to 80%. A full spin gives at least 3× with no configured ceiling. Mutation Storm doubles effective luck. For tier n starting at 1, the chance of reaching at least that tier is `luck / (luck + 12 * 3^(n-1))`. Each tier splits equally among four variants. Legacy samples keep their original roll rules.
+Luck affects only mutation. Starting luck is the biome factor (1, 5, 25, 100, 500) times the DNA rarity factor (1, 1.1, 1.25, 1.5, 2, 3, 4, 5, 7, 10, 15, 20, 30, 50, 75, 100, 150, 250). A server roll selects the growth factor, at least 3× with no configured ceiling. Luck grows exponentially over four seconds. Leaving early banks the current value if you escape.
+
+For new DNA, effective odds weight is the square root of luck. Older DNA retains linear weight. Mutation Storm doubles that weight. The probability of reaching at least mutation tier n (starting at 1) is `weight / (weight + 12 * 3^(n-1))`. The four variants within a tier are equally likely. Clover upgrades are visual milestones, with no guaranteed mutation.
 
 | Tier | Variants |
 | --- | --- |

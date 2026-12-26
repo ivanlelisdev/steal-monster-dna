@@ -49,8 +49,90 @@ local function wave(parent)
 	end
 end
 
+-- Reuse twelve accents behind the vial. Keep the center clear for the spinning DNA.
+local function crown(parent)
+	local pieces = {}
+	local v, at, turn = Vector3.new, CFrame.new, CFrame.Angles
+	local lastTier
+	return function(plane, tier, color, size, t, finish)
+		if finish or tier == 1 then
+			for _, p in pieces do p.Transparency = 1 end
+			return
+		end
+		local back = plane * at(0, 0, -0.8 * size)
+		local previous
+		for i = 1, 12 do
+			local p = pieces[i]
+			if not p then
+				p = bead(parent, 0.1)
+				pieces[i] = p
+			end
+			if tier ~= lastTier then
+				p.Shape = if tier == 6 or tier == 14 then Enum.PartType.Block
+					elseif tier == 8 or tier == 11 then Enum.PartType.Wedge else Enum.PartType.Ball
+			end
+			local side, j = if i <= 6 then -1 else 1, (i-1)%6
+			local a = i * math.pi / 6 + t * 2
+			local u = (i * 0.618 + t) % 1
+			local x, y, w, h, tilt = math.cos(a), math.sin(a), 0.1, 0.1, 0
+			local tint = color
+			local alpha = 0.22
+			if tier == 2 then
+				x, y = side*(1.1 + 0.15*math.sin(a)), 0.7*math.cos(j*0.34 + t*4)
+				w, h = 0.03+j*0.02, 0.03+j*0.02
+			elseif tier == 3 then
+				x, y = side * 1.12, (math.floor(j/2)-1)*0.9
+				h, tilt = 0.28 + 0.24*math.sin(t*6+y), (j%2)*math.pi/2
+			elseif tier == 4 or tier == 7 then
+				local fire = tier == 7
+				x = side * (0.95 + 0.32*math.sin(a))
+				y = (u-0.5) * (fire and 2.2 or -2.8)
+				h, w = if fire then 0.8*(1-u) + 0.1 else 0.19, if fire then 0.25 else 0.08
+				alpha, tilt = (2*u-1)^2, math.sin(a)*0.4
+				if fire then tint = Color3.fromRGB(255, 176, 29):Lerp(color, u) end
+			elseif tier == 5 or tier == 12 then
+				local radius = if tier == 12 then 1.1 + 0.6*(1-u) else 1.48
+				x, y = x*radius, y*0.45 + side*0.32*x
+				w, h, tilt = 0.62, 0.065, side*0.32
+				if tier == 12 and i%2 == 0 then tint = Color3.fromHex("150924") end
+			elseif tier == 6 or tier == 14 then
+				local fracture = tier == 14
+				local jitter = math.noise(j*0.78, math.floor(t*12), side*0.36)
+				if j == 0 then previous = v(side*0.95, if fracture then 0 else -1.2, 0) end
+				local edge = if fracture then v(side*(1.1+j*0.25), jitter+side*j*0.12, 0)
+					else v(side*(1.1+0.75*jitter), -0.8+j*0.4, 0)
+				local mid, delta = (previous+edge)*0.5, edge-previous
+				x, y, h, tilt = mid.X, mid.Y, delta.Magnitude+0.045, -math.atan2(delta.X,delta.Y)
+				w = if fracture then 0.13-j*0.018 else 0.055
+				if fracture and i%2 == 0 then tint = Color3.fromHex("FF409B") end
+				previous = edge
+			elseif tier == 8 then
+				x, y = x*1.55, y*1.5
+				w, h, tilt = 0.16, 0.28 + u*0.28, a-math.pi/2
+			elseif tier == 9 or tier == 10 then
+				local radius = if tier == 9 then 1.5 else 1.05 + j*0.14
+				x, y = x*radius, y*radius*0.78
+				w, h, tilt = if tier == 9 then 0.75 else 0.1+j*0.04, 0.11, a+math.pi/2
+				tint = if tier == 9 then Color3.fromHSV(i/12,0.88,1) else color:Lerp(white,u)
+			elseif tier == 11 then
+				x, y = side*(0.92+j*0.18), j*0.13 + math.sin(t*6)*j*0.045
+				w, h, tilt = 0.19, 1.08-j*0.09, -side*0.55
+				tint = color:Lerp(white,j/6)
+			elseif tier == 13 then
+				x, y = x*(1+u), y*(1+u)
+				h, tilt, alpha = 0.85-u*0.75, a-math.pi/2, u
+			end
+			p.Size = v(w,h,0.07)*size
+			p.CFrame = back * at(x*size,y*size,0) * turn(0,0,tilt)
+			p.Color, p.Transparency = tint, alpha
+		end
+		lastTier = tier
+	end
+end
+
 return function(parent)
 	local ripple, shock = wave(parent), wave(parent)
+	local accents = crown(parent)
 	local anchor = bead(parent, 0.1)
 	anchor.Transparency = 1
 	local flash = Instance.new("PointLight", anchor)
@@ -126,9 +208,9 @@ return function(parent)
 	end
 
 	local launched, pulse = false, -1
-	return function(origin, center, color, progress, time, milestone, finish, size, turn)
+	return function(origin, center, color, progress, time, milestone, finish, size, turn, tier, evolved)
 		local rotation = turn + 2 * time
-		local hot = finish and progress >= 0.999
+		local hot = tier == 9 or tier == 14
 		local lift = 1.2 * size * math.sin(time*4.7)
 		local radius = (1.12 * size + math.max(0, 1-(time-pulse)*5)*0.28) * (finish and 0.5 or 1)
 		local ribbon = ColorSequence.new(white, color)
@@ -140,14 +222,15 @@ return function(parent)
 			star.Trail.Color, star.Veil.Color = ribbon, ribbon
 		end
 		if launched then return end
+		local plane = CFrame.new(center) * workspace.CurrentCamera.CFrame.Rotation
+		accents(plane, tier, color, size, time, finish)
 		aura.Color = ColorSequence.new(color)
 		anchor.Position = center
-		if finish or milestone then
+		if finish or milestone or evolved then
 			pulse = time
 			local tint = ColorSequence.new(white, color)
-			local plane = CFrame.new(center) * workspace.CurrentCamera.CFrame.Rotation
 			ripple(plane * CFrame.Angles(0.55, 0, 0), color, finish and 5.4 or 2.5 * size, finish and 0.32 or 0.24, hot)
-			if finish then
+			if finish or evolved then
 				shock(plane * CFrame.Angles(1.52, 0, 0), white, 4.1, 0.42, hot)
 			end
 			if hot then
@@ -159,8 +242,8 @@ return function(parent)
 			sparks.Color, rays.Color = tint, tint
 			sparks.Speed = NumberRange.new(5, finish and 26 or 11)
 			rays.Speed = NumberRange.new(10, finish and 36 or 17)
-			sparks:Emit(finish and 45 or 22)
-			rays:Emit(finish and 24 or 10)
+			sparks:Emit(finish and 45 or evolved and 32 or 12)
+			rays:Emit(finish and 24 or evolved and 16 or 6)
 		end
 		flash.Color = color
 		flash.Brightness = 0.4 + progress + math.max(0, 1 - (time - pulse) * 6) * 2
