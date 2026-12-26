@@ -113,19 +113,37 @@ for s,side in [(-1,'Left'),(1,'Right')]:
    pad('Hooked talon',[row(*r) for r in [(.65,.065,.35,.16),(.755,.065,.384,.176),(.87,.086,.34,.144),(1,.066,.22,.096),(1.12,.013,.062,.024),(1.14,.006,.015,.006)]],fire[3])
   spike((foot.x+s*.33,foot.y+.2,.41),(foot.x+s*.6,foot.y+.52,.22),.116,fire[2],.04,'Heel spur')
  joint('Wing'+side,(s*.6,.06,2.52))
- def P(x,y,z):return V((s*(x+min(1,x/2.55)*.42),y-.28,z))
- wrist=P(2.85,.37,5.55)
- tube('Wing arm',[(*P(.46,0,2.4),.37),(*P(1.38,.21,2.96),.31),(*P(2.14,.42,3.57),.265),(*P(2.65,.44,4.48),.19),(*wrist,.19)],dark,8,.025,(0,1,0))
- tips=[P(1.86,.36,3.36),P(2.9,.64,2.28),P(4.19,.78,2.12),P(5.38,.79,2.47),P(6.07,.57,3.66)]
- bends=[P(.18,0,-.26),P(-.21,0,-.08),P(.22,0,.32),P(.57,0,.56),P(.61,0,.85)]
- def rib(i,t):return wrist.lerp(tips[i],t)+bends[i]*(4*t*(1-t))
+ def P(x,y,z):return V((s*x,y,z))
+ shoulder=P(.6,.06,2.52)
+ elbow=P(1.97,.86,3.16)
+ wrist=P(3.04,-.29,5.75)
+ flank=P(.65,1.12,1.51)
+ tube('Wing humerus',[(*shoulder,.39),(*P(1.03,.29,2.86),.38),(*P(1.67,.71,3.04),.25),(*elbow,.215)],hide,12,.02,(0,1,0))
+ orb('Elbow',elbow,(.242,.244,.26),dark)
+ spike(elbow,elbow+P(.41,.51,.35),.16,plate,.06)
+ tips=[flank,P(2.48,1.59,1.87),P(4.36,1.38,1.72),P(6.01,1.05,2.45),P(7.16,.78,3.3)]
+ joints=[elbow,P(2.99,.47,3.94),P(4.01,.25,4.02),P(5.17,.18,4.58),P(5.49,.04,5.27)]
+ def rib(i,t):
+  a=joints[i];end=tips[i]
+  if t<=.5:
+   u=2*t
+   return wrist.lerp(a,u)+P(.075 if i else -.09,-.07,.08)*4*u*(1-u)
+  u=2*t-1
+  return a.lerp(end,u)+P([-.06,.04,.13,.15,.22][i],.08,.1)*4*u*(1-u)
+ # Web the elbow to the rib cage along the trailing edge of the upper arm.
+ vs=[];fs=[]
+ for k in range(7):
+  t=k/6
+  vs.extend([rib(0,.5+t*.5),shoulder.lerp(flank,t)])
+  if k:fs.append((2*k-2,2*k-1,2*k+1,2*k))
+ o=obj('Axillary web',vs,fs,fire[0]);o.modifiers.new('Web','SOLIDIFY').thickness=.035
  for i in range(4):
   vs=[wrist];fs=[];bands=[]
   for row in range(1,13):
    t=row/12
    for l in range(9):
     u=l/8;bulge=4*u*(1-u)
-    vs.append(rib(i,t).lerp(rib(i+1,t),u)+V((0,.21*bulge*sin(pi*t),(.56 if i!=3 else .38)*bulge*t**4)))
+    vs.append(rib(i,t).lerp(rib(i+1,t),u)+V((0,.21*bulge*sin(pi*t),(.8 if i!=3 else .53)*bulge*t**4)))
     if l:
      q=len(vs)-1
      fs.append((0,q-1,q) if row==1 else (q-10,q-1,q,q-9));bands.append(min(5,max(0,int(5.9*t**1.65-.45+.47*bulge))))
@@ -133,10 +151,15 @@ for s,side in [(-1,'Left'),(1,'Right')]:
   for h in fire[1:]:o.data.materials.append(mat(h))
   for face,k in zip(o.data.polygons,bands):face.material_index=k
   o.modifiers.new('Wing skin','SOLIDIFY').thickness=.032
- for i in range(5):
-  tube('Wing finger',[(*rib(i,t/12),(.16 if i==4 else .117)*(1-t/13)+.012) for t in range(13)],dark if i!=4 else plate,7,.01,(0,1,0))
- orb('Wing joint',wrist,(.32,.31,.29),plate)
- spike(wrist+P(0,-.06,0),wrist+P(-.77,-.22,-.17),.15,fire[2],.13)
+ tube('Flank tendon',[(*rib(0,k/12),.067) for k in range(6,13)],hide,12,.008,(0,1,0))
+ tube('Wing forearm',[(*rib(0,k/12),.17+.055*k/6) for k in range(7)],dark,12,.015,(0,1,0))
+ for i in range(1,5):
+  r=.153 if i==4 else .108
+  tube('Wing finger',[(*rib(i,k/12),r*(1-k/12)**.72+.012) for k in range(13)],plate if i==4 else dark,12,.009,(0,1,0))
+  orb('Carpal ridge',joints[i],(r*.79,r*.79,r*.86),plate)
+  spike(tips[i].lerp(joints[i],.05),tips[i]+P(.022,.02,-.084),.036,ink,.008)
+ orb('Wing joint',wrist,(.275,.26,.25),plate)
+ tube('Wing thumb',[(*wrist,.16),(*(wrist+P(-.21,-.14,.14)),.138),(*(wrist+P(-.39,-.24,.13)),.091),(*(wrist+P(-.62,-.31,-.045)),.007)],fire[2],12,.008,(0,1,0))
 joint('Head',(0,-1.82,4.44));head=j
 tube('Skull',[(0,-1.46,4.6,.35,.34),(0,-1.85,4.73,.57,.53),(0,-2.26,4.78,.49,.44),(0,-2.49,4.77,.33,.26)],dark,10)
 tube('Muzzle',[(0,-2.16,4.71,.4,.25),(0,-2.72,4.77,.34,.17),(0,-3.11,4.85,.32,.2),(0,-3.21,4.83,.23,.13)],plate,8)
@@ -185,7 +208,7 @@ for loc,power,size,color in [((-5,-6,10),1050,5,(1,.88,.8)),((4,-4,7),750,4,(.92
 b.ops.object.camera_add();cam=b.context.object;sc.camera=cam;cam.data.type='ORTHO'
 def view(pos,target,w):
  cam.location=pos;aim(cam,target);cam.data.ortho_scale=w
-view((-13,-18,4.55),(-.2,0,2.83),12.25)
+view((-10,-21,5.42),(-.33,0,2.89),14.45)
 sc.render.engine='CYCLES';sc.cycles.samples=5;sc.cycles.use_denoising=True;sc.render.resolution_x=900;sc.render.resolution_y=540;sc.render.resolution_percentage=100
 sc.view_settings.view_transform='Standard';sc.view_settings.exposure=-.88
 def render(n,f):
@@ -194,7 +217,7 @@ b.ops.object.select_all(action='DESELECT')
 for o in root.children_recursive:
  if o.type!='MESH':continue
  for face in o.data.polygons:face.use_smooth=True
- if o.name.startswith('Sunfire sail'):
+ if o.name.startswith(("Sunfire sail","Axillary web")):
   if 'Molten silk' not in b.data.materials:
    m=mat('F35303').copy();m.name='Molten silk'
    tree=m.node_tree;p=tree.nodes['Principled BSDF'];p.inputs['Roughness'].default_value=.6
@@ -205,6 +228,7 @@ for o in root.children_recursive:
   for i,v in enumerate(attr.data):
    t=((i-1)//9+1)/12 if i else 0
    u=((i-1)%9)/8
+   if o.name.startswith("Axillary"):t=.5+.5*(i//2)/6;u=0
    k=5*(t**1.36)*(.91+.09*sin(pi*u));a=int(k)
    v.color=tuple(x+(y-x)*(k-a) for x,y in zip(mat(fire[a]).diffuse_color,mat(fire[min(5,a+1)]).diffuse_color))
   o.modifiers.new('Silk','SUBSURF').levels=2
@@ -265,9 +289,9 @@ for area in b.context.screen.areas:
   space.region_3d.view_perspective='CAMERA'
   space.overlay.show_overlays=False
   space.shading.type='MATERIAL'
-sc.render.resolution_x=1500
-sc.render.resolution_y=900
-sc.cycles.samples=7
+sc.render.resolution_x=1300
+sc.render.resolution_y=780
+sc.cycles.samples=6
 sc.render.filepath='//MagmaDragon.png'
 b.context.preferences.filepaths.save_version=0
 path=str(out/'MagmaDragon.blend')
@@ -292,6 +316,8 @@ width=cam.data.ortho_scale
 view((-32,-46,12),(-15,-11,2.9),16)
 sc.render.resolution_percentage=50
 render('FootStudy',1)
+view((49,92,44),(0,0,17),90)
+render('WingBack',1)
 cam.matrix_world=pose
 cam.data.ortho_scale=width
 sc.render.resolution_percentage=100
