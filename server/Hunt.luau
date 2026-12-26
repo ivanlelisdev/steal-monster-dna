@@ -116,6 +116,9 @@ local function chase(p, root, now, elapsed)
 	g.luck = C.sampleLuck(elapsed, node.seed, g.zone, g.rarity)
 	g.intensity = math.min(200, elapsed * 200 / C.siphonTime)
 	g.released = now
+	if C.speed(p.data) >= C.zones[node.zone].recommendedSpeed then
+		g.headStart = Vector3.new(root.Position.X, 0, root.Position.Z)
+	end
 	p.guardian = g
 	-- Extend the actual approach line, including side and reverse approaches.
 	local ground = Vector3.new(part.Position.X, 0, part.Position.Z)
@@ -253,6 +256,22 @@ function Hunt.step(p, root, now, dt)
 	local t = now - g.released
 	if t > 25 + Layout.depth / 16 then
 		Hunt.clear(p)
+		return
+	end
+	-- Allow a late start once. Stopping again cannot reset the grace period.
+	if g.headStart then
+		if not g.accelerating and (pos - g.headStart).Magnitude >= 2 and t <= 3.1 then
+			g.accelerating = t
+		end
+		if g.accelerating then
+			-- WalkSpeed is a target. Give a late runner time to reach the guardian's peak.
+			local velocity = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+			if t - g.accelerating < 1.25 and velocity.Magnitude < C.zones[zone].peakSpeed then return end
+		elseif t < 3 then
+			return
+		end
+		g.headStart = nil
+		-- The first movement step starts after the grace period, never during it.
 		return
 	end
 	if t < (p.data.event == "Sleeping Giants" and 2 or C.chaseDelay) then

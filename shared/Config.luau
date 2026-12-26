@@ -173,8 +173,11 @@ for i, name in {
 	C.treadmill[i] = { name = name, price = prices[i] or 1e15 * 3 ^ (i - 8), gain = gains[i] }
 end
 for i, name in { "Grasslands", "Desert", "Frozen Tundra", "Volcano", "Radioactive Wasteland" } do
+	local peak = ({ 32, 80, 128, 192, 280 })[i]
 	C.zones[i] = {
 		name = name,
+		peakSpeed = peak,
+		recommendedSpeed = peak * 1.25,
 		color = Color.fromHex(({ "7FDE4F", "FFC85E", "82EFFF", "FF6945", "BCFF43" })[i]),
 		speed = ({ 16, 32, 54, 80, 125 })[i],
 	}
@@ -286,7 +289,7 @@ function C.chaseSpeed(zone, percent, runnerSpeed, t)
 	elseif zone == 5 then
 		speed *= 1 + 0.26 * math.sin(6 * t)
 	end
-	return speed
+	return math.min(speed, C.zones[zone].peakSpeed)
 end
 -- Rows correspond to C.levels, columns to the six species in each biome.
 local odds = {

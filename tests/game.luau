@@ -85,6 +85,13 @@ for zone, target in {20, 44, 78, 116, 140} do
 	if zone > 1 then assert(not escapes(zone, 50, 20)) end
 end
 assert(not escapes(5, 200, 140) and escapes(5, 200, 210))
+for zone, biome in C.zones do
+	assert(biome.recommendedSpeed > biome.peakSpeed)
+	assert(escapes(zone, 200, biome.recommendedSpeed))
+	for t = 0, 10, 0.04 do
+		assert(C.chaseSpeed(zone, 200, 10000, t) <= biome.peakSpeed)
+	end
+end
 do
 	local runner = E.defaults()
 	runner.speed = 210

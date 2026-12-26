@@ -129,6 +129,7 @@ local top = pin(
 )
 local panel = box(top, 5, 4, 310, 39, K.panel, 3)
 local status = label(panel, "", 6, 2, 298, 35, 23)
+local recommendation = label(panel, "", 6, 35, 298, 24, 18)
 local popScale = new("UIScale", top, {})
 local previousZone, entered
 local lighting = game:GetService("Lighting")
@@ -160,6 +161,10 @@ local function location(z)
 		local biome = C.zones[z]
 		status.Text = biome and biome.name or "Mutopia"
 		status.TextColor3 = biome and biome.color or K.gold
+		top.Size = UDim2.fromOffset(320, biome and 72 or 47)
+		panel.Size = UDim2.fromOffset(310, biome and 64 or 39)
+		recommendation.Visible = biome ~= nil
+		recommendation.Text = biome and ("Recommended Speed: " .. biome.recommendedSpeed) or ""
 	end
 	local t = now - entered
 	top.Visible = t < 3.3 and not active
