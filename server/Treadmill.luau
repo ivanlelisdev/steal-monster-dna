@@ -6,7 +6,6 @@ local colors = {
 	{ "199AF5", "5FF9FF" }, { "5EC02B", "DBFF44" }, { "FF8310", "FFE95C" }, { "803BDB", "FF79F3" },
 	{ "D82531", "FF9B16" }, { "3FA6F7", "95FFF9" }, { "6827A4", "ADFF15" }, { "F99B13", "FFF398" },
 }
-assert(#colors == #Config.treadmill)
 
 local function screen(panel, face, nextTier)
 	local gui = Instance.new("SurfaceGui")
@@ -32,9 +31,13 @@ end
 
 return function(anchor, tier, purchase)
 	local machine = Instance.new("Model")
-	machine.Name = "Sprint " .. tier
+	machine.Name = Config.treadmill[tier].name .. " " .. tier
+	machine:SetAttribute("Tier", tier)
+	machine:SetAttribute("Anchor", anchor)
+	machine:AddTag("TrainingMachine")
 	machine:SetAttribute("Start", anchor + v(0, 1.1, -5.1))
-	local paint, light = hex(colors[tier][1]), hex(colors[tier][2])
+	local palette = colors[(tier - 1) % #colors + 1]
+	local paint, light = hex(palette[1]), hex(palette[2])
 	local trim = if tier == 6 or tier == 8 then white else dark
 	local function part(x, y, z, size, color, material, shape, pitch, roll)
 		local p = Instance.new("Part")
@@ -113,7 +116,7 @@ return function(anchor, tier, purchase)
 		end
 		part(0, 7.7, -4.8, v(1.66, 1.66, 0.86), light, neon, nil, 0, 45)
 	end
-	local panel = part(0, 5.42, -4.8, v(9, 2.4, 0.8), dark)
+	local panel = part(0, 4.34, -1.54, v(5.2, 1.24, 0.22), dark)
 	panel.Name, panel.CanQuery = "Upgrade", true
 	local nextTier = Config.treadmill[tier + 1]
 	screen(panel, Enum.NormalId.Back, nextTier)

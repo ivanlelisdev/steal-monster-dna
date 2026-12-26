@@ -584,7 +584,7 @@ open = function(name)
 			end
 		elseif name == "Train" then
 			item(
-				"Treadmill  " .. data.tier .. " / 8",
+				C.treadmill[data.tier].name .. "  " .. data.tier .. " / " .. #C.treadmill,
 				"+" .. num(C.treadmill[data.tier].gain) .. " speed per second",
 				"Train",
 				K.green,
@@ -595,7 +595,7 @@ open = function(name)
 			)
 			for i, t in ipairs(C.treadmill) do
 				upgrade(
-					"Tier " .. i,
+					i .. "  " .. t.name,
 					"+" .. num(t.gain) .. " speed per second",
 					i == data.tier + 1 and t.price or nil,
 					"treadmill"

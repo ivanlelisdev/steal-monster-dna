@@ -14,7 +14,9 @@ Open [StealMonsterDNA.rbxl](StealMonsterDNA.rbxl) in Roblox Studio and press **P
 
 **Y** focuses the menu controls on gamepad. **B** closes a window. Use Settings for music, sounds, shake and visual effects.
 
-[Treadmill upgrade sheet](assets/Treadmills.png) · Eight tiers from +2 to +24 speed per second. The plaza spans 400 studs with five 64 × 72 pens per row. Each additional row adds 100 studs of depth.
+Treadmill designs [1–8](assets/Treadmills1Detail.png) · [9–16](assets/Treadmills2Detail.png) · [17–24](assets/Treadmills3Detail.png). Sprint starts at +2 speed per second and Eclipse gives +225. The plaza spans 400 studs with five 64 × 72 pens per row. Each additional row adds 100 studs of depth.
+
+Run `python assets/pack_treadmills.py` with the Blender environment below and rebuild with Rojo to refresh the V2 machines. The packer reads the three Detail scenes, reduces tessellation in memory, and splits the moving chevrons from the static housings. The client shares meshes per active tier and retains the simple server model if mesh creation fails. Run [the treadmill check](tests/treadmills.luau) in Studio Play near your belt.
 
 [Habitat fences in Studio](assets/FencesStudio.jpg) · Each pen uses Scout, Pulse, Spore, Prism, Apex or Nova for 3–8 active slots respectively. The client builds the perimeter during Play. Empty plots use Scout. If EditableMesh is unavailable, the client draws a simpler color-coded boundary.
 
@@ -126,4 +128,4 @@ A Legendary Emberwing earns $30,000/s at size 1. A Golden one earns $60,000/s at
 
 The wallet rounds to two decimal places and uses short-scale suffixes from K through Qag (10^123), then scientific notation. Balances remain numeric. At large balances, differences below roughly 15 significant digits may round away.
 
-Rebirth starts at $1M and rises by 100× per rebirth through $1Sp, then grows quadratically. The most expensive treadmill costs $1Qa, the final lab slot $5Qa and the Void trail $25Qa. Selling still pays 15 seconds of the unit's earnings.
+Rebirth starts at $1M and rises by 100× per rebirth through $1Sp, then grows quadratically. Treadmill prices triple per upgrade after Lunar ($1Qa). The final lab slot costs $5Qa and the Void trail $25Qa. Selling still pays 15 seconds of the unit's earnings.

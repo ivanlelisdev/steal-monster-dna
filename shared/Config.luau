@@ -163,8 +163,14 @@ C.trails = palette(
 for i, p in { 150, 1500, 25000, 5e5, 1e7, 5e8, 25e9, 2e12, 250e12, 25e15 } do
 	C.trails[i].price = p
 end
-for i, p in { 0, 300, 10000, 1e6, 250e6, 25e9, 10e12, 1e15 } do
-	C.treadmill[i] = { price = p, gain = ({ 2, 3, 4, 6, 8, 12, 16, 24 })[i] }
+local prices = { 0, 300, 10000, 1e6, 250e6, 25e9, 10e12, 1e15 }
+local gains = { 2, 3, 4, 6, 8, 12, 16, 24, 30, 36, 44, 52, 60, 70, 80, 90, 100, 115, 130, 145, 160, 180, 200, 225 }
+for i, name in {
+	"Sprint", "Rally", "Nitro", "Turbo", "Pulse", "Voltage", "Reactor", "Lunar",
+	"Honeycomb", "Wildwood", "Carnival", "Treasure", "Riptide", "Glacier", "Inferno", "Venom",
+	"Fossil", "Samurai", "Sakura", "Kraken", "Phantom", "Celestial", "Chronos", "Eclipse",
+} do
+	C.treadmill[i] = { name = name, price = prices[i] or 1e15 * 3 ^ (i - 8), gain = gains[i] }
 end
 for i, name in { "Grasslands", "Desert", "Frozen Tundra", "Volcano", "Radioactive Wasteland" } do
 	C.zones[i] = {

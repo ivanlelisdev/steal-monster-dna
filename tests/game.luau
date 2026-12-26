@@ -91,9 +91,10 @@ do
 	assert(C.speed(runner) == 210)
 	for zone = 4, 5 do assert(escapes(zone, 200, C.speed(runner))) end
 	for tier = 2, #C.treadmill do
-		runner.money = C.treadmill[tier].price - 1
+		local price = C.treadmill[tier].price
+		runner.money = price * 0.99
 		assert(E.action(runner, "treadmill", nil, now, send) and runner.tier == tier - 1)
-		runner.money += 1
+		runner.money = price
 		assert(not E.action(runner, "treadmill", nil, now, send))
 		assert(runner.tier == tier and runner.money == 0)
 	end
@@ -108,7 +109,11 @@ for i = 1, 7 do
 	assert(daily.dailyStep == i % 7 + 1 and daily.money == d.money + i * C.daily)
 end
 assert(C.treadmill[1].gain == 2)
-for i = 2, 8 do assert(C.treadmill[i].gain > C.treadmill[i-1].gain) end
+assert(#C.treadmill == 24)
+for i = 2, #C.treadmill do
+	assert(C.treadmill[i].gain > C.treadmill[i-1].gain)
+	assert(C.treadmill[i].price > C.treadmill[i-1].price)
+end
 doIt("treadmill")
 doIt("trail", 1)
 local afterPurchase = d.money

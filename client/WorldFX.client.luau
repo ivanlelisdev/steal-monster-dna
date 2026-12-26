@@ -125,9 +125,11 @@ while task.wait(1 / 20) do
 		end
 	end
 	for _, dash in tags:GetTagged("BeltMark") do
-		if near(eye, dash.Position, 65) then
+		if dash.LocalTransparencyModifier == 0 and near(eye, dash.Position, 65) then
+			local arrow = dash.Name == "Arrow"
+			local spacing, length = if arrow then 2.08 else 1.7, if arrow then 8.32 else 10.2
 			dash.CFrame = CFrame.new(
-				dash.Parent:GetAttribute("Start") + Vector3.new(0, 0, (dash:GetAttribute("Step") * 1.7 + t * 8) % 10.2)
+				dash.Parent:GetAttribute("Start") + Vector3.new(0, 0, (dash:GetAttribute("Step") * spacing + t * 8) % length)
 			)
 		end
 	end
