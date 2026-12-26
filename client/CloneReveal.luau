@@ -181,21 +181,32 @@ return function(layer, pet, fresh, render, play, settings, done)
 			until os.clock() >= finish
 			return true
 		end
-		prize.Visible = true
 		title.Text = string.upper(rarity.name)
 		title.TextColor3 = rarity.color:Lerp(white, 0.18)
-		status.Text = "Scanning for mutations"
-		play(0.76)
-		waitFor(0.75)
-		for i = 1, 9 do
-			if skip or not layer.Parent then break end
-			local m = C.mutations[math.random(#C.mutations)]
-			status.Text = m.name
-			tint(m.color)
-			prize.ImageColor3 = m.color:Lerp(Color3.new(), 0.5)
-			play(0.84 + i * 0.106)
-			waitFor(0.103 + 0.0038 * i * i)
+		status.Text = "Scanning DNA..."
+		-- Shuffle the other five biome shapes once. The real clone stays hidden until release.
+		local pool = {}
+		local first = (species.zone - 1) * 6 + 1
+		for id = first, first + 5 do
+			if id ~= pet.id then table.insert(pool, id) end
 		end
+		local shadows = {}
+		for i = 1, 10 do
+			if skip or not layer.Parent then break end
+			local slot = (i - 1) % 5 + 1
+			if not shadows[slot] then
+				local id = table.remove(pool, math.random(#pool))
+				shadows[slot] = specimen(id, 1)
+			end
+			local shadow = shadows[slot]
+			shadow.Name = "Silhouette"
+			shadow.Visible = true
+			tint(aqua:Lerp(rarity.color, i / 10))
+			play(0.76 + i * 0.1)
+			waitFor(0.115 + 0.0038 * i * i)
+			shadow.Visible = false
+		end
+		for _, shadow in shadows do shadow:Destroy() end
 		if not layer.Parent then return end
 		release()
 		K.tween(tank, { ImageTransparency = 1 }, 0.33)

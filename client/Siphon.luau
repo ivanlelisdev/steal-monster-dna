@@ -18,16 +18,29 @@ return function(hud, player, settings, play)
 	local luck = K.label(tag, "", 40, 0, 204, 46, 36)
 	luck.UIStroke.Thickness = 3
 	local dna = K.label(tag, "", 0, 43, 244, 32, 24)
-	local clover = K.box(tag, 24, 25, 1, 1, K.ink)
+	local clover = K.box(tag, 1, 0, 42, 46, K.ink)
+	clover.Name = "Clover"
 	clover.BackgroundTransparency = 1
-	local stem = K.box(clover, 0, 0, 5, 22, K.green, 2)
-	stem.Rotation = 12
-	local leaves = {stem}
-	for _, pos in {Vector2.new(-10,0), Vector2.new(0,10), Vector2.new(10,0), Vector2.new(0,-10)} do
-		local leaf = K.box(clover, -11, -11, 22, 22, K.green, 2)
-		leaf.Position = UDim2.fromOffset(pos.X-11,pos.Y-11)
-		leaf.UICorner.CornerRadius = UDim.new(1,0)
-		table.insert(leaves, leaf)
+	local stem = K.box(clover, 20, 19, 4, 25, K.green, 2)
+	stem.Rotation = -16
+	-- Each heart points inward. Draw the shared outline behind the green faces.
+	for _, pad in {2, 0} do
+		for i = 0, 3 do
+			local leaf = K.box(clover, 20, 18, 0, 0, K.ink)
+			leaf.BackgroundTransparency = 1
+			leaf.Rotation = i * 90
+			local color = if pad > 0 then K.ink else Color3.fromHex(i < 2 and "86F52A" or "36D639")
+			local tip = K.box(leaf, -5-pad, -13-pad, 10+2*pad, 10+2*pad, color)
+			tip.Rotation = 45
+			for _, x in {-9, -1} do
+				local lobe = K.box(leaf, x-pad, -17-pad, 10+2*pad, 10+2*pad, color)
+				K.new("UICorner", lobe, { CornerRadius = UDim.new(1, 0) })
+			end
+			if pad == 0 then
+				local shine = K.box(leaf, -6, -15, 4, 2, Color3.fromHex("DEFF99"))
+				shine.Rotation = -34
+			end
+		end
 	end
 	local lastPercent
 	local folder, update, stream, node, start, seed, previous, flight, launch, final
@@ -89,8 +102,7 @@ return function(hud, player, settings, play)
 		local scale = hud.UIScale.Scale
 		tag.Position = UDim2.fromOffset(math.clamp(point.X/scale,135,w-135), math.clamp(point.Y/scale,92,h-12))
 		zoom.Scale = 0.93 + progress*0.1 + pulse*0.12
-		clover.Rotation = 45 + pulse*15
-		for _, leaf in leaves do leaf.BackgroundColor3 = tint end
+		clover.Rotation = -14 + pulse * 8
 		luck.TextColor3 = tint
 		if lastPercent ~= q then
 			lastPercent = q
