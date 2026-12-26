@@ -9,35 +9,38 @@ local entranceFX = require(script.Parent.EntranceFX)
 local delayTime = require(game.ReplicatedStorage.Shared.Config).chaseDelay
 local started = setmetatable({}, { __mode = "k" })
 
--- Local +Z extends away from the runner. All five land on the server pivot at 0.72s.
-local function entrance(zone, age)
-	local u = math.clamp(age / 0.72, 0, 1)
+-- Local +Z is away from the runner. Finish at the server root before pursuit.
+local function entrance(zone, age, hit)
+	local u = math.clamp(age / hit, 0, 1)
 	local wind = math.sin(math.pi * u)
-	local settle = math.clamp((age - 0.72) / (delayTime - 0.72), 0, 1)
-	local recoil = math.sin(settle * math.pi * 2) * (1 - settle)^2
+	local settle = math.clamp((age - hit) / (delayTime - hit), 0, 1)
+	local recoil = math.sin(settle * math.pi * 3) * (1 - settle)^4
 	local y, z, pitch, roll, yaw = 0, 0, 0, 0, 0
 	if zone == 1 then
-		-- Drop with fists raised, throw the weight onto the knuckles.
-		y, z = 17 * (1 - u^3), 3 * (1 - u)
-		pitch = 0.34 * math.sin(2 * math.pi * u) - 0.22 * recoil
+		-- Already falling on first sight. Drive both hands through the downbeat.
+		y, z = 24 * (1 - u) * (1 + 0.52 * u), 5 * (1 - u)
+		pitch = 0.26 * wind - 0.085 * recoil
 	elseif zone == 2 then
-		-- Twist up out of the sand, shoulders locking square.
-		y, yaw = -14 * (1 - u)^2, -1.9 * (1 - u)^3
-		roll = 0.15 * wind - 0.12 * recoil
+		-- Drill out, unwind, lock square with a quarter-turn of the shoulders.
+		y = -19 * math.max(1 - u * 1.8, 0)^3 + 3 * wind
+		yaw, roll = -3.4 * (1 - u)^2 + 0.13 * recoil, 0.19 * wind
 	elseif zone == 3 then
-		-- Break the ice, hang for a beat, then stamp down.
-		y = -15 * math.max(1 - 2.4 * u, 0)^2 + 3 * wind^2
-		pitch = -0.29 * wind + 0.23 * recoil
+		-- Punch through the ice, suspend briefly, hammer straight down.
+		local rise = math.min(1, u * 2.5)
+		local drop = math.max(0, (u - 0.56) / 0.44)
+		y = -18 + 25 * (1 - (1 - rise)^3) - 7 * drop^2
+		pitch = -0.18 * wind + 0.12 * recoil
 	elseif zone == 4 then
-		-- Bank into a diving flare.
-		y, z = 12 * (1 - u)^2, 7 * (1 - u)^2
-		roll, pitch = 0.68 * wind, -0.48 * (1 - u) + 0.26 * wind - 0.14 * recoil
+		-- Fast descending bank, brake with a wing flare before touchdown.
+		y, z = 22 * (1 - u)^1.45, 24 * (1 - u)^2
+		roll = 0.48 * (1 - u) - 0.12 * wind
+		pitch = -0.54 * (1 - u) + 0.27 * wind - 0.09 * recoil
 	else
-		-- Corkscrew breach followed by a heavy belly landing.
-		y = -27 * math.max(1 - 2 * u, 0) + 6 * wind
-		roll, pitch = 0.32 * math.sin(2 * math.pi * u), 0.36 * wind - 0.25 * recoil
+		-- Breach in an arc then drive eight feet into the spill.
+		y = -29 * math.max(1 - 2.8 * u, 0)^2 + 8 * wind
+		z, roll, pitch = 10 * (1 - u), 0.22 * math.sin(2 * math.pi * u), 0.31 * wind - 0.1 * recoil
 	end
-	return CFrame.new(0, y - 0.9 * recoil, z) * CFrame.Angles(pitch, yaw, roll)
+	return CFrame.new(0, y - 0.65 * recoil, z) * CFrame.Angles(pitch, yaw, roll)
 end
 
 -- Center the breach under the chest and the front feet at the catch radius.
@@ -83,12 +86,13 @@ game:GetService("RunService").PreRender:Connect(function(dt)
 		local age = stamp and workspace:GetServerTimeNow() - stamp
 		if age and age < delayTime then
 			local zone = model:GetAttribute("Zone")
+			local hit = entranceFX.hit[zone]
 			if not started[model] then
 				started[model] = true
-				entranceFX(zone, target, stamp)
+				entranceFX.start(zone, target, stamp, model)
 			end
-			local action = if zone == 4 and age < 0.72 then "dive" else "attack"
-			Models.animate(model, action, age + 0.06, target * entrance(zone, age))
+			local action = if zone == 1 then "slam" elseif zone == 4 then "dive" else "attack"
+			Models.animate(model, action, age, target * entrance(zone, age, hit), math.clamp(age / hit, 0, 1))
 			continue
 		end
 		local previous = rendered[model]

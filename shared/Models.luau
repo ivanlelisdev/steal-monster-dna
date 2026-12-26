@@ -126,6 +126,11 @@ local function bracedStride(skin, base, scale, pose, t, step, weight)
 	local reaction = pose == "extract" and math.sin(18 * t) or 0
 	local roar = pose == "attack" and (1 + math.sin(9 * t)) * 0.5 or 0
 	local cheer = pose == "celebrate" and math.sin(4 * t) ^ 2 or 0
+	if pose == "slam" then
+		-- Entrance weight is progress to contact. Both fists plant together.
+		roar = 2.5 * (1 - weight^4)
+		weight = 1
+	end
 	local nod = pose == "sleep" and -0.19 or 0.035 * breath + 0.16 * roar + 0.12 * cheer
 	local look = (0.13 - 0.092 * weight) * math.sin(t * 1.25)
 	local chest = CFrame.new(skin.Body:GetAttribute("Rest").Position * scale)
@@ -237,7 +242,7 @@ local function dragon(skin, base, scale, pose, t, step, weight)
 		elseif name == "Tail" then
 			joint *= CFrame.Angles(0, 0.078 * math.sin(t * 2.6), 0)
 		elseif name:match("^Wing") then
-			local flap = if pose == "dive" then 0.17 * math.sin(t * 4)
+			local flap = if pose == "dive" then 0.26 * math.sin(weight * math.pi) - 0.09 * math.sin(weight * 2 * math.pi)
 				else 0.036 * breath + 0.09 * stride
 			joint *= CFrame.Angles(0, 0, math.sign(rest.X) * flap)
 		else

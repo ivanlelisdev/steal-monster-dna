@@ -637,6 +637,7 @@ open = function(name)
 					settings[key] and K.green or K.red,
 					function()
 						settings[key] = not settings[key]
+						script.Parent:SetAttribute(key, settings[key])
 						if key == "Effects" then
 							lightZone(previousZone)
 							blur.Size = settings.Effects and 12 or 0
@@ -973,7 +974,7 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 		if sidebar.frame.Visible then sidebar.close() end
 		extracting = a
 		local zone = a:GetAttribute("Zone")
-		if zone == 4 or zone == 5 then
+		if zone >= 1 and zone <= 5 then
 			require(shared.Sculpt)(nil, 30 + zone)
 		end
 		siphon.start(a, b, source)
