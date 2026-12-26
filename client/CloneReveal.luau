@@ -219,7 +219,7 @@ return function(layer, pet, fresh, render, play, settings, done)
 	end
 	title.Text = string.upper(rarity.name)
 	title.TextColor3 = rarity.color:Lerp(white, 0.18)
-	status.Text = (fresh and "NEW DISCOVERY!  •  " or "") .. (pet.mutation == 1 and "No mutation" or C.mutations[pet.mutation].tier .. " mutation")
+	status.Text = fresh and "NEW DISCOVERY!" or ""
 	prize.AnchorPoint = Vector2.one * 0.5
 	prize.Position = UDim2.fromOffset(300, 238)
 	prize.Size = UDim2.fromOffset(444, 280)
