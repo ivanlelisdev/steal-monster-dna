@@ -67,21 +67,25 @@ return function(parent)
 	glow.Range = 5
 	glow.Parent = glass
 
-	return function(cf, color, progress, time, pulse)
+	local lastSize = 1
+	return function(cf, color, progress, time, pulse, size)
+		if lastSize ~= size then
+			model:ScaleTo(size)
+			lastSize = size
+		end
 		-- A quadratic angle gives continuous acceleration over the four-second charge.
 		local turn = time * (3 + progress * 4)
 		local tilt = 0.12 + 0.16 * progress
 		local spin = cf * CFrame.Angles(tilt * math.sin(turn), 0, tilt * math.cos(turn)) * CFrame.Angles(0, turn, 0)
-		local width, height = 1 + pulse * 0.11, 1 - pulse * 0.065
 		for i, offset in offsets do
 			local p = offset.Position
-			frames[i] = spin * at(p.X * width, p.Y * height, p.Z * width) * offset.Rotation
+			frames[i] = spin * at(p * size) * offset.Rotation
 		end
 		for _, part in accents do
 			part.Color = color
 		end
 		glow.Color = color
-		glow.Brightness = 0.35 + progress + pulse
+		glow.Brightness = 0.35 + progress + pulse * 2
 		if not model.Parent then
 			model.Parent = parent
 		end

@@ -126,11 +126,11 @@ return function(parent)
 	end
 
 	local launched, pulse = false, -1
-	return function(origin, center, color, progress, time, milestone, finish)
+	return function(origin, center, color, progress, time, milestone, finish, size)
 		local rotation = time * (5 + progress*4)
 		local hot = finish and progress >= 0.999
-		local lift = 1.2 * math.sin(time*4.7)
-		local radius = (1.12 + 0.48*progress + math.max(0, 1-(time-pulse)*5)*0.28) * (finish and 0.5 or 1)
+		local lift = 1.2 * size * math.sin(time*4.7)
+		local radius = (1.12 * size + math.max(0, 1-(time-pulse)*5)*0.28) * (finish and 0.5 or 1)
 		local ribbon = ColorSequence.new(white, color)
 		for i, star in orbit do
 			local phase = rotation + math.pi*i
@@ -146,7 +146,7 @@ return function(parent)
 			pulse = time
 			local tint = ColorSequence.new(white, color)
 			local plane = CFrame.new(center) * workspace.CurrentCamera.CFrame.Rotation
-			ripple(plane * CFrame.Angles(0.55, 0, 0), color, finish and 5.4 or 2.3 + progress, finish and 0.32 or 0.24, hot)
+			ripple(plane * CFrame.Angles(0.55, 0, 0), color, finish and 5.4 or 2.5 * size, finish and 0.32 or 0.24, hot)
 			if finish then
 				shock(plane * CFrame.Angles(1.52, 0, 0), white, 4.1, 0.42, hot)
 			end
@@ -159,8 +159,8 @@ return function(parent)
 			sparks.Color, rays.Color = tint, tint
 			sparks.Speed = NumberRange.new(5, finish and 26 or 11)
 			rays.Speed = NumberRange.new(10, finish and 36 or 17)
-			sparks:Emit(finish and 45 or 14)
-			rays:Emit(finish and 24 or 6)
+			sparks:Emit(finish and 45 or 22)
+			rays:Emit(finish and 24 or 10)
 		end
 		flash.Color = color
 		flash.Brightness = 0.4 + progress + math.max(0, 1 - (time - pulse) * 6) * 2
