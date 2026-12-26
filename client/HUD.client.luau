@@ -556,7 +556,7 @@ open = function(name)
 	end
 	show(name, function()
 		if name == "Shop" then
-			tabs({ "Train", "Base", "Trails", "Leaders" }, jump)
+			tabs({ "Train", "Trails", "Leaders" }, jump)
 			tabs({ "Clone", "Fusion", "Hybrid", "Sell" }, jump)
 			item(
 				"Rebirth " .. (data.rebirths + 1),
@@ -601,11 +601,6 @@ open = function(name)
 					"treadmill"
 				)
 			end
-		elseif name == "Base" then
-			local title, capacity, price = C.penInfo(data.slots)
-			upgrade(title, price and capacity or capacity .. "  •  MAX", price, "slot")
-			upgrade(data.chambers .. " chambers", "Grow more DNA at once", C.chambers[data.chambers + 1], "chamber")
-			tabs({ "Clone", "Inventory", "Train" }, jump)
 		elseif name == "Trails" then
 			title.Text = "Trail Shop"
 			trailShop(scroll, data, send, changed, head)

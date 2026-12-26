@@ -174,8 +174,9 @@ end
 World.build(function(player, menu, tier)
 	local p = sessions[player]
 	if p and p.ready and not p.guardian then
-		if menu == "treadmill" then
-			if p.stunned or tier ~= p.data.tier or p.tokens < 1 or not rootOf(player) then return end
+		local current = ({ treadmill = p.data.tier, slot = p.data.slots, chamber = p.data.chambers })[menu]
+		if current then
+			if p.stunned or tier ~= current or p.tokens < 1 or not rootOf(player) then return end
 			p.tokens -= 1
 			local err = E.action(p.data, menu, nil, os.time(), p.send)
 			if err then
@@ -197,7 +198,7 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		end
 		return
 	end
-	if type(cmd) ~= "string" or p.tokens < 1 or p.stunned then
+	if type(cmd) ~= "string" or cmd == "slot" or cmd == "chamber" or p.tokens < 1 or p.stunned then
 		return
 	end
 	p.tokens -= 1

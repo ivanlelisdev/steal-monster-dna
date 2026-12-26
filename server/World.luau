@@ -189,6 +189,38 @@ local function treadmill(lab, tier)
 	lab.tier = tier
 end
 
+local function upgradeBoard(lab, command, offset, yaw)
+	local panel = block(lab.model, lab.pos + offset, v(10, 5, 0.6), ink)
+	panel.Name = command .. "Board"
+	panel.CFrame *= CFrame.Angles(0, math.rad(yaw), 0)
+	local title = sign(panel, "")
+	title.Size, title.Position = UDim2.fromScale(.94, .29), UDim2.fromScale(.03, .04)
+	title.TextColor3 = gold
+	local capacity = title:Clone()
+	capacity.Position, capacity.TextColor3 = UDim2.fromScale(.03, .33), snow
+	capacity.Parent = title.Parent
+	local button = block(lab.model, panel.Position, v(9.3, 1.55, .25), lime)
+	button.Name = command .. "Upgrade"
+	button.CFrame = panel.CFrame * cf(0, -1.47, .4)
+	local label = sign(button, "")
+	local click = Instance.new("ClickDetector", button)
+	local level
+	click.MouseClick:Connect(function(player)
+		if player ~= lab.player or labs[player] ~= lab or click.MaxActivationDistance == 0 then return end
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - button.Position).Magnitude <= 18 then
+			open(player, command, level)
+		end
+	end)
+	return panel, function(current, heading, change, cost)
+		level = current
+		title.Text, capacity.Text = heading, change
+		label.Text = cost and "Upgrade  $" .. Config.num(cost) or "MAX"
+		button.Color = cost and rgb(61, 194, 44) or gold
+		click.MaxActivationDistance = cost and 18 or 0
+	end
+end
+
 function World.base(player, index)
 	local r = math.floor((index - 1) / 5)
 	while r >= rows do
@@ -203,13 +235,12 @@ function World.base(player, index)
 	local plate = block(model, pos + v(0, 12.8, -24), v(18, 2.8, 0.8), ink)
 	sign(plate, player.DisplayName .. " • DNA LAB", Enum.NormalId.Front)
 	sign(plate, player.DisplayName .. " • DNA LAB")
-	local terminal = block(model, pos + v(18, 6.8, -24.5), v(11, 4.8, 0.7), ink)
+	local terminal
+	terminal, lab.pen = upgradeBoard(lab, "slot", v(14, 10, -24.5), 0)
+	local _, tubes = upgradeBoard(lab, "chamber", v(31, 6.8, -10), -60)
+	lab.tubes = tubes
 	lab.income = sign(terminal, "", Enum.NormalId.Front)
 	lab.income.TextColor3 = lime
-	lab.pen = sign(terminal, "")
-	lab.pen.RichText = true
-	interact(terminal, "Manage pen", "Base", player)
-	terminal.ProximityPrompt.UIOffset = Vector2.new(0, 95)
 	model.Parent = map
 	return World.spawn(player)
 end
@@ -241,12 +272,14 @@ function World.update(player, data)
 	end
 	if lab.slots ~= data.slots then
 		lab.slots = data.slots
-		local title, capacity, price = Config.penInfo(data.slots)
-		lab.pen.Text = string.format(
-			'<font color="#FFC625">%s</font>\n%s\n<font color="#8AF93A">%s</font>',
-			title, capacity:gsub(">", "&gt;"), price and ("Upgrade  $" .. Config.num(price)) or "MAX"
-		)
+		lab.pen(data.slots, Config.penInfo(data.slots))
 		lab.fence:SetAttribute("Slots", data.slots)
+	end
+	if lab.chambers ~= data.chambers then
+		local n = data.chambers
+		lab.chambers = n
+		local cost = Config.chambers[n + 1]
+		lab.tubes(n, "CLONING LVL " .. n, "Tubes  " .. n .. (cost and " > " .. (n + 1) or ""), cost)
 	end
 	if lab.tier ~= data.tier then
 		treadmill(lab, data.tier)
