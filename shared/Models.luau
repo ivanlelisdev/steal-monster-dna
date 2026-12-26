@@ -171,6 +171,56 @@ local function flurry(skin, base, scale, pose, t, weight)
 	skin.Orbit:PivotTo(body * CFrame.Angles(0, 0.24 * math.sin(t * 1.7), 0))
 end
 
+-- The lower jaw is authored relative to the skull. All other joints are
+-- in model space, including the wing roots and the four planted legs.
+local function dragon(skin, base, scale, pose, t, step, weight)
+	local running = pose == "run"
+	local stride = math.sin(t * step * 0.72) * weight
+	local breath = math.sin(t * 2.1)
+	local head = skin.Head:GetAttribute("Rest").Position
+	local jaw = skin.Jaw:GetAttribute("Rest").Position
+	local nod = if running then 0.04 elseif pose == "sleep" then -0.12 else 0
+	local skull = base * CFrame.new(head * scale)
+		* CFrame.Angles(nod + breath * 0.035, math.sin(t * 1.4) * 0.055, 0)
+	skin.Head:PivotTo(skull)
+	local angle = 0
+	if running then
+		local start = skin:GetAttribute("RoarStart")
+		if not start then
+			start = t
+			skin:SetAttribute("RoarStart", t)
+		end
+		local u = math.clamp((t - start) / 0.4, 0, 1)
+		angle = math.rad(43) * u * u * (3 - 2 * u)
+	elseif skin:GetAttribute("RoarStart") then
+		skin:SetAttribute("RoarStart", nil)
+	end
+	skin.Jaw:PivotTo(skull * CFrame.new((jaw - head) * scale) * CFrame.Angles(-angle, 0, 0))
+	for _, part in skin:GetChildren() do
+		if part == skin.Head or part == skin.Jaw then continue end
+		local rest = part:GetAttribute("Rest").Position
+		local joint = base * CFrame.new(rest * scale)
+		local name = part.Name
+		if name == "Body" then
+			joint *= CFrame.Angles(0.012 * breath, 0, 0)
+		elseif name == "Tail" then
+			joint *= CFrame.Angles(0, 0.078 * math.sin(t * 2.6), 0)
+		elseif name:match("^Wing") then
+			local flap = if pose == "dive" then 0.17 * math.sin(t * 4)
+				else 0.036 * breath + 0.09 * stride
+			joint *= CFrame.Angles(0, 0, math.sign(rest.X) * flap)
+		else
+			local rear = name:match("^Rear") ~= nil
+			local side = if name:match("Left$") then 1 else -1
+			local lift = math.max(0, stride * side * (if rear then -1 else 1))
+			-- Rear toes straddle the hip. Roll the leg outward to clear the heel.
+			local roll = if rear then math.sign(rest.X) * lift * 0.16 else 0
+			joint *= CFrame.Angles(lift * (if rear then 0.11 else 0.29), 0, roll)
+		end
+		part:PivotTo(joint)
+	end
+end
+
 function Models.animate(model, pose, t, origin, walkWeight)
 	if sculpt then
 		sculpt(model)
@@ -180,7 +230,13 @@ function Models.animate(model, pose, t, origin, walkWeight)
 	local step = pose == "run" and 12 or pose == "walk" and 6 or 0
 	local weight = walkWeight or (pose == "idle" and 0 or 1)
 	local wave = math.sin(t * step) * weight
-	if skin and model:GetAttribute("DNA") == 1 then
+	if skin and model:GetAttribute("DNA") == 34 and skin:FindFirstChild("Jaw") then
+		-- Keep the enlarged guardian's forefeet near the server catch radius.
+		if model:GetAttribute("Zone") == 4 then
+			base *= CFrame.new(0, 0, scale * 0.89)
+		end
+		return dragon(skin, base, scale, pose, t, step, weight)
+	elseif skin and model:GetAttribute("DNA") == 1 then
 		return spriglet(skin, base, scale, pose, t, wave)
 	elseif skin and model:GetAttribute("DNA") == 15 then
 		return flurry(skin, base, scale, pose, t, weight)

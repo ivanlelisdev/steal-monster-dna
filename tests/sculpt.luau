@@ -19,7 +19,32 @@ for i = 1, 40 do
 		for part, pivot in stopped do
 			assert(part:GetPivot():FuzzyEq(pivot, 0.001), "Idle snap: " .. i .. " " .. part.Name)
 		end
-		if i == 15 then
+		if i == 34 then
+			assert(#skin:GetChildren() == 10 and skin.Jaw and skin.WingLeft and skin.WingRight)
+			assert(skin.Body.TextureContent ~= Content.none, "Missing scale texture")
+			local delta = skin.Jaw:GetAttribute("Rest").Position - skin.Head:GetAttribute("Rest").Position
+			m:ScaleTo(6.8)
+			for _, pose in { "idle", "dive", "attack", "run", "sleep", "run", "idle" } do
+				for frame = 0, 30 do
+					local t = frame / 30
+					local base = CFrame.new(t, 30, -42) * CFrame.Angles(0, t, 0)
+					M.animate(m, pose, t, base)
+					for _, part in skin:GetChildren() do
+						local parent = if part == skin.Jaw then skin.Head:GetPivot() else base
+						local offset = if part == skin.Jaw then delta else part:GetAttribute("Rest").Position
+						assert((part:GetPivot().Position - parent * (offset * m:GetScale())).Magnitude < 0.001, pose .. part.Name)
+					end
+					local hinge = skin.Head:GetPivot():ToObjectSpace(skin.Jaw:GetPivot())
+					local angle = math.deg(hinge:ToOrientation())
+					if pose ~= "run" or frame == 0 then
+						assert(math.abs(angle) < 0.01)
+					elseif frame >= 12 then
+						assert(math.abs(angle + 43) < 0.01)
+					end
+				end
+			end
+			m:ScaleTo(2)
+		elseif i == 15 then
 			assert(#skin:GetChildren() == 4 and skin.WingLeft and skin.WingRight and skin.Orbit)
 			for _, pose in { "idle", "walk", "run", "attack", "extract", "sleep", "celebrate", "idle" } do
 				for frame = 0, 60 do

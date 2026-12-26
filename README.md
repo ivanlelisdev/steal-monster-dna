@@ -49,7 +49,7 @@ Running `python assets/island.py --render` regenerates the whole scene from grou
 
 The 40 species use modular Blender meshes. Each root has a numeric `species` property matching the gameplay ID. Keep those IDs and the child pivot names when editing. The display layout and root rotation are ignored by the game exporter. Materials use six-digit hex names for vertex colors.
 
-To export saved edits, use an isolated Python 3.11 environment with `pip install "numpy<2" bpy==4.3.0`. Run `python assets/pack_mutants.py` and then `rojo build -o StealMonsterDNA.rbxl`. The packer reduces geometry in memory, writes one geometry file per species and leaves the Blender file untouched. Run [the client check](tests/sculpt.luau) in Studio during Play.
+To export saved edits, use an isolated Python 3.11 environment with `pip install "numpy<2" bpy==4.3.0 xatlas==0.0.11 zstandard==0.26.0`. Run `python assets/pack_mutants.py` and then `rojo build -o StealMonsterDNA.rbxl`. The packer reduces geometry in memory, writes one geometry file per species and leaves the Blender file untouched. For Magma Dragon alone run `python assets/pack_dragon.py` before building. Keep `34.txt`, `DragonUV.txt`, and both Dragon texture chunks together because the UVs follow the packed triangle order. Run [the client check](tests/sculpt.luau) in Studio during Play.
 
 To regenerate the original art from code, run `python assets/trio.py` and `python assets/mutants.py` before packing. These overwrite the corresponding Blender scenes, renders and GLBs. Back up any hand edits first.
 

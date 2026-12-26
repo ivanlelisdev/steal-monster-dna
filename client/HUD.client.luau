@@ -972,6 +972,9 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 	elseif cmd == "extract" then
 		if sidebar.frame.Visible then sidebar.close() end
 		extracting = a
+		if a:GetAttribute("Zone") == 4 then
+			require(shared.Sculpt)(nil, 34)
+		end
 		siphon.start(a, b, source)
 	elseif cmd == "chase" then
 		chasing = a

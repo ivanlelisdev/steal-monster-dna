@@ -78,7 +78,7 @@ game:GetService("RunService").PreRender:Connect(function(dt)
 				started[model] = true
 				entranceFX(zone, target, stamp)
 			end
-			local action = if zone == 4 and age < 0.72 then "run" else "attack"
+			local action = if zone == 4 and age < 0.72 then "dive" else "attack"
 			Models.animate(model, action, age + 0.06, target * entrance(zone, age))
 			continue
 		end
