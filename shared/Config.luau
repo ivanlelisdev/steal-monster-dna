@@ -14,7 +14,7 @@ local C = {
 	eventPeriod = 480,
 	eventDuration = 150,
 	events = { "Golden Rush", "Sleeping Giants", "Mutation Storm" },
-	slots = { [4] = 2500, [5] = 2e6, [6] = 5e9, [7] = 2e12, [8] = 5e15 },
+	slots = {},
 	chambers = { [2] = 250000, [3] = 25e9 },
 	passes = {
 		{ name = "Extra slot", id = 0 },
@@ -241,6 +241,15 @@ for _, r in C.recipes do
 end
 function C.indexBonus(zone)
 	return ({ 5e4, 25e6, 10e9, 5e12, 2.5e15 })[zone]
+end
+for level = 1, 5 do
+	C.slots[level + 3] = 2 * C.indexBonus(level)
+end
+
+function C.penInfo(slots)
+	local price = C.slots[slots + 1]
+	local capacity = price and (slots .. " > " .. (slots + 1)) or tostring(slots)
+	return "PEN LVL " .. (slots - 2), "Capacity  " .. capacity, price
 end
 -- Rows follow biome order, columns follow DNA rarity. Defaults start one rank higher per biome.
 local payouts = {

@@ -602,7 +602,8 @@ open = function(name)
 				)
 			end
 		elseif name == "Base" then
-			upgrade(data.slots .. " habitat slots", "Add an active mutant", C.slots[data.slots + 1], "slot")
+			local title, capacity, price = C.penInfo(data.slots)
+			upgrade(title, price and capacity or capacity .. "  •  MAX", price, "slot")
 			upgrade(data.chambers .. " chambers", "Grow more DNA at once", C.chambers[data.chambers + 1], "chamber")
 			tabs({ "Clone", "Inventory", "Train" }, jump)
 		elseif name == "Trails" then

@@ -185,8 +185,15 @@ for _, zone in C.zones do
 end
 reject("zone")
 for i = 4, 8 do
+	local title, capacity, price = C.penInfo(d.slots)
+	assert(title == "PEN LVL " .. (i - 3) and capacity == "Capacity  " .. (i - 1) .. " > " .. i)
+	assert(price == 2 * C.indexBonus(i - 3))
+	local before = d.money
 	doIt("slot")
+	assert(d.slots == i and d.money == before - price)
 end
+local title, capacity, price = C.penInfo(8)
+assert(title == "PEN LVL 6" and capacity == "Capacity  8" and price == nil)
 reject("slot")
 doIt("chamber")
 doIt("chamber")

@@ -203,11 +203,13 @@ function World.base(player, index)
 	local plate = block(model, pos + v(0, 12.8, -24), v(18, 2.8, 0.8), ink)
 	sign(plate, player.DisplayName .. " • DNA LAB", Enum.NormalId.Front)
 	sign(plate, player.DisplayName .. " • DNA LAB")
-	local terminal = block(model, pos + v(18, 6.35, -24.5), v(11, 3, 0.7), ink)
+	local terminal = block(model, pos + v(18, 6.8, -24.5), v(11, 4.8, 0.7), ink)
 	lab.income = sign(terminal, "", Enum.NormalId.Front)
 	lab.income.TextColor3 = lime
-	sign(terminal, "UPGRADE LAB").TextColor3 = gold
-	interact(terminal, "Upgrade lab", "Base", player)
+	lab.pen = sign(terminal, "")
+	lab.pen.RichText = true
+	interact(terminal, "Manage pen", "Base", player)
+	terminal.ProximityPrompt.UIOffset = Vector2.new(0, 95)
 	model.Parent = map
 	return World.spawn(player)
 end
@@ -237,7 +239,13 @@ function World.update(player, data)
 	if not lab then
 		return
 	end
-	if lab.fence:GetAttribute("Slots") ~= data.slots then
+	if lab.slots ~= data.slots then
+		lab.slots = data.slots
+		local title, capacity, price = Config.penInfo(data.slots)
+		lab.pen.Text = string.format(
+			'<font color="#FFC625">%s</font>\n%s\n<font color="#8AF93A">%s</font>',
+			title, capacity:gsub(">", "&gt;"), price and ("Upgrade  $" .. Config.num(price)) or "MAX"
+		)
 		lab.fence:SetAttribute("Slots", data.slots)
 	end
 	if lab.tier ~= data.tier then
