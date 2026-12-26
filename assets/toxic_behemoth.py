@@ -62,44 +62,111 @@ def tooth(p,q,r,h):
  a=V(p);d=V(q)-a
  tube('Fang',[(*a,r),(*(a+.52*d+V((0,-.04,0))),.65*r),(*q,.004)],h,16,0)
 joint('Body',(0,0,2.36))
-orb('Core',(0,0,2.4),(1.52,2.86,1.31),dark,4)
-for i,y in enumerate([-1.74,-.52,.7,1.83]):
- orb('Carapace',(0,y,2.54),(1.6-.08*abs(i-1),1.07,1.23-.08*i),hide,4)
+# Load-bearing sections, with broad shoulders and a tucked waist.
+tube('Thorax',[(0,y,z,w,h) for y,z,w,h in [
+ (-2.46,2.58,.712,.66),(-2.19,2.46,1.06,.856),(-1.71,2.39,1.394,1.112),
+ (-.98,2.38,1.61,1.32),(-.22,2.39,1.49,1.15),(.64,2.43,1.41,1.09),
+ (1.43,2.44,1.54,1.14),(2.11,2.39,1.39,1.01),(2.67,2.41,.84,.63),(2.81,2.44,.45,.4)]],dark,48,.129)
+# Shingled breast and rump shields turn under the belly.
+for end in [-1,1]:
+ for k in range(3):
+  y=end*(2.813-.153*k)
+  z=2.31-.344*k
+  w=1.42-.111*k
+  tube('Chest shield' if end<0 else 'Pelvic shield',[(w*u,y-end*.538*u*u,z+.43*u*u,.311,.307-.061*abs(u))
+    for u in [-1,-.8,-.56,-.29,0,.29,.56,.8,1]],plate if k==0 else '583369',32,.068,(0,1,0))
+for k in range(7):
+ y=-2.13+.669*k
+ z=1.05+.16*abs(k-1)**.62
+ w=[1.25,1.44,1.42,1.35,1.29,1.32,1.12][k]
+ tube('Ventral scute',[(x*w,y+.24*abs(x),z+.648*x*x,.441-.122*abs(x),.18+.121*abs(x))
+   for x in [-1,-.82,-.5,0,.5,.82,1]],'503157' if k%2 else hide,32,.058,(0,1,0))
+for i,y in enumerate([-1.86,-.54,.72,1.91]):
+ orb('Carapace',(0,y,2.69),(1.53,1.04,1.07-.058*i),hide,4)
  for s in [-1,1]:
-  orb('Shoulder',(s*1.15,y,2.54),(.76,.76,.77),plate)
-  # Overlapping arched armor with a raised lip.
-  for offset,h in [(0,'527407'),(.13,lime)]:
+  orb('Shoulder',(s*1.235,y,2.516),(.75,.69,.79),hide)
+  # Each shoulder shell has its own undercut, rolled edge and stud seat.
+  height=[2.727,2.47,2.37,2.32][i]
+  width=[.858,.678,.641,.68][i]
+  reach=[2.126,1.97,1.89,1.853][i]
+  def mantle(t,x,r):
+   return V((s*(x+.126*cos(t)),y+width*r*sin(t),height+.844*r*cos(t)-.18*(x-1.41)**2))
+  for r0,x0,r1,x1,h in [(.642,1.02,.859,reach+.035,'394115'),(.765,.91,1,reach,lime),(.802,reach-.135,.978,reach+.049,'ACD512')]:
    vs=[];fs=[]
-   for k in range(17):
-    t=-1.235+2.47*k/16
-    for r,x in [(1,.85),(1,1.949),(.74,1.949),(.74,.85)]:
-     vs.append((s*(x+.21*cos(t)),y+.735*r*sin(t),2.31+offset+.888*r*cos(t)+(.4 if i==0 else .071-.045*i)))
+   for k in range(33):
+    t=-1.235+2.42*k/32
+    for r,x in [(r1,x0),(r1,x1),(r0,x1),(r0,x0)]:
+     vs.append(mantle(t,x,r))
     if k:
      for l in range(4):
       a=k*4+l;c=k*4+(l+1)%4;fs.append((a-4,c-4,c,a))
-   fs.extend([(3,2,1,0),(64,65,66,67)])
-   obj('Mantle',vs,fs,h,.055)
-  for t in [-.78,.16] if i==0 else []:
-   block('Ceramic stud',(s*1.8,y+.742*sin(t),2.44+.9*cos(t)+(.4 if i==0 else .071-.045*i)),(.196,.183,.106),'E4FA72',.055,(-t,.29*s,0))
+   fs.extend([(3,2,1,0),(128,129,130,131)])
+   obj('Mantle',vs,fs,h,.041)
+  for t in ([-.817,.104] if i==0 else [-.43]):
+   size=.177 if not i else .115
+   for r,depth,factor,h in [(1,.054,1.21,'71920E'),(1.085,.071,1,'E4FA72')]:
+    block('Ceramic stud',mantle(t,reach-.381,r),(size*factor,size*factor,depth),h,.04,(-t,.153*s,0))
+  for k in range(2):
+   tube('Flank plates',[(s*1.36,y-.37,2.37-.32*k,.365,.322),(s*1.551,y,2.217-.32*k,.324,.28),(s*1.419,y+.55,2.088-.32*k,.241,.14)],hide,32,.07)
+# Horizontal lofts allow an elbow, hock and foot to share one weight line.
+def loft(name,rows,h,bearing=0,exponent=.84):
+ vs=[];fs=[]
+ for i,(x,y,z,w,d) in enumerate(rows):
+  for k in range(32):
+   a=k*pi/16
+   u=math.copysign(abs(cos(a))**exponent,cos(a))*w
+   v=math.copysign(abs(sin(a))**exponent,sin(a))*d
+   vs.append((x+u*cos(bearing)-v*sin(bearing),y+v*cos(bearing)+u*sin(bearing),z))
+   if i:
+    q=i*32+k;r=i*32+(k+1)%32
+    fs.append((q-32,r-32,r,q))
+ fs.extend([tuple(reversed(range(32))),tuple(range(len(vs)-32,len(vs)))])
+ o=obj(name,vs,fs,h)
+ o.modifiers.new('Contour','SUBSURF').levels=2
 for s,side in [(-1,'Left'),(1,'Right')]:
- for i,y in enumerate([-1.88,-.56,.73,1.94]):
-  dy=[-1.236,-.29,.284,.91][i]
-  x=[2.72,2.62,2.53,2.42][i]
-  hip=V((s*1.42,y,2.52));knee=V((s*(x-.223),y+dy*.32,1.686));ankle=V((s*x,y+dy,.42))
-  joint(['','MidFront','MidRear','Rear'][i]+side,hip)
-  tube('Thigh',[(*hip,.399),(*hip.lerp(knee,.49),.473),(*hip.lerp(knee,.83),.364),(*knee,.338)],plate,24,.08,(0,1,0))
-  orb('Knee',knee,(.386,.387,.363),hide)
-  tube('Shank',[(*knee,.44),(*knee.lerp(ankle,.71),.367),(*(ankle-V((0,0,.115))),.42)],hide,24,.05)
-  c=knee.lerp(ankle,.21)
-  tube('Pauldron',[(s*1.33,y,2.552,.454),(s*1.59,y+dy*.15,2.467,.529),(s*1.809,y+dy*.32,2.261,.446)],plate,32,.12,(0,1,0))
-  tube('Greave',[(*knee,.409),(*c,.475),(*knee.lerp(ankle,.55),.509)],lime,24,.06)
-  for d in [(.876*s,-.48,0),(-.364*s,-.931,0)]:
-   block('Rivet',c+V(d)*.478,(.116,.154,.128),'DBF572',.043,(-.23*dy,s*.143,-s*(.5 if d[0]*s>0 else 1.94)))
-  f=ankle+V((0,-.085,-.42))
-  tube('Foot',[(*(f+V((0,0,z))),w,l) for z,w,l in [(.005,.465,.5),(.19,.475,.52),(.37,.435,.44),(.51,.36,.345)]],dark,32,.056)
+ for i,y in enumerate([-1.86,-.54,.72,1.91]):
+  a=[1.12,.956,.923,1.018][i]
+  dy=[-1.34,-.321,.334,1.052][i]
+  x=[2.78,2.614,2.54,2.58][i]
+  joint(['','MidFront','MidRear','Rear'][i]+side,(s*1.42,y,2.52))
+  def line(t,z):
+   return V((s*(1.423+(x-1.423)*t),y+dy*t,z))
+  # The forequarters sweep back at the elbow before reaching forward to the ground.
+  bend=[.373,.185,-.126,-.28][i]
+  def jointAt(t,z):
+   return line(t,z)+V((0,bend*max(0,1-abs(z-1.72)/1.26),0))
+  loft('Flexor', [(*jointAt(t,z),w*a,d*a) for t,z,w,d in [
+   (1,.267,.339,.382),(1,.41,.409,.4),(.935,.623,.414,.388),(.868,.776,.376,.353),
+   (.805,1.014,.441,.422),(.752,1.278,.436,.426),(.714,1.526,.377,.386),
+   (.712,1.72,.455,.451),(.547,2.016,.492,.488),(.289,2.276,.564,.561),
+   (.118,2.565,.515,.491),(0,2.83,.372,.35)]],hide)
+  loft('Deltoid',[(*jointAt(t,z),w*a,d*a) for t,z,w,d in [
+   (.682,1.626,.188,.177),(.7,1.756,.349,.334),(.672,1.916,.472,.474),
+   (.566,2.122,.552,.564),(.369,2.425,.619,.61),(.199,2.66,.534,.545),
+   (.078,2.912,.397,.398)]],plate)
+  for z,r,h in [(1.044,.516,dark),(1.128,.553,'6D870D'),(1.389,.565,lime),(1.651,.502,'BBDD1B')]:
+   length=.26 if h==lime else .079
+   loft('Greave',[(*jointAt(.73+(1.62-z-dz)*.18,z+dz),a*r*f,a*r*f) for dz,f in [(-length,.919),(-length*.91,1),(0,1.026),(length*.9,.976),(length,.921)]],h,exponent=.75)
+  for angle in [-.306,-1.505]:
+   c=jointAt(.773,1.408)
+   for offset,r,h in [(.548,.187,'678808'),(.608,.143,'E0F766')]:
+    p=c+V((s*cos(angle),sin(angle),0))*offset*a
+    block('Square lock',p,(.066,r*a,r*a),h,.036,(0,s*.167,angle*s))
+  bearing=s*[.354,.613,.736,1.028][i]
+  def foot(u,v,z):
+   return (s*x+a*(u*cos(bearing)-v*sin(bearing)),y+dy+a*(u*sin(bearing)+v*cos(bearing)),z)
+  loft('Foot',[(*foot(0,v,z),w*a,d*a) for z,v,w,d in [
+   (0,-.052,.461,.462),(0,-.052,.493,.512),(.051,-.051,.521,.551),(.187,-.069,.534,.564),
+   (.291,-.103,.537,.561),(.409,-.064,.479,.471),(.514,.016,.443,.422),(.556,.022,.402,.396)]],dark,bearing)
+  loft('Ankle scales',[(*foot(0,v,z),w*a,d*a) for z,v,w,d in [
+    (.431,0,.43,.395),(.491,.013,.463,.446),(.549,.011,.456,.439),(.624,.006,.412,.405)]],hide,bearing)
   for k in [-1,0,1]:
-   p=f+V((k*.254,-.355+.048*abs(k),0))
-   tube('Split hoof',[(*(p+V((k*z*.08,-.19+z*.45,z))),w,w*1.46) for z,w in [(.002,.136),(.13,.14),(.29,.115),(.355,.085)]],steel,24,.033)
+   def toe(v,z):
+    return foot(k*(.314-.117*(v+.617)),v+.093*abs(k),z)
+   loft('Knuckle',[(*toe(v,z),w*a,d*a) for z,v,w,d in [(.04,-.446,.161,.241),(.228,-.484,.206,.261),(.371,-.424,.194,.232),(.472,-.313,.116,.137)]],hide,bearing+k*.157)
+   loft('Split hoof',[(*toe(v,z),w*a,d*a) for z,v,w,d in [
+    (0,-.626,.124,.176),(0,-.626,.144,.201),(.039,-.626,.153,.221),
+    (.155,-.63,.16,.219),(.266,-.597,.153,.193),(.353,-.534,.129,.147),(.393,-.46,.078,.081)]],steel,bearing+k*.159,.649)
 joint('Head',(0,-2.05,2.61));head=j
 # Cross sections run from the jaw joint to the nose. Both tooth rows
 # share the same undulating bite line.
@@ -252,7 +319,7 @@ for loc,power,size,color in [((-5,-6,10),1050,5,(1,.88,.8)),((4,-4,7),750,4,(.92
 b.ops.object.camera_add();cam=b.context.object;sc.camera=cam;cam.data.type='ORTHO'
 def view(pos,target,w):
  cam.location=pos;aim(cam,target);cam.data.ortho_scale=w
-view((18,-14,4.19),(0,-1.05,2.91),10.94)
+view((18,-14,5.71),(0,-.613,2.782),11.15)
 sc.render.engine='CYCLES';sc.cycles.samples=5;sc.cycles.use_denoising=True;sc.render.resolution_x=840;sc.render.resolution_y=600;sc.render.resolution_percentage=100
 sc.view_settings.view_transform='Standard';sc.view_settings.exposure=-.88
 def render(n,f):
@@ -273,7 +340,7 @@ for area in b.context.screen.areas:
   space=area.spaces.active;space.region_3d.view_perspective='CAMERA'
   space.overlay.show_overlays=False;space.shading.type='MATERIAL'
 b.ops.object.select_all(action='DESELECT')
-sc.render.resolution_x=1064;sc.render.resolution_y=760;sc.cycles.samples=7
+sc.render.resolution_x=1064;sc.render.resolution_y=760;sc.cycles.samples=6
 sc.render.filepath='//ToxicBehemoth.png'
 sc.timeline_markers.new('Idle',frame=1)
 sc.timeline_markers.new('Chase',frame=16)
@@ -293,6 +360,8 @@ sc.frame_set(1)
 dg=b.context.evaluated_depsgraph_get()
 meshes=[o.evaluated_get(dg) for o in root.children_recursive if o.type=='MESH']
 assert all(o.data.materials for o in meshes)
+toes=[min((o.matrix_world@v.co).z for v in o.data.vertices) for o in meshes if o.name.startswith('Split hoof')]
+assert len(toes)==24 and max(map(abs,toes))<.001
 feet=[min((o.matrix_world@v.co).z for v in o.data.vertices) for o in meshes if o.name.startswith('Foot')]
 assert len(feet)==8 and max(feet)-min(feet)<.001
 pts=[o.matrix_world@v.co for o in meshes for v in o.data.vertices]
@@ -300,6 +369,10 @@ print('Bounds', [round(max(a)-min(a),2) for a in zip(*pts)],'tris',sum(len(o.dat
 render('ToxicRest',1)
 render('ToxicChase',34)
 cam=sc.camera
+view((94,-63,28),(12,-11,7.83),39.2)
+render('ToxicFeet',1)
+view((100,69,37),(0,0,16.6),65)
+render('ToxicRear',1)
 view((84,-102,36.72),(0,-24.24,13.8),36.2)
 render('ToxicBite',34)
 render('ToxicFace',1)
