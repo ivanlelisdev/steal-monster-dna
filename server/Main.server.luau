@@ -142,7 +142,7 @@ local function join(player)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	for _, name in { "Money", "Speed", "Rebirths" } do
-		local v = Instance.new("IntValue")
+		local v = Instance.new(name == "Money" and "NumberValue" or "IntValue")
 		v.Name = name
 		v.Parent = stats
 	end

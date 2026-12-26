@@ -297,7 +297,7 @@ function World.update(player, data)
 		text.TextScaled = true
 		text.TextColor3 = lime
 		text.TextStrokeTransparency = 0
-		text.Text = Config.petName(pet) .. "\n$" .. Config.income(pet) .. "/s"
+		text.Text = Config.petName(pet) .. "\n$" .. Config.num(Config.income(pet)) .. "/s"
 		text.Parent = title
 		model:SetAttribute("Home", home)
 		model:SetAttribute("Phase", count * 2.4)
@@ -308,7 +308,7 @@ function World.update(player, data)
 		lab.pets[i].model:Destroy()
 		lab.pets[i] = nil
 	end
-	lab.income.Text = "$" .. data.rate .. "/s   •   " .. count .. "/" .. data.slots
+	lab.income.Text = "$" .. Config.num(data.rate) .. "/s   •   " .. count .. "/" .. data.slots
 end
 
 function World.remove(player)

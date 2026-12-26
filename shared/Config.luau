@@ -14,8 +14,8 @@ local C = {
 	eventPeriod = 480,
 	eventDuration = 150,
 	events = { "Golden Rush", "Sleeping Giants", "Mutation Storm" },
-	slots = { [4] = 750, [5] = 3500, [6] = 18000, [7] = 95000, [8] = 550000 },
-	chambers = { [2] = 5000, [3] = 80000 },
+	slots = { [4] = 2500, [5] = 2e6, [6] = 5e9, [7] = 2e12, [8] = 5e15 },
+	chambers = { [2] = 250000, [3] = 25e9 },
 	passes = {
 		{ name = "Extra slot", id = 0 },
 		{ name = "Bonus chamber", id = 0 },
@@ -36,6 +36,24 @@ local C = {
 	weights = { 62, 23, 10, 3.8, 1, 0.2 },
 	levels = { 25, 50, 75, 100, 150, 200 },
 }
+local suffixes = {
+	"", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc",
+	"Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg",
+	"Uvg", "Dvg", "Tvg", "Qavg", "Qivg", "Sxvg", "Spvg", "Ocvg", "Novg",
+	"Tg", "Utg", "Dtg", "Ttg", "Qatg", "Qitg", "Sxtg", "Sptg", "Octg", "Notg", "Qag",
+}
+function C.num(value)
+	local n = value
+	for _, suffix in ipairs(suffixes) do
+		local rounded = math.round(n * 100) / 100
+		if math.abs(rounded) < 1000 then
+			return (string.format("%.2f", rounded):gsub("%.?0+$", "")) .. suffix
+		end
+		n /= 1000
+	end
+	return string.format("%.2e", value)
+end
+
 local function palette(names, colors, mults)
 	local result = {}
 	for i, name in names do
@@ -131,10 +149,10 @@ C.trails = palette(
 	{ "F6FBFF", "55F788", "29BAFF", "FFE966", "FF5A22", "FFBE24", "B3FF00", "FF78CB", "795FFF", "422B6A" },
 	{ 1.05, 1.08, 1.11, 1.15, 1.2, 1.25, 1.3, 1.36, 1.42, 1.5 }
 )
-for i, p in { 150, 600, 1800, 5000, 14000, 40000, 100000, 320000, 950000, 3000000 } do
+for i, p in { 150, 1500, 25000, 5e5, 1e7, 5e8, 25e9, 2e12, 250e12, 25e15 } do
 	C.trails[i].price = p
 end
-for i, p in { 0, 300, 1200, 4800, 18000, 68000, 256000, 1000000 } do
+for i, p in { 0, 300, 10000, 1e6, 250e6, 25e9, 10e12, 1e15 } do
 	C.treadmill[i] = { price = p, gain = ({ 2, 3, 4, 6, 8, 12, 16, 24 })[i] }
 end
 for i, name in { "Grasslands", "Desert", "Frozen Tundra", "Volcano", "Radioactive Wasteland" } do
@@ -205,16 +223,19 @@ for _, r in C.recipes do
 	c.hybrid = true
 end
 function C.indexBonus(zone)
-	return 5000 * 4 ^ (zone - 1)
+	return ({ 5e4, 25e6, 10e9, 5e12, 2.5e15 })[zone]
 end
--- Grasslands cash per second in rarity order. Clones keep the rank of their DNA.
+-- Rows follow biome order, columns follow DNA rarity. Defaults start one rank higher per biome.
 local payouts = {
-	5, 20, 60, 180, 500, 1000, 1600, 2400, 3500, 5000,
-	7000, 10000, 14000, 20000, 28000, 40000, 56000, 80000,
+	{ 5, 20, 60, 180, 500, 1000, 2000, 3500, 6000, 10000, 15000, 25000, 40000, 65000, 100000, 175000, 300000, 500000 },
+	{ 500, 1000, 3000, 10000, 30000, 90000, 250000, 600000, 1.2e6, 2.5e6, 5e6, 8e6, 1.5e7, 2.5e7, 4.5e7, 8e7, 1.4e8, 2.5e8 },
+	{ 100000, 250000, 500000, 1.5e6, 5e6, 1.5e7, 4.5e7, 1.25e8, 3.5e8, 9e8, 2e9, 3.5e9, 6e9, 1e10, 1.8e10, 3.2e10, 5.6e10, 1e11 },
+	{ 2.5e7, 5e7, 1e8, 2.5e8, 7.5e8, 2.5e9, 7.5e9, 2.2e10, 6.5e10, 1.8e11, 5e11, 1e12, 2e12, 4e12, 8e12, 1.5e13, 2.8e13, 5e13 },
+	{ 5e9, 1e10, 2.5e10, 5e10, 1e11, 4e11, 1.6e12, 6.4e12, 2.5e13, 1e14, 2.5e14, 5e14, 1e15, 2e15, 4e15, 7e15, 1.3e16, 2.5e16 },
 }
 function C.baseIncome(id, rarity)
 	local c = C.creatures[id]
-	return payouts[rarity or c.rarity] * 2 ^ (c.zone - 1) * (c.hybrid and 2 or 1)
+	return payouts[c.zone][rarity or c.rarity] * (c.hybrid and 2 or 1)
 end
 function C.income(p)
 	local base = C.baseIncome(p.id, p.rarity)
@@ -272,7 +293,7 @@ function C.samplePercent(elapsed)
 end
 
 function C.rebirthCost(count)
-	return 1000000 * (count + 1) ^ 2
+	return 1e6 * 100 ^ math.min(count, 9) * (1 + math.max(0, count - 9)) ^ 2
 end
 function C.reward(zone, percent)
 	return 0.01 + percent * 0.0015 + zone * 0.01

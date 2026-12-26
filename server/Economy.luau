@@ -128,7 +128,7 @@ local function add(d, id, mutation, size, stage, send, source, rarity)
 	d.completed[tostring(zone)] = true
 	local bonus = C.indexBonus(zone)
 	d.money += bonus
-	send("toast", C.zones[zone].name .. " complete! +$" .. bonus)
+	send("toast", C.zones[zone].name .. " complete! +$" .. C.num(bonus))
 end
 function E.roll(zone, percent, level)
 	local weights, total = C.cloneWeights(percent, zone)
@@ -190,7 +190,7 @@ function E.tick(d, now, send)
 			end
 			d.achievements[tostring(i)] = true
 			d.money += n * 500
-			send("toast", n .. " discoveries! +$" .. n * 500)
+			send("toast", n .. " discoveries! +$" .. C.num(n * 500))
 		end
 	end
 	return changed
@@ -200,7 +200,7 @@ local function pay(d, price)
 		return "Already at maximum"
 	end
 	if d.money < price then
-		return "Need $" .. math.ceil(price - d.money) .. " more"
+		return "Need $" .. C.num(math.ceil(price - d.money)) .. " more"
 	end
 	d.money -= price
 end
@@ -252,7 +252,7 @@ local function consume(d, cmd, keys, send)
 			amount += C.sell(p)
 		end
 		d.money += amount
-		send("toast", "Sold for $" .. amount)
+		send("toast", "Sold for $" .. C.num(amount))
 	elseif result then
 		local inherited = C.mutations[a.mutation].mult > C.mutations[b.mutation].mult and a or b
 		add(d, result, inherited.mutation, 1, 1, send)

@@ -157,7 +157,7 @@ for _, recipe in C.recipes do
 	doIt("hybrid", { 2, 1 })
 	assert(d.pets[1].id == recipe.result and d.pets[1].mutation == 3)
 end
-d.money = 1e9
+d.money = 1e16
 assert(E.load({ zone = 1, money = 42 }, now).zone == nil)
 for _, zone in C.zones do
 	assert(zone.price == nil)
@@ -218,23 +218,41 @@ for rank in C.rarities do
 	for zone in C.zones do
 		local id = (zone - 1) * 6 + 1
 		local rate = C.baseIncome(id, rank)
-		assert(zone == 1 or rate == previous * 2)
+		assert(zone == 1 or rate > previous)
 		assert(rank == 1 or rate > C.baseIncome(id, rank - 1))
 		previous = rate
 	end
 end
 local ember = {id = 10, stage = 1, mutation = 1, equipped = true}
-assert(C.income(ember) == 1000)
+assert(C.income(ember) == 30000)
 ember.mutation = 2
-assert(C.income(ember) == 2000)
+assert(C.income(ember) == 60000)
 ember.rarity = 6
-assert(C.income(ember) == 4000 and C.sell(ember) == 60000)
+assert(C.income(ember) == 180000 and C.sell(ember) == 2700000)
 local lab = E.defaults()
 lab.pets = {ember}
-assert(E.rate(lab) == 4000)
-assert(C.baseIncome(37) == 160000)
+assert(E.rate(lab) == 180000)
+assert(C.baseIncome(37) == 200e12)
 for id, mutation in C.mutations do
 	ember.mutation = id
-	assert(C.income(ember) == 2000 * mutation.mult)
+	assert(C.income(ember) == 90000 * mutation.mult)
 end
+for amount, display in {
+	[0] = "0", [100] = "100", [999995] = "1M", [4520] = "4.52K", [1e12] = "1T",
+	[1e15] = "1Qa", [1e18] = "1Qi", [9.54e21] = "9.54Sx", [1e24] = "1Sp",
+	[1e33] = "1Dc", [1e63] = "1Vg", [1e93] = "1Tg", [1e123] = "1Qag",
+} do
+	assert(C.num(amount) == display, C.num(amount))
+end
+for zone, max in {5e5, 250e6, 100e9, 50e12, 25e15} do
+	local id = 1 + (zone-1)*6
+	assert(C.baseIncome(id) == ({5, 1000, 500000, 250e6, 100e9})[zone])
+	assert(C.baseIncome(id, 18) == max)
+end
+local rich = E.defaults()
+rich.money = 9.54e21
+rich = E.load(serde.decode("json", serde.encode("json", rich)), now)
+assert(C.num(rich.money) == "9.54Sx")
+assert(not E.action(rich, "trail", 10, now, send))
+assert(rich.money == 9.54e21 - C.trails[10].price)
 print("Game checks passed")

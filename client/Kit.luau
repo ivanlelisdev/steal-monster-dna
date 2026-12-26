@@ -23,18 +23,7 @@ function K.tween(obj, props, t)
 	tween:Play()
 	return tween
 end
-function K.num(n)
-	if math.abs(n) < 1000 then
-		return tostring(math.round(n * 100) / 100)
-	end
-	for i, s in ipairs({ "", "K", "M", "B", "T", "Qa", "Qi" }) do
-		if math.abs(n) < 1000 or i == 7 then
-			return (string.format("%.1f", n):gsub("%.0$", "")) .. s
-		end
-		n /= 1000
-	end
-	return tostring(n)
-end
+K.num = require(game.ReplicatedStorage.Shared.Config).num
 function K.box(parent, x, y, w, h, color, border)
 	local f = new("Frame", parent, {
 		Position = UDim2.fromOffset(x, y),

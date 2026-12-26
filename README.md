@@ -92,25 +92,30 @@ Use the clone's actual rarity and biome. The Index shows each species at its def
 
 | DNA rarity | Grasslands | Desert | Frozen Tundra | Volcano | Radioactive Wasteland |
 |---|---:|---:|---:|---:|---:|
-| Normal | $5 | $10 | $20 | $40 | $80 |
-| Uncommon | $20 | $40 | $80 | $160 | $320 |
-| Rare | $60 | $120 | $240 | $480 | $960 |
-| Epic | $180 | $360 | $720 | $1,440 | $2,880 |
-| Legendary | $500 | $1,000 | $2,000 | $4,000 | $8,000 |
-| Mythic | $1,000 | $2,000 | $4,000 | $8,000 | $16,000 |
-| Cosmic | $1,600 | $3,200 | $6,400 | $12,800 | $25,600 |
-| Secret | $2,400 | $4,800 | $9,600 | $19,200 | $38,400 |
-| Divine | $3,500 | $7,000 | $14,000 | $28,000 | $56,000 |
-| Celestial | $5,000 | $10,000 | $20,000 | $40,000 | $80,000 |
-| Ethereal | $7,000 | $14,000 | $28,000 | $56,000 | $112,000 |
-| Astral | $10,000 | $20,000 | $40,000 | $80,000 | $160,000 |
-| Ancient | $14,000 | $28,000 | $56,000 | $112,000 | $224,000 |
-| Primordial | $20,000 | $40,000 | $80,000 | $160,000 | $320,000 |
-| Transcendent | $28,000 | $56,000 | $112,000 | $224,000 | $448,000 |
-| Eternal | $40,000 | $80,000 | $160,000 | $320,000 | $640,000 |
-| Infinity | $56,000 | $112,000 | $224,000 | $448,000 | $896,000 |
-| Singularity | $80,000 | $160,000 | $320,000 | $640,000 | $1,280,000 |
+| Normal | $5 | $500 | $100,000 | $25,000,000 | $5,000,000,000 |
+| Uncommon | $20 | $1,000 | $250,000 | $50,000,000 | $10,000,000,000 |
+| Rare | $60 | $3,000 | $500,000 | $100,000,000 | $25,000,000,000 |
+| Epic | $180 | $10,000 | $1,500,000 | $250,000,000 | $50,000,000,000 |
+| Legendary | $500 | $30,000 | $5,000,000 | $750,000,000 | $100,000,000,000 |
+| Mythic | $1,000 | $90,000 | $15,000,000 | $2,500,000,000 | $400,000,000,000 |
+| Cosmic | $2,000 | $250,000 | $45,000,000 | $7,500,000,000 | $1,600,000,000,000 |
+| Secret | $3,500 | $600,000 | $125,000,000 | $22,000,000,000 | $6,400,000,000,000 |
+| Divine | $6,000 | $1,200,000 | $350,000,000 | $65,000,000,000 | $25,000,000,000,000 |
+| Celestial | $10,000 | $2,500,000 | $900,000,000 | $180,000,000,000 | $100,000,000,000,000 |
+| Ethereal | $15,000 | $5,000,000 | $2,000,000,000 | $500,000,000,000 | $250,000,000,000,000 |
+| Astral | $25,000 | $8,000,000 | $3,500,000,000 | $1,000,000,000,000 | $500,000,000,000,000 |
+| Ancient | $40,000 | $15,000,000 | $6,000,000,000 | $2,000,000,000,000 | $1,000,000,000,000,000 |
+| Primordial | $65,000 | $25,000,000 | $10,000,000,000 | $4,000,000,000,000 | $2,000,000,000,000,000 |
+| Transcendent | $100,000 | $45,000,000 | $18,000,000,000 | $8,000,000,000,000 | $4,000,000,000,000,000 |
+| Eternal | $175,000 | $80,000,000 | $32,000,000,000 | $15,000,000,000,000 | $7,000,000,000,000,000 |
+| Infinity | $300,000 | $140,000,000 | $56,000,000,000 | $28,000,000,000,000 | $13,000,000,000,000,000 |
+| Singularity | $500,000 | $250,000,000 | $100,000,000,000 | $50,000,000,000,000 | $25,000,000,000,000,000 |
 
 Multiply by the mutation tier above, evolution stage and size, then round to the nearest dollar. Hybrids use twice the Celestial rate of the later parent biome. Only equipped units earn cash. Rebirths, VIP and Golden Rush apply to the combined team rate.
 
-A Legendary Emberwing earns $1,000/s at size 1. A Golden one earns $2,000/s at that size.
+A Legendary Emberwing earns $30,000/s at size 1. A Golden one earns $60,000/s at that size.
+
+
+The wallet rounds to two decimal places and uses short-scale suffixes from K through Qag (10^123), then scientific notation. Balances remain numeric. At large balances, differences below roughly 15 significant digits may round away.
+
+Rebirth starts at $1M and rises by 100× per rebirth through $1Sp, then grows quadratically. The most expensive treadmill costs $1Qa, the final lab slot $5Qa and the Void trail $25Qa. Selling still pays 15 seconds of the unit's earnings.
