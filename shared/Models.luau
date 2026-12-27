@@ -140,7 +140,7 @@ local function gorillaRoar(frame)
 	return opening[i] + (opening[i + 1] - opening[i]) * (frame - i + 1)
 end
 
--- SandColossus frames 10, 18, 23 and 39, with Blender's eased tangents.
+-- Sand Colossus and Frost Titan share Blender keyframes 10, 18, 23 and 39.
 local function ease(u)
 	return u * u * (3 - 2 * u)
 end
@@ -156,11 +156,13 @@ end
 local function bracedStride(skin, base, scale, pose, t, step, weight)
 	local mouth = skin:FindFirstChild("Mouth")
 	local jaw = skin:FindFirstChild("Jaw")
+	local tongue = jaw and skin:FindFirstChild("Tongue")
 	local frame = (mouth or jaw) and roarFrame(skin, pose, t) or 0
 	local gap = mouth and gorillaRoar(frame) or 0
+	local extension = jaw and ease(math.min(1, frame / 8)) or 0
 	local stride = math.sin(t * step * 0.73) * weight
 	if mouth and pose == "run" then stride *= gap end
-	if jaw and pose == "run" then stride *= ease(math.min(1, frame / 8)) end
+	if jaw and pose == "run" then stride *= extension end
 	local breath = math.sin(t * 2)
 	local reaction = pose == "extract" and math.sin(18 * t) or 0
 	local roar = not mouth and pose == "attack" and (1 + math.sin(9 * t)) * 0.5 or 0
@@ -175,7 +177,7 @@ local function bracedStride(skin, base, scale, pose, t, step, weight)
 	local chest = CFrame.new(skin.Body:GetAttribute("Rest").Position * scale)
 	local torso = base * chest * CFrame.Angles(0.021 * breath, 0, 0.026 * reaction) * chest:Inverse()
 	for _, part in skin:GetChildren() do
-		if part == mouth or part == jaw then continue end
+		if part == mouth or part == jaw or part == tongue then continue end
 		local rest = CFrame.new(part:GetAttribute("Rest").Position * scale)
 		local name = part.Name
 		if name == "Head" then
@@ -186,7 +188,12 @@ local function bracedStride(skin, base, scale, pose, t, step, weight)
 				gorillaJaw.open(mouth, gap)
 			elseif jaw then
 				local offset = jaw:GetAttribute("Rest").Position * scale - rest.Position
-				jaw:PivotTo(skull * CFrame.new(offset) * CFrame.Angles(-math.rad(colossusBite(frame)), 0, 0))
+				local hinge = skull * CFrame.new(offset) * CFrame.Angles(-math.rad(colossusBite(frame)), 0, 0)
+				jaw:PivotTo(hinge)
+				if tongue then
+					-- The tongue stays extended in jaw space while the beard settles.
+					tongue:PivotTo(hinge * CFrame.new(0, 0, -0.1481 * scale * extension))
+				end
 			end
 		elseif name == "Body" or name == "Back" then
 			part:PivotTo(torso * rest)
@@ -333,7 +340,7 @@ function Models.animate(model, pose, t, origin, walkWeight)
 		return spriglet(skin, base, scale, pose, t, wave)
 	elseif skin and model:GetAttribute("DNA") == 15 then
 		return flurry(skin, base, scale, pose, t, weight)
-	elseif skin and (model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 32 or model:GetAttribute("DNA") == 6 or model:GetAttribute("DNA") == 11) then
+	elseif skin and (model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 32 or model:GetAttribute("DNA") == 33 or model:GetAttribute("DNA") == 6 or model:GetAttribute("DNA") == 11) then
 		return bracedStride(skin, base, scale, pose, t, step, weight)
 	end
 	local breath = math.sin(t * 2.5)

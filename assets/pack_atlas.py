@@ -18,10 +18,13 @@ def export_atlas(path, prefix, groups, pivots, scale, offsets):
     for objects in groups.values():
         for obj in sorted(objects, key=lambda o: o.name):
             mesh = obj.evaluated_get(graph).data
-            mat = mesh.materials[0]
-            if mat not in mats:
-                mats.append(mat)
-            ids.extend([mats.index(mat)] * len(mesh.loop_triangles))
+            # Keep per-face material assignments on multi-tone crystal facets.
+            slots = []
+            for mat in mesh.materials:
+                if mat not in mats:
+                    mats.append(mat)
+                slots.append(mats.index(mat))
+            ids.extend(slots[f.material_index] for f in mesh.loop_triangles)
             offset = len(pts)
             faces.extend([offset + i for i in f.vertices] for f in mesh.loop_triangles)
             pts.extend(obj.matrix_world @ v.co for v in mesh.vertices)

@@ -13,7 +13,7 @@ local function decode(str)
 	return encoding:Base64Decode(buffer.fromstring(str))
 end
 
-local atlasNames = { [31] = "Gorilla", [32] = "Colossus", [34] = "Dragon", [35] = "Behemoth" }
+local atlasNames = { [31] = "Gorilla", [32] = "Colossus", [33] = "Frost", [34] = "Dragon", [35] = "Behemoth" }
 local function loadAtlas(name)
 	local chunks = {}
 	for _, source in geometry:GetChildren() do

@@ -69,14 +69,15 @@ for i = 1, 40 do
 					end
 				end
 			end
-		elseif i == 1 or i == 6 or i == 11 or i == 31 or i == 32 then
-			assert(#skin:GetChildren() == (if i == 11 then 6 elseif i >= 31 then 8 else 7))
+		elseif i == 1 or i == 6 or i == 11 or i == 31 or i == 32 or i == 33 then
+			assert(#skin:GetChildren() == (if i == 11 then 6 elseif i == 33 then 9 elseif i >= 31 then 8 else 7))
 			if i == 11 then
 				assert(skin.Left and skin.Right and skin.RearLeft and skin.RearRight)
 			end
 			if i == 6 then
 				assert(skin.Left and skin.Right and skin.RearLeft and skin.RearRight and skin.Tail)
-			elseif i == 32 then
+			elseif i == 32 or i == 33 then
+				if i == 33 then assert(skin.Tongue and skin.ArmLeft and skin.ArmRight and skin.RearLeft and skin.RearRight) end
 				assert(skin.Jaw and skin.Back and skin.Body.TextureContent ~= Content.none)
 				m:ScaleTo(3.4)
 			elseif i == 31 then
@@ -104,6 +105,13 @@ for i = 1, 40 do
 					M.animate(m, pose, t, base)
 					local body = skin.Body
 					for _, part in skin:GetChildren() do
+						if part.Name == "Tongue" then
+							local offset = skin.Jaw:GetPivot():ToObjectSpace(part:GetPivot())
+							local u = if pose == "run" then math.min(frame / 8, 1) else 0
+							local z = -0.1481 * u * u * (3 - 2 * u) * m:GetScale()
+							assert(offset:FuzzyEq(CFrame.new(0, 0, z), 0.001), pose .. frame)
+							continue
+						end
 						if part.Name == "Jaw" then
 							local hinge = skin.Head:GetPivot():ToObjectSpace(part:GetPivot())
 							local rest = part:GetAttribute("Rest").Position - skin.Head:GetAttribute("Rest").Position
@@ -127,7 +135,7 @@ for i = 1, 40 do
 							(delta - frameOfReference:VectorToWorldSpace(rest * m:GetScale())).Magnitude < 0.001,
 							pose .. part.Name
 						)
-						if i ~= 1 and not (i == 32 and part.Name:match("^Rear")) and (part.Name:match("Left$") or part.Name:match("Right$")) then
+						if i ~= 1 and not (i >= 32 and part.Name:match("^Rear")) and (part.Name:match("Left$") or part.Name:match("Right$")) then
 							local rotation = base:ToObjectSpace(part:GetPivot())
 							assert(
 								rotation.LookVector.Y * (part.Name:match("^Rear") and -1 or 1) >= -0.001,
