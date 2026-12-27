@@ -164,9 +164,9 @@ for i, p in { 150, 1500, 25000, 5e5, 1e7, 5e8, 25e9, 2e12, 250e12, 25e15 } do
 	C.trails[i].price = p
 end
 local prices = {
-	0, 300, 2500, 10e3, 50e3, 250e3, 1e6, 5e6,
-	25e6, 100e6, 500e6, 2e9, 10e9, 50e9, 250e9, 1e12,
-	5e12, 25e12, 125e12, 625e12, 3e15, 15e15, 75e15, 375e15,
+	0, 500, 3e3, 15e3, 75e3, 400e3, 2e6, 10e6,
+	50e6, 250e6, 1e9, 5e9, 25e9, 125e9, 600e9, 3e12,
+	15e12, 75e12, 375e12, 2e15, 10e15, 50e15, 250e15, 1e18,
 }
 local gains = {
 	200, 1e3, 5e3, 25e3, 100e3, 500e3, 2.5e6, 10e6,
@@ -181,17 +181,19 @@ for i, name in {
 	C.treadmill[i] = { name = name, price = prices[i], gain = gains[i] }
 end
 
--- Convert the effective stat to studs/s. Each 100x biome jump gives 1.65x movement.
+-- Each biome increases the stat target 1000x but physical speed only 60%.
+local firstTarget, targetRatio = 5000, 1000
+local exponent = math.log(1.6) / math.log(targetRatio)
 function C.walkSpeed(stat)
 	if stat <= 20 then return stat end
-	if stat <= 100 then return 20 + (stat - 20) * 0.15 end
-	local speed = 32 * (stat / 100) ^ (math.log(1.65) / math.log(100))
+	if stat <= firstTarget then return 20 + 18 * (stat - 20) / (firstTarget - 20) end
+	local speed = 38 * (stat / firstTarget) ^ exponent
 	if speed <= 240 then return speed end
 	return 240 + 60 * (1 - 240 / speed)
 end
 
 for i, name in { "Grasslands", "Desert", "Frozen Tundra", "Volcano", "Radioactive Wasteland" } do
-	local target = 100 ^ i
+	local target = firstTarget * targetRatio ^ (i - 1)
 	C.zones[i] = {
 		name = name,
 		recommendedSpeed = target,

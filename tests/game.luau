@@ -84,21 +84,21 @@ assert(C.walkSpeed(16) == 16 and C.walkSpeed(20) == 20)
 assert(C.walkSpeed(1e18) < 300 and C.walkSpeed(1e18) > C.walkSpeed(1e10))
 for zone, biome in C.zones do
 	local target = biome.recommendedSpeed
-	assert(target == 100 ^ zone and target == biome.peakSpeed * 1.25)
+	assert(target == ({ 5e3, 5e6, 5e9, 5e12, 5e15 })[zone] and target == biome.peakSpeed * 1.25)
 	assert(math.abs(C.walkSpeed(target) - biome.peakStuds * 1.25) < 1e-6)
 	assert(C.chaseSpeed(zone, 25, target, 1) > C.chaseSpeed(zone, 25, 20, 1))
 	if zone > 1 then assert(not escapes(zone, 200, 20)) end
 	assert(escapes(zone, 200, biome.recommendedSpeed))
 	local peak = 0
 	for t = 0, 10, 0.04 do
-		peak = math.max(peak, C.chaseSpeed(zone, 200, 1e15, t))
+		peak = math.max(peak, C.chaseSpeed(zone, 200, target * 2, t))
 	end
 	assert(peak == biome.peakStuds)
 end
 do
 	local runner = E.defaults()
-	runner.speed = 10e9
-	assert(C.speed(runner) == 10e9)
+	runner.speed = 5e15
+	assert(C.speed(runner) == 5e15)
 	for zone = 4, 5 do assert(escapes(zone, 200, C.speed(runner))) end
 	for tier = 2, #C.treadmill do
 		local price = C.treadmill[tier].price
@@ -121,10 +121,12 @@ end
 assert(C.treadmill[1].gain == 200 and C.treadmill[2].gain == 1000)
 assert(C.treadmill[7].gain == 2.5e6 and C.treadmill[24].gain == 500e15)
 assert(#C.treadmill == 24)
+assert(C.treadmill[2].price == 500 and C.treadmill[24].price == 1e18)
 for i = 2, #C.treadmill do
 	assert(C.treadmill[i].gain > C.treadmill[i-1].gain)
 	assert(C.treadmill[i].price > C.treadmill[i-1].price)
 end
+d.money = C.treadmill[2].price + C.trails[1].price
 doIt("treadmill")
 doIt("trail", 1)
 local afterPurchase = d.money
