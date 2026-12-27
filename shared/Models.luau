@@ -121,7 +121,7 @@ end
 
 -- GiantGorillaHero, frames 10–20 at 30 fps. Sample by time even on distant rigs.
 local opening = { 0, 0.035, 0.128, 0.262, 0.419, 0.583, 0.736, 0.86, 0.943, 0.987, 1 }
-local function gorillaRoar(skin, pose, t)
+local function roarFrame(skin, pose, t)
 	local start = skin:GetAttribute("RoarStart")
 	if pose ~= "run" then
 		if start then skin:SetAttribute("RoarStart", nil) end
@@ -131,18 +131,36 @@ local function gorillaRoar(skin, pose, t)
 		start = t
 		skin:SetAttribute("RoarStart", t)
 	end
-	local frame = math.clamp((t - start) * 30, 0, #opening - 1)
+	return math.max(0, (t - start) * 30)
+end
+
+local function gorillaRoar(frame)
+	frame = math.min(frame, #opening - 1)
 	local i = math.min(math.floor(frame) + 1, #opening - 1)
 	return opening[i] + (opening[i + 1] - opening[i]) * (frame - i + 1)
+end
+
+-- SandColossus frames 10, 18, 23 and 39, with Blender's eased tangents.
+local function ease(u)
+	return u * u * (3 - 2 * u)
+end
+
+local function colossusBite(frame)
+	if frame < 8 then return 35 * ease(frame / 8) end
+	if frame < 13 then return 35 - 4 * ease((frame - 8) / 5) end
+	return 31 + 3 * ease(math.min(1, (frame - 13) / 16))
 end
 
 -- The long forearms reach forward at rest. Swing forward from the
 -- shoulder and back from the opposite hip, keeping the planted pair down.
 local function bracedStride(skin, base, scale, pose, t, step, weight)
 	local mouth = skin:FindFirstChild("Mouth")
-	local gap = mouth and gorillaRoar(skin, pose, t) or 0
+	local jaw = skin:FindFirstChild("Jaw")
+	local frame = (mouth or jaw) and roarFrame(skin, pose, t) or 0
+	local gap = mouth and gorillaRoar(frame) or 0
 	local stride = math.sin(t * step * 0.73) * weight
 	if mouth and pose == "run" then stride *= gap end
+	if jaw and pose == "run" then stride *= ease(math.min(1, frame / 8)) end
 	local breath = math.sin(t * 2)
 	local reaction = pose == "extract" and math.sin(18 * t) or 0
 	local roar = not mouth and pose == "attack" and (1 + math.sin(9 * t)) * 0.5 or 0
@@ -157,7 +175,7 @@ local function bracedStride(skin, base, scale, pose, t, step, weight)
 	local chest = CFrame.new(skin.Body:GetAttribute("Rest").Position * scale)
 	local torso = base * chest * CFrame.Angles(0.021 * breath, 0, 0.026 * reaction) * chest:Inverse()
 	for _, part in skin:GetChildren() do
-		if part == mouth then continue end
+		if part == mouth or part == jaw then continue end
 		local rest = CFrame.new(part:GetAttribute("Rest").Position * scale)
 		local name = part.Name
 		if name == "Head" then
@@ -166,6 +184,9 @@ local function bracedStride(skin, base, scale, pose, t, step, weight)
 			if mouth then
 				mouth:PivotTo(skull)
 				gorillaJaw.open(mouth, gap)
+			elseif jaw then
+				local offset = jaw:GetAttribute("Rest").Position * scale - rest.Position
+				jaw:PivotTo(skull * CFrame.new(offset) * CFrame.Angles(-math.rad(colossusBite(frame)), 0, 0))
 			end
 		elseif name == "Body" or name == "Back" then
 			part:PivotTo(torso * rest)
@@ -175,7 +196,13 @@ local function bracedStride(skin, base, scale, pose, t, step, weight)
 			local arm = not name:match("^Rear")
 			local side = name:match("Left$") and 1 or -1
 			local lift = math.max(0, stride * side * (arm and 1 or -1))
-			if mouth then lift *= lift end
+			if mouth or jaw then lift *= lift end
+			if jaw and not arm then
+				-- Toes straddle the hip, so lift the sole outwards before sweeping it.
+				local sweep = math.cos(t * step * 0.73) * 0.22 * lift
+				part:PivotTo(base * rest * CFrame.Angles(0, sweep, side * 0.19 * lift))
+				continue
+			end
 			local reach = lift * (pose == "run" and 0.32 or 0.18)
 			local angle = arm and (reach + 0.28 * roar + 0.45 * cheer) or -reach
 			part:PivotTo(base * rest * CFrame.Angles(angle, 0, 0))
@@ -306,7 +333,7 @@ function Models.animate(model, pose, t, origin, walkWeight)
 		return spriglet(skin, base, scale, pose, t, wave)
 	elseif skin and model:GetAttribute("DNA") == 15 then
 		return flurry(skin, base, scale, pose, t, weight)
-	elseif skin and (model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 6 or model:GetAttribute("DNA") == 11) then
+	elseif skin and (model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 32 or model:GetAttribute("DNA") == 6 or model:GetAttribute("DNA") == 11) then
 		return bracedStride(skin, base, scale, pose, t, step, weight)
 	end
 	local breath = math.sin(t * 2.5)

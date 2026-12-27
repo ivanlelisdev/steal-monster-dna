@@ -55,13 +55,14 @@ folder.mkdir(exist_ok=True)
 for root in scene.objects:
     if root.parent: continue
     idx=root["species"]
-    if idx in (1, 6, 11, 15, 31, 34, 35):
+    if idx in (1, 6, 11, 15, 31, 32, 34, 35):
         continue  # Dedicated sources and joint layouts below.
     path=folder/(str(idx)+".txt")
     print(idx,root.name)
     path.write_text(json.dumps(pack(root),separators=(',',':')),encoding="ascii")
 import pack_spriglet
 import pack_gorilla
+import pack_colossus
 import pack_sunmane
 import pack_flurry
 import pack_ram
