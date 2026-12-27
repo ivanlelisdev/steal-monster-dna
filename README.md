@@ -6,7 +6,7 @@
 
 Open [StealMonsterDNA.rbxl](StealMonsterDNA.rbxl) in Roblox Studio and press **Play (F5)**. The Blender environment is visible under Workspace → Island in Edit mode. Guardians, active lab equipment, prompts and HUD appear during Play. No asset uploads or plugins are required to play.
 
-1. Select **Train** or walk onto your treadmill. Tap its **Upgrade** panel to buy the next tier at the displayed price. Training continues past 140 speed while locked on the belt. Jump to dismount and step off before training again. **Slow** sets movement to 16 for precise positioning. **Lab** returns you home outside a hunt.
+1. Select **Train** or walk onto your treadmill. Tap its **Upgrade** panel to buy the next tier at the displayed price. Training increases the speed stat only while locked on the belt. Jump to dismount and step off before training again. **Slow** sets movement to 16 for precise positioning. **Lab** returns you home outside a hunt.
 2. Cross the red line and tap a fossil, wild DNA pod or DNA manifestation, or use **E** or **RT** nearby. Run after half a second or stay for the four-second spin to build more mutation luck. When extraction ends, your guardian appears 11 studs beyond the specimen along your approach line. The biome popup recommends a speed 25% above the peak chase speed. Meet it at release for up to 3 seconds to start running and up to 1.25 seconds to accelerate. Otherwise pursuit starts after 1.25 seconds (2 during Sleeping Giants).
 3. Run back through the earlier sections and cross the red line into the plaza. Getting caught loses that sample. Open **Clone**, choose the sample and wait eight seconds. The new mutant earns cash automatically if a slot is open.
 4. Use **Creatures** to manage your team. Protect favorites before selling or merging. Fusion consumes three matching species, mutations and stages. Hybrid recipes consume both parents and reset evolution. Find recipes in **Index**.
@@ -14,7 +14,7 @@ Open [StealMonsterDNA.rbxl](StealMonsterDNA.rbxl) in Roblox Studio and press **P
 
 **Y** focuses the menu controls on gamepad. **B** closes a window. Use Settings for music, sounds, shake and visual effects.
 
-Treadmill designs [1–8](assets/Treadmills1Detail.png) · [9–16](assets/Treadmills2Detail.png) · [17–24](assets/Treadmills3Detail.png). Sprint starts at +2 speed per second and Eclipse gives +225. The plaza spans 400 studs with five 64 × 72 pens per row. Each additional row adds 100 studs of depth.
+Treadmill designs [1–8](assets/Treadmills1Detail.png) · [9–16](assets/Treadmills2Detail.png) · [17–24](assets/Treadmills3Detail.png). Sprint starts at +2 speed per second and Eclipse gives +2B. The five biome recommendations are 100, 10K, 1M, 100M and 10B. Each 100× jump increases physical movement by 65%, from 32 to about 237 studs/s. Beyond 240 studs/s, movement approaches 300 while the stat keeps growing. The plaza spans 400 studs with five 64 × 72 pens per row. Each additional row adds 100 studs of depth.
 
 Run `python assets/pack_treadmills.py` with the Blender environment below and rebuild with Rojo to refresh the V2 machines. The packer reads the three Detail scenes, reduces tessellation in memory, and splits the moving chevrons from the static housings. The client shares meshes per active tier and retains the simple server model if mesh creation fails. Run [the treadmill check](tests/treadmills.luau) in Studio Play near your belt.
 
@@ -128,4 +128,4 @@ A Legendary Emberwing earns $30,000/s at size 1. A Golden one earns $60,000/s at
 
 The wallet rounds to two decimal places and uses short-scale suffixes from K through Qag (10^123), then scientific notation. Balances remain numeric. At large balances, differences below roughly 15 significant digits may round away.
 
-Rebirth starts at $1M and rises by 100× per rebirth through $1Sp, then grows quadratically. Treadmill prices triple per upgrade after Lunar ($1Qa). The final lab slot costs $5Qa and the Void trail $25Qa. Selling still pays 15 seconds of the unit's earnings.
+Rebirth starts at $1M and rises by 100× per rebirth through $1Sp, then grows quadratically. Treadmill upgrades range from $300 for Rally to $375Qa for Eclipse. Reactor costs $1M and gives +600 speed per second. The final lab slot costs $5Qa and the Void trail $25Qa. Selling still pays 15 seconds of the unit's earnings.

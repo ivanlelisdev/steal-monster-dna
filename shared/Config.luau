@@ -163,23 +163,41 @@ C.trails = palette(
 for i, p in { 150, 1500, 25000, 5e5, 1e7, 5e8, 25e9, 2e12, 250e12, 25e15 } do
 	C.trails[i].price = p
 end
-local prices = { 0, 300, 10000, 1e6, 250e6, 25e9, 10e12, 1e15 }
-local gains = { 2, 3, 4, 6, 8, 12, 16, 24, 30, 36, 44, 52, 60, 70, 80, 90, 100, 115, 130, 145, 160, 180, 200, 225 }
+local prices = {
+	0, 300, 2500, 10e3, 50e3, 250e3, 1e6, 5e6,
+	25e6, 100e6, 500e6, 2e9, 10e9, 50e9, 250e9, 1e12,
+	5e12, 25e12, 125e12, 625e12, 3e15, 15e15, 75e15, 375e15,
+}
+local gains = {
+	2, 5, 15, 40, 100, 250, 600, 1500,
+	3500, 8000, 20e3, 50e3, 125e3, 300e3, 750e3, 1.8e6,
+	4e6, 10e6, 25e6, 60e6, 150e6, 350e6, 800e6, 2e9,
+}
 for i, name in {
 	"Sprint", "Rally", "Nitro", "Turbo", "Pulse", "Voltage", "Reactor", "Lunar",
 	"Honeycomb", "Wildwood", "Carnival", "Treasure", "Riptide", "Glacier", "Inferno", "Venom",
 	"Fossil", "Samurai", "Sakura", "Kraken", "Phantom", "Celestial", "Chronos", "Eclipse",
 } do
-	C.treadmill[i] = { name = name, price = prices[i] or 1e15 * 3 ^ (i - 8), gain = gains[i] }
+	C.treadmill[i] = { name = name, price = prices[i], gain = gains[i] }
 end
+
+-- Convert the effective stat to studs/s. Each 100x biome jump gives 1.65x movement.
+function C.walkSpeed(stat)
+	if stat <= 20 then return stat end
+	if stat <= 100 then return 20 + (stat - 20) * 0.15 end
+	local speed = 32 * (stat / 100) ^ (math.log(1.65) / math.log(100))
+	if speed <= 240 then return speed end
+	return 240 + 60 * (1 - 240 / speed)
+end
+
 for i, name in { "Grasslands", "Desert", "Frozen Tundra", "Volcano", "Radioactive Wasteland" } do
-	local peak = ({ 32, 80, 128, 192, 280 })[i]
+	local target = 100 ^ i
 	C.zones[i] = {
 		name = name,
-		peakSpeed = peak,
-		recommendedSpeed = peak * 1.25,
+		recommendedSpeed = target,
+		peakSpeed = target / 1.25,
+		peakStuds = C.walkSpeed(target) / 1.25,
 		color = Color.fromHex(({ "7FDE4F", "FFC85E", "82EFFF", "FF6945", "BCFF43" })[i]),
-		speed = ({ 16, 32, 54, 80, 125 })[i],
 	}
 end
 for id, name in
@@ -278,8 +296,9 @@ function C.speed(d)
 end
 -- Match part of the runner's advantage so upgrades still buy escape distance.
 function C.chaseSpeed(zone, percent, runnerSpeed, t)
-	local base = C.zones[zone].speed
-	local speed = (base + 0.45 * math.max(0, runnerSpeed - base)) * (0.8 + percent / 250)
+	local biome = C.zones[zone]
+	local base = biome.peakSpeed * 0.58
+	local speed = (base + 0.45 * math.max(0, math.min(runnerSpeed, biome.recommendedSpeed) - base)) * (0.8 + percent / 250)
 	if zone == 2 and t % 2 < 0.45 then
 		speed *= 1.4
 	elseif zone == 3 then
@@ -289,7 +308,7 @@ function C.chaseSpeed(zone, percent, runnerSpeed, t)
 	elseif zone == 5 then
 		speed *= 1 + 0.26 * math.sin(6 * t)
 	end
-	return math.min(speed, C.zones[zone].peakSpeed)
+	return math.min(1, speed / biome.peakSpeed) * biome.peakStuds
 end
 -- Rows correspond to C.levels, columns to the six species in each biome.
 local odds = {

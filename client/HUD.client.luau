@@ -164,7 +164,7 @@ local function location(z)
 		top.Size = UDim2.fromOffset(320, biome and 72 or 47)
 		panel.Size = UDim2.fromOffset(310, biome and 64 or 39)
 		recommendation.Visible = biome ~= nil
-		recommendation.Text = biome and ("Recommended Speed: " .. biome.recommendedSpeed) or ""
+		recommendation.Text = biome and ("Recommended Speed: " .. num(biome.recommendedSpeed)) or ""
 	end
 	local t = now - entered
 	top.Visible = t < 3.3 and not active

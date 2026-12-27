@@ -266,7 +266,7 @@ function Hunt.step(p, root, now, dt)
 		if g.accelerating then
 			-- WalkSpeed is a target. Give a late runner time to reach the guardian's peak.
 			local velocity = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-			if t - g.accelerating < 1.25 and velocity.Magnitude < C.zones[zone].peakSpeed then return end
+			if t - g.accelerating < 1.25 and velocity.Magnitude < C.zones[zone].peakStuds then return end
 		elseif t < 3 then
 			return
 		end

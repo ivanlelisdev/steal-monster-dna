@@ -30,7 +30,7 @@ local function dismount(p, jump)
 	local hum = root.Parent:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.AutoRotate = true
-		hum.WalkSpeed = C.speed(p.data)
+		hum.WalkSpeed = C.walkSpeed(C.speed(p.data))
 		if jump and hum.Health > 0 then
 			local power = hum.UseJumpPower and hum.JumpPower or math.sqrt(2 * workspace.Gravity * hum.JumpHeight)
 			root.AssemblyLinearVelocity = Vector3.yAxis * power
@@ -278,7 +278,7 @@ local function step(player, p, dt, now, tickDue)
 	local d = p.data
 	p.tokens = math.min(12, p.tokens + dt * 8)
 	if root then
-		local speed = C.speed(d)
+		local speed = C.walkSpeed(C.speed(d))
 		hum.WalkSpeed = p.training and 0 or speed
 		local pos = root.Position
 		local z = Layout.zone(pos)
@@ -311,10 +311,15 @@ local function step(player, p, dt, now, tickDue)
 	if p.training and now >= p.nextGain then
 		p.nextGain = math.max(now, p.nextGain + 1)
 		local gain = C.treadmill[d.tier].gain
+		local before = C.speed(d)
 		d.speed += gain
 		p.dirty = true
-		if math.floor((d.speed - gain) / 20) < math.floor(d.speed / 20) then
-			p.send("toast", "Speed milestone • " .. math.floor(d.speed / 20) * 20)
+		for i = #C.zones, 1, -1 do
+			local zone = C.zones[i]
+			if before < zone.recommendedSpeed and C.speed(d) >= zone.recommendedSpeed then
+				p.send("toast", zone.name .. " • " .. C.num(zone.recommendedSpeed) .. " Speed reached!")
+				break
+			end
 		end
 		p.send("gain", gain)
 		if d.tutorial == 1 then
