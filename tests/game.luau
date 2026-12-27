@@ -118,7 +118,8 @@ for i = 1, 7 do
 	assert(not E.action(daily, "daily", nil, now + i * 86400, send))
 	assert(daily.dailyStep == i % 7 + 1 and daily.money == d.money + i * C.daily)
 end
-assert(C.treadmill[1].gain == 2)
+assert(C.treadmill[1].gain == 200 and C.treadmill[2].gain == 1000)
+assert(C.treadmill[7].gain == 2.5e6 and C.treadmill[24].gain == 500e15)
 assert(#C.treadmill == 24)
 for i = 2, #C.treadmill do
 	assert(C.treadmill[i].gain > C.treadmill[i-1].gain)
