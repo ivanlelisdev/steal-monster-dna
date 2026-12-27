@@ -1,10 +1,22 @@
 local Jaw = {}
 local mouths = {}
 
-function Jaw.bind(part, mesh, vertices, center, target)
+function Jaw.bind(part, target)
+	-- A fixed-size copy can still move vertices without storing editable topology per guardian.
+	local assets = game:GetService("AssetService")
+	local center = part.Position
+	local mesh = assert(assets:CreateEditableMeshAsync(part.MeshContent, { FixedSize = true }), "Mesh memory exhausted")
+	local ok, copy = pcall(assets.CreateMeshPartAsync, assets, Content.fromObject(mesh))
+	if not ok then
+		mesh:Destroy()
+		error(copy)
+	end
+	copy.TextureContent = part.TextureContent
+	part:ApplyMesh(copy)
+	copy:Destroy()
 	local points = {}
-	for index, id in vertices do
-		local i = index * 6
+	for index, id in mesh:GetVertices() do
+		local i = (index - 1) * 6
 		local open = Vector3.new(buffer.readi16(target, i), buffer.readi16(target, i+2), buffer.readi16(target, i+4))
 		points[id] = { mesh:GetPosition(id), open / 4096 - center }
 	end

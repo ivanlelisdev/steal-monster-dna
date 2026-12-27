@@ -111,6 +111,15 @@ while task.wait(1 / 20) do
 	end
 	local eye = camera.CFrame.Position
 	local t = os.clock()
+	-- Leave headroom for the next biome. Nearby pens reload at 75 studs.
+	for _, pet in tags:GetTagged("LabPet") do
+		local home = pet:GetAttribute("Home")
+		local skin = pet:FindFirstChild("Sculpt")
+		if skin and home and not near(eye, home, 150) then
+			skin:Destroy()
+			pet:SetAttribute("RequestedSculpt", nil)
+		end
+	end
 	-- Distant client meshes still need to follow their replicated chase roots.
 	for _, model in tags:GetTagged("Guardian") do
 		if model.PrimaryPart and model:FindFirstChild("Sculpt") and not near(eye, guardianOrigin(model).Position, 180) then

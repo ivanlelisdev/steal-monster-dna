@@ -62,15 +62,14 @@ return function(data, texture, uv)
 	for _, vertex in vertices do
 		edit:SetPosition(vertex, edit:GetPosition(vertex) - center)
 	end
-	local mesh = edit
-	if not data[8] then
-		mesh = assets:CreateEditableMeshAsync(Content.fromObject(edit), { FixedSize = true })
-		edit:Destroy()
-		assert(mesh, "Mesh memory exhausted")
-	end
-	local part = assets:CreateMeshPartAsync(Content.fromObject(mesh))
-	if data[8] then
-		require(script.Parent.GorillaJaw).bind(part, mesh, vertices, center, decode(data[8]))
+	local ok, mesh = pcall(assets.CreateEditableMeshAsync, assets, Content.fromObject(edit), { FixedSize = true })
+	edit:Destroy()
+	if not ok then error(mesh) end
+	assert(mesh, "Mesh memory exhausted")
+	local made, part = pcall(assets.CreateMeshPartAsync, assets, Content.fromObject(mesh))
+	if not made then
+		mesh:Destroy()
+		error(part)
 	end
 	local pivot = Vector3.new(table.unpack(data[2]))
 

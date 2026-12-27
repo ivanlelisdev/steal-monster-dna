@@ -67,6 +67,9 @@ local function install(machine, entry)
 	machine.ChildAdded:Connect(hide)
 	for _, p in machine:GetChildren() do hide(p) end
 	art.Parent = machine
+	art.AncestryChanged:Connect(function()
+		if art.Parent and not art:IsDescendantOf(game) then art:Destroy() end
+	end)
 end
 
 local function refresh(machine)

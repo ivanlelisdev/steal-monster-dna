@@ -7,7 +7,6 @@ local config = require(script.Parent.Config)
 local pending = {}
 local cache = {}
 local recent = {}
-local unavailable = false
 local building = false
 
 local function decode(str)
@@ -36,6 +35,7 @@ local partFrom = require(script.Parent.PackedMesh)
 local function release(template)
 	template.users -= 1
 	if template.users > 0 then return end
+	cache[template.id] = nil
 	for _, part in template.model:GetChildren() do
 		part.MeshContent.Object:Destroy()
 	end
@@ -47,7 +47,6 @@ local function trim(limit)
 	while #recent > limit do
 		local old = table.remove(recent, 1)
 		release(cache[old])
-		cache[old] = nil
 	end
 end
 
@@ -64,20 +63,16 @@ local function build(id)
 			warn(atlasNames[id] .. " texture unavailable, using baked vertex colors", atlas)
 		end
 	end
-	local template = { model = model, texture = texture, users = 1 }
+	local template = { id = id, model = model, texture = texture, users = 1 }
 	for i, data in parts do
 		local uv = uvs and decode(uvs[i])
-		if data[8] then
-			-- Cloning a MeshPart shares its EditableMesh. Only the mouth needs independent vertices.
-			template.mouth = function() return partFrom(data, texture, uv) end
-		else
-			local ok, part = pcall(partFrom, data, texture, uv)
-			if not ok then
-				release(template)
-				error(part)
-			end
-			part.Parent = model
+		if data[8] then template.mouth = decode(data[8]) end
+		local ok, part = pcall(partFrom, data, texture, uv)
+		if not ok then
+			release(template)
+			error(part)
 		end
+		part.Parent = model
 	end
 	model.Name = "Sculpt"
 	model.WorldPivot = CFrame.identity
@@ -85,20 +80,22 @@ local function build(id)
 end
 
 local function apply(model, template)
-	if not model.Parent or not model.PrimaryPart then
+	if not model:IsDescendantOf(game) or not model.PrimaryPart then
+		model:SetAttribute("RequestedSculpt", nil)
 		return
 	end
 	local skin = template.model:Clone()
 	template.users += 1
 	skin.Destroying:Once(function() release(template) end)
 	if template.mouth then
-		local ok, mouth = pcall(template.mouth)
-		if not ok or not model.Parent or not model.PrimaryPart then
-			if ok then mouth:Destroy() else warn("Gorilla mouth unavailable", mouth) end
+		local ok, err = pcall(require(script.Parent.GorillaJaw).bind, skin.Mouth, template.mouth)
+		if not ok or not model:IsDescendantOf(game) or not model.PrimaryPart then
+			if not ok then warn("Gorilla mouth unavailable", err) end
 			skin:Destroy()
+			model:SetAttribute("RequestedSculpt", nil)
+			model:SetAttribute("RetrySculptAt", os.clock() + 2)
 			return
 		end
-		mouth.Parent = skin
 	end
 	local mutation = model:GetAttribute("Mutation") or 1
 	if mutation > 1 then
@@ -132,11 +129,18 @@ local function apply(model, template)
 		end
 	end
 	skin.Parent = model
+	-- Server removal can detach the replicated parent without destroying client-only children.
+	skin.AncestryChanged:Connect(function()
+		if skin.Parent and not skin:IsDescendantOf(game) then
+			skin:Destroy()
+			model:SetAttribute("RequestedSculpt", nil)
+		end
+	end)
 end
 
 -- A request with only a species ID warms the cache during extraction.
 return function(model, id)
-	if unavailable or (model and model:GetAttribute("RequestedSculpt")) then
+	if model and (model:GetAttribute("RequestedSculpt") or os.clock() < (model:GetAttribute("RetrySculptAt") or 0)) then
 		return
 	end
 	id = if model then model:GetAttribute("DNA") else id
@@ -168,10 +172,11 @@ return function(model, id)
 			local waiting = pending[id]
 			pending[id] = nil
 			if not ok then
-				if not unavailable then
-					warn("Using standard mutant models", template)
+				warn("Sculpt unavailable", id, template)
+				for _, target in waiting do
+					target:SetAttribute("RetrySculptAt", os.clock() + 2)
+					target:SetAttribute("RequestedSculpt", nil)
 				end
-				unavailable = not atlasNames[id] and not tostring(template):find("memory")
 				return
 			end
 			cache[id] = template
