@@ -70,7 +70,7 @@ for i = 1, 40 do
 				end
 			end
 		elseif i == 1 or i == 6 or i == 11 or i == 31 then
-			assert(#skin:GetChildren() == (if i == 11 then 6 else 7))
+			assert(#skin:GetChildren() == (if i == 11 then 6 elseif i == 31 then 8 else 7))
 			if i == 11 then
 				assert(skin.Left and skin.Right and skin.RearLeft and skin.RearRight)
 			end
@@ -78,6 +78,20 @@ for i = 1, 40 do
 				assert(skin.Left and skin.Right and skin.RearLeft and skin.RearRight and skin.Tail)
 			elseif i == 31 then
 				assert(skin.ArmLeft and skin.ArmRight and skin.RearLeft and skin.RearRight and skin.Back)
+				assert(skin.Mouth and skin.Mouth.TextureContent ~= Content.none)
+				local other = M.make(31, 1)
+				other.Parent = workspace
+				local second = assert(other:WaitForChild("Sculpt", 3))
+				local mesh = skin.Mouth.MeshContent.Object
+				assert(mesh ~= second.Mouth.MeshContent.Object)
+				local closed = mesh:GetCenter()
+				M.animate(m, "run", 0)
+				M.animate(m, "run", 0.4)
+				assert((mesh:GetCenter() - closed).Magnitude > 0.01)
+				assert((second.Mouth.MeshContent.Object:GetCenter() - closed).Magnitude < 0.001)
+				M.animate(m, "idle", 0.5)
+				assert((mesh:GetCenter() - closed).Magnitude < 0.001)
+				other:Destroy()
 				m:ScaleTo(3.4)
 			end
 			for _, pose in { "idle", "walk", "run", "attack", "extract", "sleep", "celebrate", "idle" } do
@@ -87,6 +101,10 @@ for i = 1, 40 do
 					M.animate(m, pose, t, base)
 					local body = skin.Body
 					for _, part in skin:GetChildren() do
+						if part.Name == "Mouth" then
+							assert(part:GetPivot():FuzzyEq(skin.Head:GetPivot(), 0.001), pose)
+							continue
+						end
 						local rest = part:GetAttribute("Rest").Position - body:GetAttribute("Rest").Position
 						local delta = part:GetPivot().Position - body:GetPivot().Position
 						local frameOfReference = base

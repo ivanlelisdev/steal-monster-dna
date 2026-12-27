@@ -2,6 +2,7 @@ local Recipes = require(script.Parent:WaitForChild("Parts"))
 local Config = require(script.Parent:WaitForChild("Config"))
 local Models = {}
 local sculpt = game:GetService("RunService"):IsClient() and require(script.Parent:WaitForChild("Sculpt"))
+local gorillaJaw = sculpt and require(script.Parent:WaitForChild("GorillaJaw"))
 
 function Models.make(id, mutation)
 	local model = Instance.new("Model")
@@ -118,28 +119,54 @@ local function spriglet(skin, base, scale, pose, t, stride)
 	end
 end
 
+-- GiantGorillaHero, frames 10–20 at 30 fps. Sample by time even on distant rigs.
+local opening = { 0, 0.035, 0.128, 0.262, 0.419, 0.583, 0.736, 0.86, 0.943, 0.987, 1 }
+local function gorillaRoar(skin, pose, t)
+	local start = skin:GetAttribute("RoarStart")
+	if pose ~= "run" then
+		if start then skin:SetAttribute("RoarStart", nil) end
+		return 0
+	end
+	if not start then
+		start = t
+		skin:SetAttribute("RoarStart", t)
+	end
+	local frame = math.clamp((t - start) * 30, 0, #opening - 1)
+	local i = math.min(math.floor(frame) + 1, #opening - 1)
+	return opening[i] + (opening[i + 1] - opening[i]) * (frame - i + 1)
+end
+
 -- The long forearms reach forward at rest. Swing forward from the
 -- shoulder and back from the opposite hip, keeping the planted pair down.
 local function bracedStride(skin, base, scale, pose, t, step, weight)
+	local mouth = skin:FindFirstChild("Mouth")
+	local gap = mouth and gorillaRoar(skin, pose, t) or 0
 	local stride = math.sin(t * step * 0.73) * weight
+	if mouth and pose == "run" then stride *= gap end
 	local breath = math.sin(t * 2)
 	local reaction = pose == "extract" and math.sin(18 * t) or 0
-	local roar = pose == "attack" and (1 + math.sin(9 * t)) * 0.5 or 0
+	local roar = not mouth and pose == "attack" and (1 + math.sin(9 * t)) * 0.5 or 0
 	local cheer = pose == "celebrate" and math.sin(4 * t) ^ 2 or 0
 	if pose == "slam" then
 		-- Entrance weight is progress to contact. Both fists plant together.
 		roar = 2.5 * (1 - weight^4)
 		weight = 1
 	end
-	local nod = pose == "sleep" and -0.19 or 0.035 * breath + 0.16 * roar + 0.12 * cheer
+	local nod = pose == "sleep" and -0.19 or 0.035 * breath + 0.16 * roar + 0.12 * cheer + 0.06 * gap
 	local look = (0.13 - 0.092 * weight) * math.sin(t * 1.25)
 	local chest = CFrame.new(skin.Body:GetAttribute("Rest").Position * scale)
 	local torso = base * chest * CFrame.Angles(0.021 * breath, 0, 0.026 * reaction) * chest:Inverse()
 	for _, part in skin:GetChildren() do
+		if part == mouth then continue end
 		local rest = CFrame.new(part:GetAttribute("Rest").Position * scale)
 		local name = part.Name
 		if name == "Head" then
-			part:PivotTo(torso * rest * CFrame.Angles(nod, look, 0.056 * reaction))
+			local skull = torso * rest * CFrame.Angles(nod, look, 0.056 * reaction)
+			part:PivotTo(skull)
+			if mouth then
+				mouth:PivotTo(skull)
+				gorillaJaw.open(mouth, gap)
+			end
 		elseif name == "Body" or name == "Back" then
 			part:PivotTo(torso * rest)
 		elseif name == "Tail" then
@@ -148,6 +175,7 @@ local function bracedStride(skin, base, scale, pose, t, step, weight)
 			local arm = not name:match("^Rear")
 			local side = name:match("Left$") and 1 or -1
 			local lift = math.max(0, stride * side * (arm and 1 or -1))
+			if mouth then lift *= lift end
 			local reach = lift * (pose == "run" and 0.32 or 0.18)
 			local angle = arm and (reach + 0.28 * roar + 0.45 * cheer) or -reach
 			part:PivotTo(base * rest * CFrame.Angles(angle, 0, 0))

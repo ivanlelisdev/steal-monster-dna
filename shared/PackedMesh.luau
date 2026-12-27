@@ -7,7 +7,7 @@ end
 return function(data, texture, uv)
 	local edit = assert(assets:CreateEditableMesh(), "Mesh memory exhausted")
 	local coords, triangles = decode(data[4]), decode(data[5])
-	local rgb = not texture and data[7] and decode(data[7])
+	local rgb = not texture and data[7] and data[7] ~= "" and decode(data[7])
 	local vertices, colors = {}, {}
 	for i = 0, buffer.len(coords) - 1, 6 do
 		local v = Vector3.new(buffer.readi16(coords, i), buffer.readi16(coords, i + 2), buffer.readi16(coords, i + 4))
@@ -30,7 +30,8 @@ return function(data, texture, uv)
 		end
 		return uvIds[key]
 	end
-	local normals = data[6] and decode(data[6])
+	-- Moving lips need automatically recomputed normals.
+	local normals = not data[8] and data[6] and decode(data[6])
 	local ids = {}
 	local function normal(i)
 		local v = Vector3.new(buffer.readi8(normals, i), buffer.readi8(normals, i + 1), buffer.readi8(normals, i + 2))
@@ -61,10 +62,16 @@ return function(data, texture, uv)
 	for _, vertex in vertices do
 		edit:SetPosition(vertex, edit:GetPosition(vertex) - center)
 	end
-	local fixed = assets:CreateEditableMeshAsync(Content.fromObject(edit), { FixedSize = true })
-	edit:Destroy()
-	assert(fixed, "Mesh memory exhausted")
-	local part = assets:CreateMeshPartAsync(Content.fromObject(fixed))
+	local mesh = edit
+	if not data[8] then
+		mesh = assets:CreateEditableMeshAsync(Content.fromObject(edit), { FixedSize = true })
+		edit:Destroy()
+		assert(mesh, "Mesh memory exhausted")
+	end
+	local part = assets:CreateMeshPartAsync(Content.fromObject(mesh))
+	if data[8] then
+		require(script.Parent.GorillaJaw).bind(part, mesh, vertices, center, decode(data[8]))
+	end
 	local pivot = Vector3.new(table.unpack(data[2]))
 
 	part.Name = data[1]

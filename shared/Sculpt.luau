@@ -14,7 +14,7 @@ local function decode(str)
 	return encoding:Base64Decode(buffer.fromstring(str))
 end
 
-local atlasNames = { [34] = "Dragon", [35] = "Behemoth" }
+local atlasNames = { [31] = "Gorilla", [34] = "Dragon", [35] = "Behemoth" }
 local function loadAtlas(name)
 	local chunks = {}
 	for _, source in geometry:GetChildren() do
@@ -31,6 +31,26 @@ end
 
 local partFrom = require(script.Parent.PackedMesh)
 
+-- A cached template and every visible clone share the same editable assets.
+-- Release them immediately after the last user, even during rapid index scrolling.
+local function release(template)
+	template.users -= 1
+	if template.users > 0 then return end
+	for _, part in template.model:GetChildren() do
+		part.MeshContent.Object:Destroy()
+	end
+	if template.texture then template.texture.Object:Destroy() end
+	template.model:Destroy()
+end
+
+local function trim(limit)
+	while #recent > limit do
+		local old = table.remove(recent, 1)
+		release(cache[old])
+		cache[old] = nil
+	end
+end
+
 local function build(id)
 	local source = assert(geometry:WaitForChild(tostring(id), 15), "Missing geometry")
 	local parts = http:JSONDecode(source.Value)
@@ -44,19 +64,42 @@ local function build(id)
 			warn(atlasNames[id] .. " texture unavailable, using baked vertex colors", atlas)
 		end
 	end
+	local template = { model = model, texture = texture, users = 1 }
 	for i, data in parts do
-		partFrom(data, texture, uvs and decode(uvs[i])).Parent = model
+		local uv = uvs and decode(uvs[i])
+		if data[8] then
+			-- Cloning a MeshPart shares its EditableMesh. Only the mouth needs independent vertices.
+			template.mouth = function() return partFrom(data, texture, uv) end
+		else
+			local ok, part = pcall(partFrom, data, texture, uv)
+			if not ok then
+				release(template)
+				error(part)
+			end
+			part.Parent = model
+		end
 	end
 	model.Name = "Sculpt"
 	model.WorldPivot = CFrame.identity
-	return model
+	return template
 end
 
 local function apply(model, template)
 	if not model.Parent or not model.PrimaryPart then
 		return
 	end
-	local skin = template:Clone()
+	local skin = template.model:Clone()
+	template.users += 1
+	skin.Destroying:Once(function() release(template) end)
+	if template.mouth then
+		local ok, mouth = pcall(template.mouth)
+		if not ok or not model.Parent or not model.PrimaryPart then
+			if ok then mouth:Destroy() else warn("Gorilla mouth unavailable", mouth) end
+			skin:Destroy()
+			return
+		end
+		mouth.Parent = skin
+	end
 	local mutation = model:GetAttribute("Mutation") or 1
 	if mutation > 1 then
 		for _, part in skin:GetChildren() do
@@ -102,7 +145,7 @@ return function(model, id)
 	end
 	if model then model:SetAttribute("RequestedSculpt", true) end
 	if cache[id] then
-		if model then apply(model, cache[id]) end
+		if model then task.spawn(apply, model, cache[id]) end
 	elseif pending[id] then
 		if model then table.insert(pending[id], model) end
 	else
@@ -112,7 +155,15 @@ return function(model, id)
 				task.wait()
 			end
 			building = true
+			-- Free the oldest template before allocating the next guardian's mesh and atlas.
+			-- Large textured guardians need the temporary allocation during fixed-size conversion.
+			trim(if atlasNames[id] or atlasNames[recent[#recent]] then 0 else 2)
 			local ok, template = pcall(build, id)
+			if not ok and tostring(template):lower():find("memory") then
+				trim(0)
+				task.wait()
+				ok, template = pcall(build, id)
+			end
 			building = false
 			local waiting = pending[id]
 			pending[id] = nil
@@ -125,13 +176,8 @@ return function(model, id)
 			end
 			cache[id] = template
 			table.insert(recent, id)
-			if #recent > 3 then
-				local old = table.remove(recent, 1)
-				cache[old]:Destroy()
-				cache[old] = nil
-			end
 			for _, target in waiting do
-				apply(target, template)
+				task.spawn(apply, target, template)
 			end
 		end)
 	end
