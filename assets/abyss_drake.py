@@ -46,7 +46,7 @@ def tube(n,path,h,N=12,bev=.025,axis=(0,1,0)):
 def orb(n,p,r,h,sub=4):
  b.ops.mesh.primitive_ico_sphere_add(subdivisions=sub);o=b.context.object;o.name=n;o.parent=j;o.location=V(p)-j.location;o.scale=r;o.data.materials.append(mat(h));return o
 
-import sys
+import sys, tempfile
 violet='533996';iris='764ECD';blue='2854A7';deep='302358';teal='039BAC';light='83F688'
 lime='ADE936';acid='C4FB08';ink='151023';ivory='FFF1D3'
 def sweep(name,path,h,axis=(0,1,0)):
@@ -80,9 +80,6 @@ sweep('Belly',[(-2.95,0,2.33,.48,.45),(-2,0,2.16,.9,.67),(0,0,2.22,1.15,.72),(1.
 for i,(x,z,r) in enumerate([(-2.06,2.67,.94),(-.96,2.81,1.04),(.19,3.09,1.17),(1.32,3.39,1.27),(2.25,3.62,1.09)]):
  sweep('Mantle',[ (x-1.14,0,z-.28,r*.47,.49),(x-.62,0,z-.08,r,.94*r),(x+.42,0,z+.06,r*1.09,r),(x+.56,0,z+.07,r*.97,.93*r)],violet if i%2==0 else '493492')
 for d in [-1,1]:
- for i in range(4):
-  x=.24-i*.279
-  sweep('Gill',[(x,d*1.105,3.69-i*.12,.012),(x-.21,d*1.232,3.29-i*.115,.058),(x-.24,d*1.217,2.98-i*.126,.051),(x-.18,d*1.139,2.72-i*.147,.01)],ink)
  for i in range(3):
   # A short row of luminous lateral-line markings behind the gills.
   orb('Photophore',(-.99-i*.29,d*(1.12-.033*i),3.039-.085*i),(.095-.012*i,.051,.047),'50E990').rotation_euler.y=-.35
@@ -141,57 +138,111 @@ for d,side in [(-1,'Left'),(1,'Right')]:
 
 joint('Head',(2.43,0,3.61))
 head=j
-def shell(name,rows,color):
- # Broad dorsal crown with a crisp overhang along the bite line.
- vs=[];fs=[];N=40
- for i,(x,r,base,top) in enumerate(rows):
+# Crown, orbital shelf, cheek, lip, gum and palate share one continuous surface.
+# x, half width, crown, brow edge, cheek boundary, bite line, socket depth
+stations=[
+ (1.68,.94,4.28,4.08,3.41,3.11,0),
+ (2.284,1.429,4.932,4.55,3.46,3.024,0),
+ (2.962,1.562,5.146,4.79,3.475,3.055,0),
+ (3.26,1.54,5.21,4.84,3.428,3.18,.035),
+ (3.48,1.56,5.25,4.79,3.56,3.24,.25),
+ (3.91,1.55,5.26,4.672,3.843,3.39,.39),
+ (4.27,1.50,5.22,4.451,4.033,3.51,.325),
+ (4.52,1.45,5.17,4.33,4.115,3.642,.103),
+ (4.69,1.41,5.167,4.49,4.251,3.74,.015),
+ (5.03,1.31,5.122,4.619,4.32,3.788,0),
+ (5.47,1.16,5.044,4.59,4.31,3.828,0),
+ (5.89,.883,4.929,4.488,4.26,3.793,0),
+ (6.185,.57,4.823,4.396,4.19,3.753,0),
+ (6.337,.273,4.758,4.327,4.156,3.681,0),
+ (6.383,0,4.737,4.293,4.145,3.67,0)]
+vs=[];fs=[];zones=[]
+for i,(x,w,top,brow,cheek,lip,depth) in enumerate(stations):
+ profile=[(0,top),(.48*w,top-.022),(.79*w,top-.115),
+          (.95*w,min(top-.065,brow+.19)),(w+depth*.27,min(top-.099,brow+.115)),(w+depth*.27,brow+.01),
+          (.998*w,brow-.033),(w-depth*1.25,brow-.061),
+          (w-depth,(brow+cheek)*.5),(w-depth*.35,cheek+.061),
+          (w,cheek),(.999*w,cheek-.082),(.972*w,lip+.128),
+          (.941*w,lip+.025),(.882*w,lip),(.84*w,lip+.034),
+          (.78*w,lip+.076),(.65*w,lip+.115),(.49*w,lip+.15),(0,lip+.196)]
+ N=2*(len(profile)-1)
+ # Wrap the entire lip around the nose and weld matching rows at the midline.
+ roll=max(0,(x-5.47)/.913)
+ offsets=[-.175,.023,.224,.346,.399,.425,.431,.428,.421,.4,.367,.337,.102,-.073,-.27,-.323,-.396,-.44,-.55,-.665]
+ profile3=[(x+roll*offsets[k]*.85,y,z+roll*.048) for k,(y,z) in enumerate(profile)]
+ vs.extend((u,-y,z) for u,y,z in profile3)
+ vs.extend(profile3[-2:0:-1])
+ if i:
   for k in range(N):
-   a=k*2*pi/N
-   z=sin(a)
-   vs.append((x,r*cos(a),base+(top-base)*(max(0,z)**1.32+.085*min(z,0))))
-   if i:
-    u=i*N+k;v=i*N+(k+1)%N
-    fs.append((u-N,v-N,v,u))
- fs.extend([list(reversed(range(N))),list(range(len(vs)-N,len(vs)))])
- o=obj(name,vs,fs,color)
- mod=o.modifiers.new('Crown','SUBSURF');mod.levels=mod.render_levels=3
-shell('Shark skull',[(2.07,.64,3.31,4.09),(2.55,1.23,3.16,4.89),(3.18,1.49,3.29,5.14),(3.82,1.52,3.58,5.22),(4.55,1.41,3.86,5.19),(5.4,1.12,4.03,5.1),(6.07,.79,4.08,4.97),(6.2,.26,4.13,4.81),(6.22,.04,4.45,4.71)],violet)
-shell('Countershade',[(2.65,.8,3.14,3.79),(3.28,1.39,3.15,3.8),(3.72,1.52,3.34,3.86),(4.29,1.55,3.59,4.25),(4.93,1.52,3.68,4.66),(5.52,1.37,3.77,4.68),(6.07,1.03,3.84,4.705),(6.24,.18,4.23,4.62)],lime)
-orb('Palate',(4.51,0,3.688),(1.335,1.153,.167),'40102A').rotation_euler.y=-.105
-throat=orb('Throat',(3.81,0,3.24),(.684,1.031,.51),'421223')
-def tooth(x,y,z,length):
- sweep('Blade tooth',[(x,y,z,.087,.254),(x,y,z-length*.13,.083,.239),(x-.04,y,z-length*.63,.063,.104),(x-.122,y,z-length,.005,.009)],ivory)
+   u=i*N+k;v=i*N+(k+1)%N
+   fs.append((u-N,v-N,v,u))
+   l=min(k,N-1-k)
+   zones.append(3 if l>=16 else 2 if l>=14 else 1 if l>=10 else 0)
+fs.append(list(reversed(range(N))))
+skull=obj('Orbital crown',vs,fs,violet)
+for color in [lime,'762035','3A1021']:skull.data.materials.append(mat(color))
+for poly,index in zip(skull.data.polygons,zones):poly.material_index=index
+skull.modifiers.new('Continuous nose','WELD').merge_threshold=.0001
+mod=skull.modifiers.new('Face contours','SUBSURF');mod.levels=mod.render_levels=4
+# Dimple both nares directly into the smoothed bridge.
+b.context.view_layer.objects.active=skull
+b.ops.object.modifier_apply(modifier='Continuous nose')
+b.ops.object.modifier_apply(modifier=mod.name)
+skull.data.materials.append(mat(ink))
+def slit(x,y,z):
+ if abs(y)<1.15 or x>3.24 or x<2 or not 3.45<z<4.82:return 10
+ return min(((x-2.94+i*.208-.122*t*t)/.048)**2+t*t
+            for i in range(4) for t in [(z-4.18+i*.055)/.508])
+shadows=skull.data.attributes.new('GillDepth','FLOAT','POINT')
+for v in skull.data.vertices:
+ x,y,z=v.co+head.location
+ groove=slit(x,y,z)
+ shadows.data[v.index].value=max(0,min(1,(1-groove)*1.8))
+ if groove<2:
+  v.co.y-=math.copysign(1,y)*(.093*math.exp(-groove*1.94)-.018*math.exp(-((groove-1)**2)*6))
+ if abs(y)<.95 or x<4.7 or z<4.41:continue
+ u=(x-5.169)/.164
+ r=u*u+((z-4.491+.054*u)/.095)**2
+ v.co.y-=math.copysign(.118*math.exp(-r*1.52)-.025*math.exp(-((r-1)**2)*2),y)
+for face in skull.data.polygons:
+ x,y,z=face.center+head.location
+ u=(x-5.169)/.164
+ if abs(y)>.95 and u*u+((z-4.491+.054*u)/.095)**2<.62:face.material_index=4
+throat=orb('Throat',(3.79,0,3.28),(.708,1.057,.51),'461228')
+def tooth(x,y,z,length,width=.236,angle=0):
+ o=sweep('Blade tooth',[(x,y,z,.094,width),(x,y,z-length*.19,.102,width),(x-.031,y,z-length*.61,.073,width*.57),(x-.137,y,z-length,.004,.006)],ivory)
+ if angle:
+  from mathutils import Matrix
+  center=V((x,y,z))-j.location
+  for v in o.data.vertices:v.co=center+Matrix.Rotation(angle,3,'Z')@(v.co-center)
 for d in [-1,1]:
- orb('Orbit',(3.92,d*1.368,4.399),(.547,.175,.37),ink).rotation_euler.y=.225
- orb('Iris',(3.993,d*1.515,4.373),(.279,.06,.255),'B0CC1E')
- orb('Pupil',(4.06,d*1.565,4.43),(.201,.052,.204),ink)
- orb('Glint',(4.123,d*1.61,4.46),(.077,.036,.079),'FFFFFF')
- sweep('Supraorbital keel',[(2.92,d*1.01,4.77,.022),(3.31,d*1.308,4.898,.124),(3.77,d*1.478,4.795,.168),(4.344,d*1.48,4.472,.118),(4.607,d*1.29,4.342,.017)],violet)
- sweep('Canthus',[(3.249,d*1.365,4.839,.026),(3.84,d*1.55,4.625,.107),(4.518,d*1.442,4.294,.026)],ink)
- orb('Nostril',(5.21,d*1.029,4.562),(.134,.128,.062),deep).rotation_euler=(d*.74,.44,0)
- for x,y,z in [(3.89,1.28,3.57),(4.41,1.24,3.69),(4.94,1.121,3.788),(5.435,.875,3.852),(5.827,.57,3.912)]:
-  tooth(x,y*d,z,.55)
+ orb('Orbit',(3.958,d*1.23,4.448),(.54,.302,.405),'180F29').rotation_euler.y=.224
+ orb('Iris',(4.007,d*1.47,4.369),(.26,.094,.245),'B6DE1F')
+ orb('Pupil',(4.069,d*1.529,4.398),(.191,.056,.184),'1D1028')
+ orb('Glint',(4.148,d*1.582,4.443),(.066,.025,.071),'FFFFFF')
+ for x,y,z,h,w,a in [(3.96,1.232,3.55,.406,.18,0),(4.423,1.204,3.762,.488,.248,.08),(4.94,1.074,3.93,.571,.253,.22),(5.428,.91,3.931,.548,.243,.37),(5.763,.585,3.934,.533,.218,.75),(5.929,.228,3.885,.475,.199,1.37)]:
+  tooth(x,y*d,z,h,w,-d*a)
 joint('Jaw',(3.15,0,3.37))
 jaw=j
-sweep('Mandible',[(2.79,0,3.39,.74,.5),(3.16,0,3.16,1.13,.51),(4.32,0,3.15,1.215,.491),(5.41,0,3.29,.89,.46),(5.76,0,3.48,.45,.26)],lime)
-orb('Lower gum',(4.413,0,3.497),(1.235,1.013,.212),'651832').rotation_euler.y=-.117
-orb('Tongue',(4.31,0,3.59),(.905,.799,.249),'DB364A')
+sweep('Mandible',[(2.79,0,3.39,.74,.5),(3.16,0,3.16,1.13,.51),(4.32,0,3.15,1.215,.491),(5.41,0,3.358,.936,.479),(5.696,0,3.472,.632,.374),(5.827,0,3.564,.293,.259)],lime)
+orb('Lower gum',(4.433,0,3.571),(1.253,1.015,.242),'651832').rotation_euler.y=-.117
+orb('Tongue',(4.39,0,3.65),(.958,.854,.296),'DB364A')
 for d in [-1,1]:
  sweep('Jaw hinge',[(2.68,d*1.25,3.59,.08),(3.1,d*1.277,3.35,.421),(3.64,d*1.132,3.01,.34),(4.21,d,2.97,.085)],'9AEA39')
- for x,y in [(4.214,1.035),(4.731,.94),(5.254,.71)]:tooth(x,d*y,3.46,-.441)
-drip=sweep('Venom',[(5.49,-.33,3.15,.17),(5.5,-.33,2.87,.063),(5.51,-.33,2.48,.046),(5.51,-.33,2.32,.165),(5.51,-.33,2.18,.072),(5.51,-.33,2.17,.014)],acid)
+ for x,y in [(4.214,1.035),(4.731,.94),(5.254,.71)]:tooth(x,d*y,3.474,-.441,.202)
+drip=sweep('Venom',[(5.49,-.18,3.15,.17),(5.5,-.18,2.87,.063),(5.51,-.18,2.48,.046),(5.51,-.18,2.32,.165),(5.51,-.18,2.18,.072),(5.51,-.18,2.17,.014)],acid)
 # Keep the falling drop vertical while its anchor follows the chin.
-anchor=V((5.49,-.33,3.15))-jaw.location
+anchor=V((5.49,-.18,3.15))-jaw.location
 for v in drip.data.vertices:v.co-=anchor
 drip.location=anchor
-head.rotation_euler.y=-.11
+head.rotation_euler.y=.005
 driver=drip.driver_add('rotation_euler',1).driver
 v=driver.variables.new();v.name='pitch';v.type='TRANSFORMS'
 v.targets[0].id=jaw;v.targets[0].transform_type='ROT_Y';v.targets[0].transform_space='WORLD_SPACE'
 driver.expression='-pitch'
 jaw.parent=head
 jaw.location-=head.location
-for f,v in [(1,0),(10,0),(20,43),(27,39),(36,42),(54,42),(66,0)]:
+for f,v in [(1,0),(10,0),(20,38),(27,36),(36,38),(54,38),(66,0)]:
  jaw.rotation_euler.y=math.radians(v)
  jaw.keyframe_insert('rotation_euler',frame=f)
  throat.scale.z=.51+v/43*.24
@@ -216,7 +267,13 @@ for h,m in mats.items():
  if web:
   ramp.color_ramp.elements[0].color=(.005,.32,.24,1)
   ramp.color_ramp.elements.new(.63).color=(*m.diffuse_color[:3],1)
- link(sep.outputs['Z'],ramp.inputs[0]);link(ramp.outputs[0],shader.inputs['Base Color'])
+ link(sep.outputs['Z'],ramp.inputs[0])
+ color=ramp.outputs[0]
+ if h==violet:
+  attr=new('ShaderNodeAttribute');attr.attribute_name='GillDepth'
+  shading=new('ShaderNodeMixRGB');shading.inputs[2].default_value=(.009,.003,.023,1)
+  link(attr.outputs['Fac'],shading.inputs[0]);link(color,shading.inputs[1]);color=shading.outputs[0]
+ link(color,shader.inputs['Base Color'])
  grain=new('ShaderNodeTexNoise');grain.inputs['Scale'].default_value=130;grain.inputs['Detail'].default_value=2
  link(tex.outputs['Object'],grain.inputs[0])
  bump=new('ShaderNodeBump');bump.inputs['Strength'].default_value=.115;bump.inputs['Distance'].default_value=.0016
@@ -267,7 +324,7 @@ b.context.view_layer.objects.active=jaw
 sc.render.filepath='//AbyssPreview.png'
 sc.render.resolution_x=1560;sc.render.resolution_y=1080
 sc.render.resolution_percentage=int(sys.argv[1]) if len(sys.argv)>1 else 100
-sc.cycles.samples=12 if sc.render.resolution_percentage==100 else 3
+sc.cycles.samples=9 if sc.render.resolution_percentage==100 else 3
 b.context.preferences.filepaths.save_version=0
 path=str(out/'AbyssDrake.blend')
 b.ops.wm.save_as_mainfile(filepath=path,compress=True)
@@ -275,7 +332,7 @@ b.ops.wm.open_mainfile(filepath=path)
 sc=b.context.scene
 jaw=b.data.objects['Jaw']
 assert jaw.parent.name=='Head'
-for f,a in [(1,0),(20,43),(66,0)]:
+for f,a in [(1,0),(20,38),(66,0)]:
  sc.frame_set(f)
  assert abs(math.degrees(jaw.rotation_euler.y)-a)<.001
 graph=b.context.evaluated_depsgraph_get()
@@ -290,9 +347,18 @@ for frame in range(1,67):
  assert (jaw.matrix_world.translation-jaw.parent.matrix_world@jaw.location).length<.0001
 cam=sc.camera
 pos=cam.location.copy();angle=cam.rotation_euler.copy();width=cam.data.ortho_scale
+if 'check' in sys.argv:
+ sc.render.resolution_x=720;sc.render.resolution_y=650
+ for label,pos in [('Front',(67,0,12)),('Profile',(12,-60,12)),('Angle',(57,-42,14))]:
+  view(pos,(12,0,10.7),18)
+  for f in [1,20]:
+   sc.frame_set(f);sc.render.filepath=str(Path(tempfile.gettempdir())/('Drake'+label+str(f)+'.png'));b.ops.render.render(write_still=True)
+ raise SystemExit
 view((43,-56,12),(12,0,10.58),18.5)
-sc.render.resolution_x=900;sc.render.resolution_y=800
+sc.render.resolution_x=980;sc.render.resolution_y=880
 render('AbyssFace',20)
+view((65,0,12),(12,0,10.55),19)
+render('AbyssFront',1)
 cam.location=pos;cam.rotation_euler=angle;cam.data.ortho_scale=width
 sc.render.resolution_x=1560;sc.render.resolution_y=1080
 render('AbyssChase',20)
