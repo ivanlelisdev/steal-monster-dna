@@ -154,38 +154,48 @@ def shell(name,rows,color):
     fs.append((u-N,v-N,v,u))
  fs.extend([list(reversed(range(N))),list(range(len(vs)-N,len(vs)))])
  o=obj(name,vs,fs,color)
- o.modifiers.new('Crown','SUBSURF').levels=2
-shell('Shark skull',[(2.07,.64,3.31,4.09),(2.55,1.23,3.16,4.89),(3.18,1.49,3.29,5.21),(3.82,1.52,3.58,5.026),(4.55,1.41,3.86,4.73),(5.4,1.06,3.97,4.5),(6.23,.59,4.01,4.29),(6.53,.09,4.06,4.12)],violet)
-shell('Countershade',[(2.65,.8,3.14,3.79),(3.28,1.39,3.15,3.8),(3.72,1.52,3.34,3.86),(4.29,1.46,3.59,4.03),(4.93,1.32,3.68,4.27),(5.52,1.03,3.77,4.21),(6.17,.61,3.84,4.12),(6.49,.08,4.01,4.08)],lime)
+ mod=o.modifiers.new('Crown','SUBSURF');mod.levels=mod.render_levels=3
+shell('Shark skull',[(2.07,.64,3.31,4.09),(2.55,1.23,3.16,4.89),(3.18,1.49,3.29,5.14),(3.82,1.52,3.58,5.22),(4.55,1.41,3.86,5.19),(5.4,1.12,4.03,5.1),(6.07,.79,4.08,4.97),(6.2,.26,4.13,4.81),(6.22,.04,4.45,4.71)],violet)
+shell('Countershade',[(2.65,.8,3.14,3.79),(3.28,1.39,3.15,3.8),(3.72,1.52,3.34,3.86),(4.29,1.55,3.59,4.25),(4.93,1.52,3.68,4.66),(5.52,1.37,3.77,4.68),(6.07,1.03,3.84,4.705),(6.24,.18,4.23,4.62)],lime)
 orb('Palate',(4.51,0,3.688),(1.335,1.153,.167),'40102A').rotation_euler.y=-.105
-orb('Throat',(3.82,0,3.19),(.666,1.022,.584),'421223')
+throat=orb('Throat',(3.81,0,3.24),(.684,1.031,.51),'421223')
 def tooth(x,y,z,length):
  sweep('Blade tooth',[(x,y,z,.087,.254),(x,y,z-length*.13,.083,.239),(x-.04,y,z-length*.63,.063,.104),(x-.122,y,z-length,.005,.009)],ivory)
 for d in [-1,1]:
- orb('Orbit',(4,d*1.38,4.19),(.56,.17,.32),ink).rotation_euler.y=.28
- orb('Iris',(4.09,d*1.526,4.173),(.241,.057,.222),acid)
- orb('Pupil',(4.161,d*1.57,4.222),(.132,.052,.156),ink)
- orb('Glint',(4.217,d*1.623,4.27),(.052,.026,.054),'FFFFFF')
- sweep('Supraorbital keel',[(2.98,d*1.02,4.85,.028),(3.32,d*1.26,4.83,.171),(3.75,d*1.415,4.686,.229),(4.344,d*1.46,4.342,.142),(4.737,d*1.236,4.196,.047)],iris)
- sweep('Canthus',[(3.21,d*1.23,4.61,.03),(3.84,d*1.526,4.488,.096),(4.45,d*1.432,4.243,.038)],ink)
- orb('Nostril',(5.19,d*1.092,4.19),(.145,.085,.077),deep).rotation_euler.y=.36
- sweep('Lip ridge',[(3.56,d*1.434,3.345,.014),(4.1,d*1.447,3.667,.116),(4.55,d*1.39,3.819,.141),(5.02,d*1.218,3.938,.116),(5.841,d*.732,3.966,.064),(6.41,d*.155,4.01,.02)],lime)
+ orb('Orbit',(3.92,d*1.368,4.399),(.547,.175,.37),ink).rotation_euler.y=.225
+ orb('Iris',(3.993,d*1.515,4.373),(.279,.06,.255),'B0CC1E')
+ orb('Pupil',(4.06,d*1.565,4.43),(.201,.052,.204),ink)
+ orb('Glint',(4.123,d*1.61,4.46),(.077,.036,.079),'FFFFFF')
+ sweep('Supraorbital keel',[(2.92,d*1.01,4.77,.022),(3.31,d*1.308,4.898,.124),(3.77,d*1.478,4.795,.168),(4.344,d*1.48,4.472,.118),(4.607,d*1.29,4.342,.017)],violet)
+ sweep('Canthus',[(3.249,d*1.365,4.839,.026),(3.84,d*1.55,4.625,.107),(4.518,d*1.442,4.294,.026)],ink)
+ orb('Nostril',(5.21,d*1.029,4.562),(.134,.128,.062),deep).rotation_euler=(d*.74,.44,0)
  for x,y,z in [(3.89,1.28,3.57),(4.41,1.24,3.69),(4.94,1.121,3.788),(5.435,.875,3.852),(5.827,.57,3.912)]:
   tooth(x,y*d,z,.55)
 joint('Jaw',(3.15,0,3.37))
 jaw=j
 sweep('Mandible',[(2.79,0,3.39,.74,.5),(3.16,0,3.16,1.13,.51),(4.32,0,3.15,1.215,.491),(5.41,0,3.29,.89,.46),(5.76,0,3.48,.45,.26)],lime)
 orb('Lower gum',(4.413,0,3.497),(1.235,1.013,.212),'651832').rotation_euler.y=-.117
-orb('Tongue',(4.31,0,3.59),(.905,.746,.215),'DB364A')
+orb('Tongue',(4.31,0,3.59),(.905,.799,.249),'DB364A')
 for d in [-1,1]:
- sweep('Jaw hinge',[(2.78,d*1.24,3.71,.061),(3.1,d*1.22,3.39,.42),(3.64,d*1.132,3.01,.25),(4.21,d,2.97,.045)],'9AEA39')
- for x,y in [(4.335,1.01),(4.845,.94),(5.322,.66)]:tooth(x,d*y,3.46,-.417)
-sweep('Venom',[(5.49,-.33,3.15,.17),(5.5,-.33,2.87,.063),(5.51,-.33,2.48,.046),(5.51,-.33,2.32,.165),(5.51,-.33,2.18,.072),(5.51,-.33,2.17,.014)],acid)
+ sweep('Jaw hinge',[(2.68,d*1.25,3.59,.08),(3.1,d*1.277,3.35,.421),(3.64,d*1.132,3.01,.34),(4.21,d,2.97,.085)],'9AEA39')
+ for x,y in [(4.214,1.035),(4.731,.94),(5.254,.71)]:tooth(x,d*y,3.46,-.441)
+drip=sweep('Venom',[(5.49,-.33,3.15,.17),(5.5,-.33,2.87,.063),(5.51,-.33,2.48,.046),(5.51,-.33,2.32,.165),(5.51,-.33,2.18,.072),(5.51,-.33,2.17,.014)],acid)
+# Keep the falling drop vertical while its anchor follows the chin.
+anchor=V((5.49,-.33,3.15))-jaw.location
+for v in drip.data.vertices:v.co-=anchor
+drip.location=anchor
+head.rotation_euler.y=-.11
+driver=drip.driver_add('rotation_euler',1).driver
+v=driver.variables.new();v.name='pitch';v.type='TRANSFORMS'
+v.targets[0].id=jaw;v.targets[0].transform_type='ROT_Y';v.targets[0].transform_space='WORLD_SPACE'
+driver.expression='-pitch'
 jaw.parent=head
 jaw.location-=head.location
-for f,v in [(1,0),(10,0),(20,32),(27,29),(36,31),(54,31),(66,0)]:
+for f,v in [(1,0),(10,0),(20,43),(27,39),(36,42),(54,42),(66,0)]:
  jaw.rotation_euler.y=math.radians(v)
  jaw.keyframe_insert('rotation_euler',frame=f)
+ throat.scale.z=.51+v/43*.24
+ throat.keyframe_insert('scale',index=2,frame=f)
 sc.frame_end=66
 sc.render.fps=30
 for f,name in [(1,'Rest'),(10,'Chase'),(20,'Bite'),(54,'Recover')]:sc.timeline_markers.new(name,frame=f)
@@ -265,7 +275,7 @@ b.ops.wm.open_mainfile(filepath=path)
 sc=b.context.scene
 jaw=b.data.objects['Jaw']
 assert jaw.parent.name=='Head'
-for f,a in [(1,0),(20,32),(66,0)]:
+for f,a in [(1,0),(20,43),(66,0)]:
  sc.frame_set(f)
  assert abs(math.degrees(jaw.rotation_euler.y)-a)<.001
 graph=b.context.evaluated_depsgraph_get()
@@ -275,7 +285,15 @@ assert len(toes)==12 and max(map(abs,toes))<.001,toes
 print('tris',sum(len(m.data.loop_triangles) for m in meshes),flush=True)
 for frame in range(1,67):
  sc.frame_set(frame)
- assert 0<=jaw.rotation_euler.y<=math.radians(32.01)
+ assert abs(b.data.objects['Venom'].matrix_world.to_euler().y)<.001
+ assert 0<=jaw.rotation_euler.y<=math.radians(43.01)
  assert (jaw.matrix_world.translation-jaw.parent.matrix_world@jaw.location).length<.0001
+cam=sc.camera
+pos=cam.location.copy();angle=cam.rotation_euler.copy();width=cam.data.ortho_scale
+view((43,-56,12),(12,0,10.58),18.5)
+sc.render.resolution_x=900;sc.render.resolution_y=800
+render('AbyssFace',20)
+cam.location=pos;cam.rotation_euler=angle;cam.data.ortho_scale=width
+sc.render.resolution_x=1560;sc.render.resolution_y=1080
 render('AbyssChase',20)
 render('AbyssRest',1)
