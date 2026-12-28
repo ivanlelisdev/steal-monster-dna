@@ -197,6 +197,10 @@ local function bracedStride(skin, base, scale, pose, t, step, weight)
 			end
 		elseif name == "Body" or name == "Back" then
 			part:PivotTo(torso * rest)
+		elseif name == "Tail" and mouth then
+			-- Venom Kong's arch tips forward around Blender's mirrored X axis.
+			local tilt = 0.055 * ease(math.min(frame / 10, 1)) - 0.02 * ease(math.clamp((frame - 10) / 25, 0, 1))
+			part:PivotTo(torso * rest * CFrame.Angles(-tilt, 0, 0))
 		elseif name == "Tail" then
 			part:PivotTo(torso * rest * CFrame.Angles(0.055 * breath, 0.21 * math.sin(t * 3), 0))
 		else
@@ -340,7 +344,7 @@ function Models.animate(model, pose, t, origin, walkWeight)
 		return spriglet(skin, base, scale, pose, t, wave)
 	elseif skin and model:GetAttribute("DNA") == 15 then
 		return flurry(skin, base, scale, pose, t, weight)
-	elseif skin and (model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 32 or model:GetAttribute("DNA") == 33 or model:GetAttribute("DNA") == 6 or model:GetAttribute("DNA") == 11) then
+	elseif skin and (model:GetAttribute("DNA") == 36 or model:GetAttribute("DNA") == 31 or model:GetAttribute("DNA") == 32 or model:GetAttribute("DNA") == 33 or model:GetAttribute("DNA") == 6 or model:GetAttribute("DNA") == 11) then
 		return bracedStride(skin, base, scale, pose, t, step, weight)
 	end
 	local breath = math.sin(t * 2.5)

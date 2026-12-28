@@ -42,8 +42,7 @@ def export_atlas(path, prefix, groups, pivots, scale, offsets):
         mesh.materials.append(mat)
         tree = mat.node_tree
         shader = tree.nodes["Principled BSDF"]
-        coord = next((node for node in tree.nodes if node.type == "TEX_COORD"), None)
-        if coord:
+        for coord in [node for node in tree.nodes if node.type == "TEX_COORD"]:
             attr = tree.nodes.new("ShaderNodeAttribute")
             attr.attribute_name = "Rest"
             for link in list(coord.outputs["Object"].links):
