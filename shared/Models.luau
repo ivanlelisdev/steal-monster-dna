@@ -242,6 +242,13 @@ local function flurry(skin, base, scale, pose, t, weight)
 	skin.Orbit:PivotTo(body * CFrame.Angles(0, 0.24 * math.sin(t * 1.7), 0))
 end
 
+-- AbyssDrake.blend jaw keys at 10, 20, 27 and 36 (30 fps).
+local function abyssBite(frame)
+	if frame < 10 then return 38 * ease(frame / 10) end
+	if frame < 17 then return 38 - 2 * ease((frame - 10) / 7) end
+	return 36 + 2 * ease(math.min(1, (frame - 17) / 9))
+end
+
 -- Apply the skull transform to the hinge before adding the local bite.
 local function hingedHead(skin, base, scale, pose, t, breath, degrees)
 	local running = pose == "run"
@@ -251,24 +258,15 @@ local function hingedHead(skin, base, scale, pose, t, breath, degrees)
 	local skull = base * CFrame.new(head * scale)
 		* CFrame.Angles(nod + breath * 0.035, math.sin(t * 1.4) * 0.055, 0)
 	skin.Head:PivotTo(skull)
-	local angle = 0
-	if running then
-		local start = skin:GetAttribute("RoarStart")
-		if not start then
-			start = t
-			skin:SetAttribute("RoarStart", t)
-		end
-		local u = math.clamp((t - start) / 0.4, 0, 1)
-		angle = math.rad(degrees) * u * u * (3 - 2 * u)
-	elseif skin:GetAttribute("RoarStart") then
-		skin:SetAttribute("RoarStart", nil)
-	end
+	local frame = roarFrame(skin, pose, t)
+	local angle = math.rad(if type(degrees) == "number" then degrees * ease(math.min(frame / 12, 1)) else degrees(frame))
 	skin.Jaw:PivotTo(skull * CFrame.new((jaw - head) * scale) * CFrame.Angles(-angle, 0, 0))
+	return angle
 end
 
-local function behemoth(skin, base, scale, pose, t, step, weight)
+local function lowStride(skin, base, scale, pose, t, step, weight, degrees)
 	local breath = math.sin(t * 1.85)
-	hingedHead(skin, base, scale, pose, t, breath, 35)
+	local angle = hingedHead(skin, base, scale, pose, t, breath, degrees)
 	local jaw = skin.Jaw:GetPivot()
 	local hinge = skin.Jaw:GetAttribute("Rest").Position
 	local phase = step * t * 0.61
@@ -278,11 +276,19 @@ local function behemoth(skin, base, scale, pose, t, step, weight)
 		if name == "Head" or name == "Jaw" then continue end
 		local rest = part:GetAttribute("Rest").Position
 		local joint = base * CFrame.new(rest * scale)
-		if name == "DripLeft" or name == "DripRight" then
+		if name == "Throat" then
+			local head = skin.Head
+			joint = head:GetPivot() * CFrame.new((rest - head:GetAttribute("Rest").Position) * scale)
+			local size = part.MeshSize * scale
+			local height = size.Y * (1 + math.deg(angle) * 0.24 / (43 * 0.51))
+			if math.abs(part.Size.Y - height) > 0.00001 then part.Size = Vector3.new(size.X, height, size.Z) end
+		elseif name == "Tail" then
+			joint *= CFrame.Angles(0, 0.05 * math.sin(t * 2.6), 0)
+		elseif name == "Venom" or name == "DripLeft" or name == "DripRight" then
 			local anchor = jaw:PointToWorldSpace((rest - hinge) * scale)
 			joint = CFrame.new(anchor) * base.Rotation
 		elseif name ~= "Body" and name ~= "Back" then
-			-- Alternating groups of four. Roll out from each hip for clearance
+			-- Alternate diagonal groups. Roll out from each hip for clearance
 			-- before swinging forward, without translating the shoulder socket.
 			local side = math.sign(rest.X)
 			local pair = if name:match("^MidFront") or name:match("^Rear") then -side else side
@@ -333,7 +339,9 @@ function Models.animate(model, pose, t, origin, walkWeight)
 	local weight = walkWeight or (pose == "idle" and 0 or 1)
 	local wave = math.sin(t * step) * weight
 	if skin and model:GetAttribute("DNA") == 35 and skin:FindFirstChild("Jaw") then
-		return behemoth(skin, base, scale, pose, t, step, weight)
+		return lowStride(skin, base, scale, pose, t, step, weight, 35)
+	elseif skin and model:GetAttribute("DNA") == 37 and skin:FindFirstChild("Jaw") then
+		return lowStride(skin, base, scale, pose, t, step, weight, abyssBite)
 	elseif skin and model:GetAttribute("DNA") == 34 and skin:FindFirstChild("Jaw") then
 		-- Keep the enlarged guardian's forefeet near the server catch radius.
 		if model:GetAttribute("Zone") == 4 then

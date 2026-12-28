@@ -131,3 +131,5 @@ The wallet rounds to two decimal places and uses short-scale suffixes from K thr
 Rebirth starts at $1M and rises by 100× per rebirth through $1Sp, then grows quadratically. Treadmill upgrades range from $500 for Rally to $1Qi for Eclipse. Reactor costs $2M and gives +2.5M speed per second. The final lab slot costs $5Qa and the Void trail $25Qa. Selling still pays 15 seconds of the unit's earnings.
 
 Venom Kong (hybrid 36) uses `assets/VenomKong.blend`. Run `python assets/pack_gorilla.py 36` and rebuild the place. Keep `36.txt`, `VenomUV.txt`, `Venom1.txt` and `Venom2.txt` together. Frames 1 and 20 provide the mouth poses. Tail pivots independently from Back.
+
+Abyss Drake (hybrid 37) uses `assets/AbyssDrake.blend`. Run `python assets/pack_abyss.py` and rebuild the place. Keep `37.txt`, `AbyssUV.txt` and all numbered Abyss texture chunks together. The jaw follows frames 10, 20, 27 and 36. Throat follows Head and Venom hangs from Jaw.

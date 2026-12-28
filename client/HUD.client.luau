@@ -97,16 +97,17 @@ local function renderPreview(parent, id, mutation, x, y, w, h, distance)
 		CFrame = CFrame.lookAt(cf.Position + Vector3.new(-0.56, 0.38, -1).Unit * size.Magnitude * (distance or 1.8), cf.Position),
 	})
 	vp.CurrentCamera = camera
-	if distance or id == 36 then
+	if distance or id == 36 or id == 37 then
 		-- The fallback rig can be much taller than its finished Blender mesh.
 		local function frame(skin)
 			if skin.Name ~= "Sculpt" then
 				return
 			end
 			local cf, size = skin:GetBoundingBox()
-			local direction = if id == 36 then Vector3.new(1.15, 0.12, -1).Unit else Vector3.new(-0.56, 0.28, -1).Unit
+			local direction = if id == 37 then Vector3.new(1.88, 0.18, -1).Unit
+				elseif id == 36 then Vector3.new(1.15, 0.12, -1).Unit else Vector3.new(-0.56, 0.28, -1).Unit
 			local span = math.max(size.Y + 0.22 * size.Z, (size.X + 0.45 * size.Z) * h / w)
-			camera.CFrame = CFrame.lookAt(cf.Position + direction * span * 1.82, cf.Position)
+			camera.CFrame = CFrame.lookAt(cf.Position + direction * span * (if id == 37 then 2.22 else 1.82), cf.Position)
 		end
 		if model:FindFirstChild("Sculpt") then
 			frame(model.Sculpt)

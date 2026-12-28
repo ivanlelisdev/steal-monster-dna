@@ -19,9 +19,12 @@ for i = 1, 40 do
 		for part, pivot in stopped do
 			assert(part:GetPivot():FuzzyEq(pivot, 0.001), "Idle snap: " .. i .. " " .. part.Name)
 		end
-		if i == 34 or i == 35 then
+		if i == 34 or i == 35 or i == 37 then
 			if i == 34 then
 				assert(#skin:GetChildren() == 10 and skin.Jaw and skin.WingLeft and skin.WingRight)
+			elseif i == 37 then
+				assert(#skin:GetChildren() == 11 and skin.Back and skin.Tail and skin.Throat and skin.Venom)
+				assert(skin.ArmLeft and skin.ArmRight and skin.RearLeft and skin.RearRight)
 			else
 				assert(#skin:GetChildren() == 14 and skin.Back and skin.DripLeft and skin.DripRight)
 				for _, pair in { "", "MidFront", "MidRear", "Rear" } do
@@ -31,7 +34,7 @@ for i = 1, 40 do
 			assert(skin.Body.TextureContent ~= Content.none, "Missing scale texture")
 			local delta = skin.Jaw:GetAttribute("Rest").Position - skin.Head:GetAttribute("Rest").Position
 			m:ScaleTo(6.8)
-			for _, pose in { "idle", "dive", "attack", "run", "sleep", "run", "idle" } do
+			for _, pose in { "idle", "walk", "dive", "attack", "run", "sleep", "run", "idle" } do
 				for frame = 0, 30 do
 					local t = frame / 30
 					local base = CFrame.new(t, 30, -42) * CFrame.Angles(0, t, 0)
@@ -39,7 +42,10 @@ for i = 1, 40 do
 					for _, part in skin:GetChildren() do
 						local parent = if part == skin.Jaw then skin.Head:GetPivot() else base
 						local offset = if part == skin.Jaw then delta else part:GetAttribute("Rest").Position
-						if part.Name:match("^Drip") then
+						if part.Name == "Throat" then
+							parent = skin.Head:GetPivot()
+							offset -= skin.Head:GetAttribute("Rest").Position
+						elseif part.Name:match("^Drip") or part.Name == "Venom" then
 							parent = skin.Jaw:GetPivot()
 							offset -= skin.Jaw:GetAttribute("Rest").Position
 							assert(part:GetPivot().UpVector:Dot(base.UpVector) > 0.999)
@@ -48,8 +54,16 @@ for i = 1, 40 do
 					end
 					local hinge = skin.Head:GetPivot():ToObjectSpace(skin.Jaw:GetPivot())
 					local angle = math.deg(hinge:ToOrientation())
+					if i == 37 then
+						local throat = skin.Throat
+						local ratio = throat.Size.Y / (throat.MeshSize.Y * m:GetScale())
+						assert(math.abs(ratio - (1 - angle * .24 / (43 * .51))) < .001)
+					end
 					if pose ~= "run" or frame == 0 then
 						assert(math.abs(angle) < 0.01)
+					elseif i == 37 then
+						local target = ({[5]=19, [10]=38, [17]=36, [26]=38, [30]=38})[frame]
+						if target then assert(math.abs(angle + target) < 0.01) end
 					elseif frame >= 12 then
 						assert(math.abs(angle + (if i == 34 then 43 else 35)) < 0.01)
 					end

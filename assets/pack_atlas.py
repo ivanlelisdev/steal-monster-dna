@@ -15,6 +15,7 @@ def export_atlas(path, prefix, groups, pivots, scale, offsets):
     # Bake all pieces in one pass, preserving local texture coordinates on each module.
     scene = bpy.context.scene
     pts, faces, flame, coords, mats, ids = [], [], [], [], [], []
+    generated, gills = [], []
     for objects in groups.values():
         for obj in sorted(objects, key=lambda o: o.name):
             mesh = obj.evaluated_get(graph).data
@@ -29,6 +30,13 @@ def export_atlas(path, prefix, groups, pivots, scale, offsets):
             faces.extend([offset + i for i in f.vertices] for f in mesh.loop_triangles)
             pts.extend(obj.matrix_world @ v.co for v in mesh.vertices)
             coords.extend(v.co.copy() for v in mesh.vertices)
+            if prefix == "Abyss":
+                # Preserve each object's local color ramp and sculpted gill shadows.
+                origin, span = mesh.texspace_location, mesh.texspace_size
+                generated.extend(tuple(.5 + (v.co[k]-origin[k])/(2*span[k]) for k in range(3))
+                                 for v in mesh.vertices)
+                depth = mesh.attributes.get("GillDepth")
+                gills.extend([v.value for v in depth.data] if depth else [0] * len(mesh.vertices))
             layer = mesh.color_attributes.get("Flame")
             if layer:
                 flame.extend(v.color[:] for v in layer.data)
@@ -47,6 +55,11 @@ def export_atlas(path, prefix, groups, pivots, scale, offsets):
             attr.attribute_name = "Rest"
             for link in list(coord.outputs["Object"].links):
                 tree.links.new(attr.outputs["Vector"], link.to_socket)
+            if generated and coord.outputs["Generated"].links:
+                bounds = tree.nodes.new("ShaderNodeAttribute")
+                bounds.attribute_name = "LocalBounds"
+                for link in list(coord.outputs["Generated"].links):
+                    tree.links.new(bounds.outputs["Vector"], link.to_socket)
         emit = tree.nodes.new("ShaderNodeEmission")
         color = shader.inputs["Base Color"]
         emit.inputs["Color"].default_value = color.default_value
@@ -68,6 +81,11 @@ def export_atlas(path, prefix, groups, pivots, scale, offsets):
     layer = mesh.attributes.new("Rest", "FLOAT_VECTOR", "POINT")
     for p, v in zip(coords, layer.data):
         v.vector = p
+    if generated:
+        assert max(gills) > .5
+        mesh.attributes.new("LocalBounds", "FLOAT_VECTOR", "POINT").data.foreach_set(
+            "vector", np.asarray(generated, dtype=np.float32).ravel())
+        mesh.attributes.new("GillDepth", "FLOAT", "POINT").data.foreach_set("value", gills)
     layer = mesh.color_attributes.new("Flame", "FLOAT_COLOR", "POINT")
     for p, v in zip(flame, layer.data):
         v.color = p
