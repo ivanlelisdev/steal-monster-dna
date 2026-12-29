@@ -297,13 +297,14 @@ function World.update(player, data)
 			lab.tanks[i] = { label = label, pad = pad, sample = sample }
 		end
 		local tank, job = lab.tanks[i], data.jobs[i]
+		local remaining = job and math.max(0, job.finish - workspace:GetServerTimeNow()) or 0
 		tank.pad.Color = job and lime or aqua
 		tank.sample.Transparency = job and 0 or 1
 		if job then
 			tank.sample.Color = Config.zones[job.zone].color
-			tank.sample.Size = Vector3.one * (1.1 - 0.8 * math.clamp((job.finish - os.time()) / Config.duration, 0, 1))
+			tank.sample.Size = Vector3.one * (1.1 - 0.8 * math.clamp(remaining / Config.duration, 0, 1))
 		end
-		tank.label.Text = job and math.max(0, job.finish - os.time()) .. "s" or "CLONE"
+		tank.label.Text = job and math.ceil(remaining) .. "s" or "CLONE"
 	end
 	local count = 0
 	for _, pet in data.pets do

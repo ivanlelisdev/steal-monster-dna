@@ -4,6 +4,7 @@ local Layout = require(Shared.Layout)
 local Models = require(Shared.Models)
 local E = require(script.Parent.Economy)
 local Hunt = {}
+local catchRadius = 6
 local function place(g, pos, dir)
 	g.pos = pos
 	g.model:PivotTo(CFrame.lookAt(pos, pos + dir))
@@ -291,7 +292,7 @@ function Hunt.step(p, root, now, dt)
 	local offset = pos - g.pos
 	if section <= 0 then
 		if section == 0 then
-			E.escape(p.data, zone, g.luck, g.rarity)
+			E.escape(p.data, zone, g.luck, g.rarity, offset.Magnitude <= catchRadius + 5)
 			p.send("secured", p.data.dna[#p.data.dna])
 		end
 		Hunt.clear(p)
@@ -324,7 +325,7 @@ function Hunt.step(p, root, now, dt)
 	g.model:SetAttribute("Pose", "Run")
 	local speed = C.chaseSpeed(zone, g.intensity, C.speed(p.data), t)
 	if p.personal and (p.data.retries or 0) >= 2 then speed *= 0.65 end
-	if offset.Magnitude <= 6 + speed * dt then
+	if offset.Magnitude <= catchRadius + speed * dt then
 		Hunt.clear(p)
 		if p.personal then
 			p.data.retries = (p.data.retries or 0) + 1

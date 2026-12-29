@@ -1,65 +1,71 @@
 local K = require(script.Parent.Kit)
 local C = require(game.ReplicatedStorage.Shared.Config)
+local makeClover = require(script.Parent.LuckClover)
 local tween = game:GetService("TweenService")
-local white = Color3.new(1,1,1)
-local mint = Color3.fromHex("52FFCA")
 
-return function(hud,sample,effects,play)
+local function ripple(color)
+	local character = game.Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+	local surface = K.new("Part",workspace,{
+		Name="EscapeWave", Anchored=true, CanCollide=false, CanTouch=false, CanQuery=false,
+		Transparency=1, Size=Vector3.new(14,.02,14), Position=Vector3.new(root.Position.X,.12,root.Position.Z),
+	})
+	game:GetService("Debris"):AddItem(surface,1)
+	local gui = K.new("SurfaceGui",surface,{Face=Enum.NormalId.Top,CanvasSize=Vector2.new(512,512),LightInfluence=0})
+	local ring = K.box(gui,256,256,68,68,color,7)
+	ring.AnchorPoint=Vector2.new(.5,.5)
+	ring.BackgroundTransparency=1
+	ring.UICorner.CornerRadius=UDim.new(.5,0)
+	ring.UIStroke.Color=color
+	K.tween(ring,{Size=UDim2.fromOffset(500,500)},.8)
+	K.tween(ring.UIStroke,{Transparency=1,Thickness=2},.8)
+end
+
+return function(hud,sample,effects,play,target)
 	local rarity = C.rarities[sample.rarity]
-	local accent = rarity.color:Lerp(white,.23)
+	local accent = rarity.color:Lerp(Color3.new(1,1,1),.22)
 	local stage = K.new("Frame",hud,{
 		Name="EscapeReward", BackgroundTransparency=1, ZIndex=18,
-		AnchorPoint=Vector2.new(.5,0), Position=UDim2.fromScale(.5,.06), Size=UDim2.fromOffset(500,220),
+		AnchorPoint=Vector2.new(.5,0), Position=UDim2.fromScale(.5,.15), Size=UDim2.fromOffset(500,155),
 	})
-	local scale=K.new("UIScale",stage,{Scale=effects and .35 or 1})
-	if effects then
-		tween:Create(scale,TweenInfo.new(.4,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
-		for i=1,28 do
-			local theta=i*math.pi/14
-			local spark=K.box(stage,246,100,8,16,({mint,accent,K.gold,white})[i%4+1])
-			spark.Rotation=math.deg(theta)
-			local k=.8+.2*math.sin(i*5)
-			K.tween(spark,{Position=UDim2.fromOffset(246+330*k*math.cos(theta),100+149*k*math.sin(theta)),
-				Rotation=360+spark.Rotation,BackgroundTransparency=1},1.1)
-		end
-	end
-	local function plate(x,y,w,h,color,stroke)
-		local f=K.box(stage,x,y,w,h,color,3)
-		f.UICorner.CornerRadius=UDim.new(0,18)
-		f.UIStroke.Color=stroke
-		return f
-	end
-	for _,s in {-1,1} do
-		for i=1,3 do
-			local wing=plate(250+s*(201+i*10)-28,58+i*15,56,9,i==1 and mint or accent,K.ink)
-			wing.Rotation=-s*14
-		end
-	end
-	local body=plate(44,40,412,139,Color3.fromHex("102957"),mint)
-	K.new("UIGradient",body,{Rotation=90,Color=ColorSequence.new(white,Color3.fromRGB(70,85,117))})
-	local crest=plate(212,5,76,76,Color3.fromHex("073454"),mint)
-	crest.Rotation=45
 	local dna=K.icon(stage,"DNA")
-	dna.Size,dna.Position=UDim2.fromOffset(86,86),UDim2.fromOffset(207,0)
-	for _,x in {147,318} do
-		K.box(stage,x+10,55,14,14,K.gold).Rotation=45
-		K.box(stage,x+14,59,6,6,white).Rotation=45
+	dna.Size,dna.Position=UDim2.fromOffset(94,94),UDim2.fromOffset(6,-6)
+	local title=K.label(stage,'DNA <font color="#96FF93">SECURED!</font>',94,0,392,63,55)
+	title.RichText=true
+	title.UIStroke.Thickness=5
+	local chip=K.box(stage,65,68,382,48,K.ink)
+	K.new("UICorner",chip,{CornerRadius=UDim.new(.5,0)})
+	K.label(chip,rarity.name.." DNA",8,4,152,40,26,accent)
+	K.box(chip,164,10,2,28,accent)
+	local holder=K.box(chip,183,8,36,40,K.ink)
+	holder.BackgroundTransparency=1
+	K.new("UIScale",holder,{Scale=.82})
+	makeClover(holder)(1,0,0,false)
+	K.label(chip,string.format("%.2f× Luck",sample.luck),218,4,154,40,26,K.green)
+	if sample.closeCall then
+		local line=K.label(stage,'<font color="#FFCF29">ϟ</font> Close Call'..(sample.rookie and "" or "  •  +10% clone speed"),30,119,440,34,23)
+		line.RichText=true
+		line.UIStroke.Thickness=3
 	end
-	local title=K.label(stage,"DNA SECURED!",34,76,432,62,54)
-	title.UIStroke.Thickness=4
-	K.new("UIGradient",title,{Rotation=90,Color=ColorSequence.new(white,mint)})
-	K.label(stage,string.upper(C.zones[sample.zone].name).."   /   ESCAPE SUCCESSFUL",50,132,400,26,18,mint)
-	local chip=plate(70,164,360,49,K.ink,accent)
-	K.label(chip,rarity.name.." DNA",4,4,151,41,23,accent)
-	K.box(chip,156,10,2,29,accent)
-	K.label(chip,string.format("%.2f× Mutation Luck",sample.luck),164,4,190,41,20,K.green)
+	if effects then
+		local scale=K.new("UIScale",stage,{Scale=.65})
+		tween:Create(scale,TweenInfo.new(.3,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
+		ripple(accent)
+	end
 	play(1.23)
 	task.delay(.15,function() if stage.Parent then play(1.82) end end)
 	task.delay(2.25,function()
 		if not stage.Parent then return end
 		if effects then
-			K.tween(stage,{Position=UDim2.fromScale(.5,-.5)},.32)
-			task.wait(.33)
+			if target and target.Visible then
+				local dest=(target.AbsolutePosition+target.AbsoluteSize/2-stage.AbsolutePosition)/hud.UIScale.Scale
+				K.tween(dna,{Position=UDim2.fromOffset(dest.X-10,dest.Y-10),Size=UDim2.fromOffset(20,20)},.25)
+				task.wait(.26)
+				if not stage.Parent then return end
+			end
+			K.tween(stage,{Position=UDim2.fromScale(.5,-.5)},.28)
+			task.wait(.3)
 		end
 		stage:Destroy()
 	end)

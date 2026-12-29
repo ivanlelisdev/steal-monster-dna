@@ -89,4 +89,17 @@ assert(C.mutations[C.rollVariant(1,0,false,1,true)].tier=="Astral")
 for i=1,6 do old.seen[tostring(i)]=true end
 local choices={}
 assert(table.find(choices,E.roll(1,0,nil,nil,choices,old.seen)) and #choices==6)
+for _,pass in {false,true} do
+	local d=E.defaults()
+	d.passes["5"]=pass
+	E.escape(d,1,2,3,true)
+	E.escape(d,1,2,3,false)
+	d=reload(d)
+	local duration=C.duration/(pass and 2 or 1)
+	assert(not E.action(d,"clone",d.dna[1].uid,now,send))
+	assert(d.jobs[1].finish==now+duration/1.1)
+	E.tick(d,now+duration,send,true)
+	assert(not E.action(d,"clone",d.dna[1].uid,now,send))
+	assert(d.jobs[1].finish==now+duration)
+end
 print("Research checks passed")

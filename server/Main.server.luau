@@ -275,7 +275,7 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		move(p, if cmd == "home" then World.spawn(player) else World.belt(player))
 		return
 	end
-	local err = E.action(p.data, cmd, arg, os.time(), p.send)
+	local err = E.action(p.data, cmd, arg, workspace:GetServerTimeNow(), p.send)
 	if err then
 		p.send("toast", err)
 		return
@@ -369,7 +369,7 @@ local function step(player, p, dt, now, tickDue)
 		local previousEvent = d.event
 		d.event = if elapsed < C.eventDuration then C.events[math.floor(time / C.eventPeriod) % #C.events + 1] else ""
 		d.eventEnd = time - elapsed + (d.event == "" and C.eventPeriod or C.eventDuration)
-		local hatched = E.tick(d, time, p.send)
+		local hatched = E.tick(d, now, p.send)
 		if hatched or previousEvent ~= d.event or not p.sentTimer then
 			p.dirty = true
 			p.sentTimer = true
@@ -393,6 +393,13 @@ local function step(player, p, dt, now, tickDue)
 			if time - p.last >= C.autosave and not p.saving and time >= (p.nextSave or 0) then
 				p.nextSave = time + 15
 				task.spawn(Profiles.save, p, false)
+			end
+		end
+	elseif #d.jobs > 0 then
+		for _, job in d.jobs do
+			if job.finish <= now then
+				if E.tick(d, now, p.send, true) then p.dirty = true end
+				break
 			end
 		end
 	end

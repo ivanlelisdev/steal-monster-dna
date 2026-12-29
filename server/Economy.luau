@@ -77,8 +77,8 @@ local function uid(d)
 	d.serial += 1
 	return d.serial
 end
-function E.escape(d, zone, value, rarity)
-	local sample = { uid = uid(d), zone = zone }
+function E.escape(d, zone, value, rarity, closeCall)
+	local sample = { uid = uid(d), zone = zone, closeCall = closeCall or nil }
 	if rarity then
 		sample.rarity, sample.luck, sample.clover = rarity, value, true
 	else
@@ -358,7 +358,7 @@ function E.action(d, cmd, arg, now, send)
 				percent = sample.percent,
 				rarity = sample.rarity, luck = sample.luck, clover = sample.clover,
 				exclude = sample.rookie and d.starter or nil,
-				finish = instant and now or now + (d.passes["5"] and C.duration / 2 or C.duration),
+				finish = instant and now or now + (d.passes["5"] and C.duration / 2 or C.duration) / (sample.closeCall and 1.1 or 1),
 			}
 		)
 		if instant then

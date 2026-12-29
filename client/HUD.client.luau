@@ -1006,8 +1006,8 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 		extracting = nil
 		siphon.clear()
 	elseif cmd == "secured" then
-		burst(C.rarities[a.rarity].color,60)
-		require(script.Parent.EscapeReward)(hud,a,settings.Effects,play)
+		if settings.Effects then shake() end
+		require(script.Parent.EscapeReward)(hud,a,settings.Effects,play,buttons.DNA)
 	elseif cmd == "impact" then
 		burst(K.red)
 		shake()
