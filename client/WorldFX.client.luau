@@ -1,4 +1,5 @@
 local Models = require(game.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Models"))
+local mutationFX = require(game.ReplicatedStorage.Shared.MutationFX)
 local tags = game:GetService("CollectionService")
 local poses = { Walk = "walk", Idle = "idle", Run = "run", Sleep = "sleep", Reaction = "extract", Attack = "attack" }
 local function near(camera, point, radius)
@@ -61,7 +62,14 @@ game:GetService("RunService").PreRender:Connect(function(dt)
 	local t = os.clock()
 	for _, model in tags:GetTagged("LabPet") do
 		local home = model:GetAttribute("Home")
-		if not home or not model.PrimaryPart or not near(camera.CFrame.Position, home, 75) then
+		if not home or not model.PrimaryPart then continue end
+		local visible = near(camera.CFrame.Position, home, 75)
+		local skin = model:FindFirstChild("Sculpt")
+		local finish = skin and skin:GetAttribute("Finish")
+		if finish then
+			mutationFX(skin, finish, t + model:GetAttribute("Phase"), visible)
+		end
+		if not visible then
 			continue
 		end
 		local offset = model:GetAttribute("Phase")

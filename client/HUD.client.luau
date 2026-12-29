@@ -102,7 +102,7 @@ local function renderPreview(parent, id, mutation, x, y, w, h, distance)
 		LightDirection = Vector3.new(-1, -2, 1),
 	})
 	local model = Models.make(id, mutation or 1)
-	local portrait = require(script.Parent.Portrait)(vp,id)
+	local portrait = require(script.Parent.Portrait)(vp,id,mutation)
 	portrait.Size=UDim2.fromScale(1,1)
 	model.ChildAdded:Connect(function(child)
 		if child.Name=="Sculpt" then portrait:Destroy() end

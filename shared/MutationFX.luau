@@ -1,0 +1,172 @@
+-- Lab pets use local arcs, so a turn or teleport never drags a ribbon across the pen.
+local variants = require(script.Parent.Config).mutations
+local active = {}
+local white = Color3.new(1,1,1)
+local rainbow = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("FF518E")),
+	ColorSequenceKeypoint.new(.25, Color3.fromHex("FFDF45")),
+	ColorSequenceKeypoint.new(.5, Color3.fromHex("42FFB5")),
+	ColorSequenceKeypoint.new(.75, Color3.fromHex("38BCFF")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("EF61FF")),
+})
+
+local function make(skin, variant)
+	local name, color = variant.name, variant.color
+	local ice = name == "Frozen" or name == "Lunar" or name == "Crystal"
+	local fire = name == "Magma" or name == "Solar" or name == "Spiritfire" or name == "Supernova"
+	local poison = name == "Toxic" or name == "Mossy" or name == "Jade"
+	local dark = name == "Void" or name == "Dark Matter" or name == "Eclipse" or name == "Abyssal"
+	local prism = name == "Rainbow" or name == "Prismatic" or name == "Aurora"
+	local cosmic = variant.tier == "Cosmic" or variant.tier == "Astral" or name == "Galaxy"
+	local electric = name == "Storm" or name == "Glitched"
+	local body = skin:FindFirstChild("Body") or skin:FindFirstChild("Torso") or skin:GetChildren()[1]
+	local radius = math.clamp(skin:GetExtentsSize().Magnitude*.21,.75,4)
+	local highlight = if dark then Color3.fromHex("B147FF") elseif fire then Color3.fromHex("FFDD56")
+		elseif cosmic then Color3.fromHex("80F6FF") else color:Lerp(white,.74)
+	local effects = {}
+	local function particles(texture,rate,size,lift,opacity)
+		local p = Instance.new("ParticleEmitter")
+		p.Name = "MutationFX"
+		p.Texture = if texture == "drop" then "rbxasset://textures/whiteCircle.png"
+			else "rbxasset://textures/particles/"..texture..".dds"
+		p.Color = if prism then rainbow else ColorSequence.new(highlight,color)
+		p.Transparency = NumberSequence.new(1-opacity,1)
+		p.LightEmission = if dark or poison then .35 else .85
+		p.LightInfluence = 0
+		p.ZOffset = radius*.33
+		p.SpreadAngle = Vector2.new(72,72)
+		p.Lifetime = NumberRange.new(.45,1)
+		p.Rate = rate
+		p.Rotation = NumberRange.new(0,360)
+		p.RotSpeed = NumberRange.new(-80,80)
+		p.Speed = NumberRange.new(radius*.72,radius*1.62)
+		p.Acceleration = Vector3.new(0,lift*radius,0)
+		p.EmissionDirection = if lift < 0 then Enum.NormalId.Bottom else Enum.NormalId.Top
+		p.Size = NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.22,size*radius),NumberSequenceKeypoint.new(1,0)})
+		p.Parent = body
+		table.insert(effects,p)
+	end
+	if name == "Big" then
+		particles("smoke_main",5,.75,-1.9,.22)
+		particles("drop",6,.072,-2.2,.84)
+	elseif name == "Mini" then
+		particles("sparkles_main",7,.41,1.8,.9)
+	elseif fire then
+		particles("fire_main",19,1.03,2,.91)
+		particles("drop",18,.083,3.6,1)
+	elseif ice or dark or poison or name == "Phantom" then
+		particles("smoke_main",10,1.36,if ice then -1.1 else .8,.46)
+		particles(if poison then "drop" else "sparkles_main",16,if poison then .15 else .52,if ice then -2 else 1.8,.96)
+	else
+		particles("sparkles_main",if cosmic then 16 else 8,.49,.42,1)
+		particles("drop",10,.062,1.15,.98)
+	end
+
+	local arcs = {}
+	local function arc(tilt, direction)
+		local a,b = Instance.new("Attachment"),Instance.new("Attachment")
+		a.Parent,b.Parent = body,body
+		local beam = Instance.new("Beam")
+		beam.Name = "MutationArc"
+		beam.Attachment0,beam.Attachment1 = a,b
+		beam.FaceCamera = true
+		beam.LightEmission = if dark then .42 else .86
+		beam.LightInfluence = 0
+		beam.Segments = 16
+		beam.Color = if prism then rainbow else ColorSequence.new(highlight,color)
+		beam.Transparency = NumberSequence.new(.04,1)
+		beam.Width0,beam.Width1 = radius*(if prism then .16 else .079),0
+		beam.CurveSize0 = -radius*.93
+		beam.CurveSize1 = -radius*.93
+		beam.Parent = a
+		local star = Instance.new("ParticleEmitter")
+		star.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		star.Color = ColorSequence.new(highlight,color)
+		star.Size = NumberSequence.new(.42*radius,0)
+		star.LightEmission = 1
+		star.Rate = 15
+		star.Speed = NumberRange.new(0)
+		star.Lifetime = NumberRange.new(.21)
+		star.LockedToPart = true
+		star.Parent = a
+		table.insert(effects,beam)
+		table.insert(effects,star)
+		table.insert(arcs,{a,b,CFrame.Angles(tilt,0,tilt*.52),direction})
+	end
+	if cosmic or dark then
+		arc(.59,1)
+		arc(-.49,-.73)
+	elseif prism or electric or name == "Golden" or variant.tier == "Divine" or variant.tier == "Celestial" then
+		arc(.31,1)
+	end
+	local bolts = {}
+	if electric then
+		local previous
+		for i=1,6 do
+			local a = Instance.new("Attachment",body)
+			if previous then
+				local bolt = Instance.new("Beam",a)
+				bolt.Attachment0,bolt.Attachment1 = previous,a
+				bolt.FaceCamera = true
+				bolt.Color = ColorSequence.new(highlight,color)
+				bolt.LightEmission = 1
+				bolt.Width0,bolt.Width1 = radius*.055,radius*.038
+				bolt.Enabled = false
+				table.insert(effects,bolt)
+			end
+			bolts[i] = a
+			previous = a
+		end
+	end
+	local light
+	if fire or electric or name == "Golden" or ice then
+		light = Instance.new("PointLight")
+		light.Color = color
+		light.Range = radius*2.2
+		light.Shadows = false
+		light.Parent = body
+		table.insert(effects,light)
+	end
+	local enabled = true
+	return function(t, visible)
+		if enabled ~= visible then
+			enabled = visible
+			for _,item in effects do item.Enabled = visible end
+		end
+		if not visible then return end
+		local flash = electric and math.sin(t*14+math.sin(t*7))>.91
+		if electric then
+			local tick = math.floor(t*14)
+			for i,a in bolts do
+				local beam = a:FindFirstChildOfClass("Beam")
+				if beam then beam.Enabled = flash end
+				if flash then
+					a.Position = Vector3.new((i-3.5)*.51, .54+.31*math.sin(tick+i*9),math.cos(tick)*.83)*radius
+				end
+			end
+		end
+		if light then light.Brightness = if flash then 1.2 else .38+.2*math.sin(t*(if fire then 7 else 3)) end
+		for _,ring in arcs do
+			local angle = t*ring[4]*(if electric then 4 else 2.1)
+			local orbit = CFrame.new(0,radius*(.12*math.sin(t*2)-.09),0)*ring[3]*CFrame.Angles(0,angle,0)
+			ring[1].CFrame = orbit*CFrame.new(0,0,radius*1.18)
+			ring[2].CFrame = orbit*CFrame.Angles(0,-2.1,0)*CFrame.new(0,0,radius*1.18)
+		end
+		if name == "Rainbow" or name == "Glitched" then
+			for _,part in skin:GetChildren() do
+				part.Color = if name == "Rainbow" then Color3.fromHSV((t*.24+part:GetAttribute("Rest").Y*.18)%1,.56,1)
+					elseif flash then Color3.fromRGB(255,84,180) else white
+			end
+		end
+	end
+end
+
+return function(skin, mutation, time, visible)
+	local update = active[skin]
+	if not update and visible then
+		update = make(skin,variants[mutation])
+		active[skin] = update
+		skin.Destroying:Once(function() active[skin] = nil end)
+	end
+	if update then update(time,visible) end
+end

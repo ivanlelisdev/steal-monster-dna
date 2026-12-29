@@ -1,6 +1,7 @@
 local Recipes = require(script.Parent:WaitForChild("Parts"))
 local NightParts = require(script.Parent:WaitForChild("NightParts"))
 local Config = require(script.Parent:WaitForChild("Config"))
+local Looks = require(script.Parent.MutationLook)
 local Models = {}
 local sculpt = game:GetService("RunService"):IsClient() and require(script.Parent:WaitForChild("Sculpt"))
 local gorillaJaw = sculpt and require(script.Parent:WaitForChild("GorillaJaw"))
@@ -9,6 +10,7 @@ function Models.make(id, mutation)
 	local model = Instance.new("Model")
 	model.Name = "Specimen" .. id
 	mutation = mutation or 1
+	local paint = Looks.palette(Config.mutations[mutation])
 	local groups = {}
 	local recipe = NightParts[id] or Recipes[Config.creatures[id] and Config.creatures[id].fallback or id]
 	for i, p in recipe do
@@ -37,12 +39,8 @@ function Models.make(id, mutation)
 		part.CastShadow = part.Size.Magnitude > 1.8
 		part.Material = Enum.Material.SmoothPlastic
 		local color = Color3.fromHex(p[2])
-		if mutation > 1 and p[2] ~= "201a39" and p[2] ~= "fffcf1" then
-			local tint = Config.mutations[mutation].color
-			if mutation == 7 then
-				tint = Color3.fromHSV((p[4] * 0.22) % 1, 0.85, 1)
-			end
-			color = color:Lerp(tint, 0.66)
+		if paint and p[2] ~= "201a39" and p[2] ~= "fffcf1" then
+			color = paint(color)
 			if p[5] > -1 and p[4] > 3 and part.Size.Magnitude < 1.6 then
 				part.Material = Enum.Material.Neon
 			end
