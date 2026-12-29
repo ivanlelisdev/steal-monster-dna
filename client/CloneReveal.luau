@@ -4,100 +4,9 @@ local Run = game:GetService("RunService")
 local GS = game:GetService("GuiService")
 local new, box, label = K.new, K.box, K.label
 local aqua = Color3.fromHex("37F5FF")
-local lime = Color3.fromHex("A4FF34")
 local white = Color3.new(1, 1, 1)
 
--- A local 3D chamber keeps the live world behind the glass without taking over the camera.
-local function chamber(parent)
-	local view = new("ViewportFrame", parent, {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
-		Ambient = Color3.fromRGB(185, 201, 232),
-		LightDirection = Vector3.new(-1, -1, -1),
-	})
-	local camera =
-		new("Camera", view, { FieldOfView = 32, CFrame = CFrame.lookAt(Vector3.new(0, 1.2, 14), Vector3.zero) })
-	view.CurrentCamera = camera
-	local lid = new("Model", view, { Name = "Lid" })
-	local function disc(group, y, height, width, color, alpha)
-		return new("Part", group, {
-			Shape = Enum.PartType.Cylinder,
-			Anchored = true,
-			Material = Enum.Material.SmoothPlastic,
-			Size = Vector3.new(height, width, width),
-			CFrame = CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.pi / 2),
-			Color = color,
-			Transparency = alpha or 0,
-		})
-	end
-	for _, sign in { -1, 1 } do
-		local group = sign == 1 and lid or view
-		disc(group, sign * 2.53, 0.6, 5.18, K.ink)
-		disc(group, sign * 2.52, 0.13, 5.21, aqua)
-		disc(group, sign * 2.2, 0.12, 4.7, white)
-		disc(group, sign * 2.07, 0.14, 4.44, lime)
-		disc(group, sign * 2.92, 0.2, 4.62, K.panel)
-	end
-	local glass = disc(view, 0, 4, 4.34, aqua, 0.68)
-	local fluid = disc(view, -0.13, 3.7, 4.15, lime, 0.61)
-	local scan = disc(view, 0, 0.07, 4.5, lime)
-	local beam = box(parent, 160, 265, 280, 3, white)
-	beam.ZIndex = 4
-	beam.BackgroundTransparency = 0.24
-	local halo = box(beam, 0, -6, 280, 15, lime)
-	halo.BackgroundTransparency = 0.61
-	local core = new("Part", view, { Anchored = true, Size = Vector3.one * 1.22, Color = lime })
-	local glow = core:Clone()
-	glow.Size = Vector3.one * 1.43
-	glow.Transparency = 0.64
-	glow.Parent = view
-	local bubbles = {}
-	for i = 1, 22 do
-		local r = 0.055 + i % 4 * 0.033
-		bubbles[i] = new(
-			"Part",
-			view,
-			{ Shape = Enum.PartType.Ball, Size = Vector3.one * r, Color = white, Transparency = 0.38, Anchored = true }
-		)
-	end
-	local start = os.clock()
-	local function update()
-		local t = os.clock() - start
-		core.CFrame = CFrame.new(0, 0.24 * math.sin(t * 5), 0) * CFrame.Angles(0.45, t * 3, 0.35)
-		glow.CFrame = core.CFrame
-		scan.Position = Vector3.new(0, 1.94 * math.sin(t * 5), 0)
-		beam.Position = UDim2.fromOffset(160, 265 - 64 * scan.Position.Y)
-		for i, b in bubbles do
-			b.Position = Vector3.new(
-				1.66 * math.cos(i * 8 + t),
-				(i * 0.77 + t * (1.4 + i % 3)) % 4 - 2,
-				1.02 * math.sin(i * 8 + t)
-			)
-		end
-	end
-	return view,
-		update,
-		function(color)
-			core.Transparency = 1
-			glow.Transparency = 1
-			scan.Color = color
-			halo.BackgroundColor3 = color
-			glass.Color = color
-			fluid.Color = color
-		end,
-		function()
-			glass.Transparency = 1
-			fluid.Transparency = 1
-			scan.Transparency = 1
-			beam:Destroy()
-			for _, b in bubbles do
-				b.Transparency = 1
-			end
-			for _, part in lid:GetChildren() do
-				K.tween(part, { Position = part.Position + Vector3.yAxis * 2, Transparency = 1 }, 0.22)
-			end
-		end
-end
+local chamber = require(script.Parent.CloneChamber)
 
 local function shock(parent, color, diameter)
 	local ring = box(parent,300,238,74,74,color)
@@ -160,21 +69,31 @@ return function(layer, pet, fresh, render, play, settings, done, guided, candida
 	title.ZIndex = 5
 	local status = label(stage, C.zones[species.zone].name .. " DNA", 0, 76, 600, 30, 23)
 	status.ZIndex = 5
-	local skip = not settings.Effects
-	local action = K.button(stage, "Skip", 210, 465, 180, 47, K.blue, function()
-		skip = true
-	end)
-	action.ZIndex = 6
+	local skip = not settings.Effects and not fresh
+	local action
+	layer:SetAttribute("FirstScan",fresh)
 	local function focus(button)
 		if game:GetService("UserInputService").GamepadEnabled then
 			GS.SelectedObject = button
 		end
 	end
-	focus(action)
+	if not fresh and not skip then
+		action = K.button(stage, "Skip", 210, 465, 180, 47, K.blue, function()
+			skip = true
+		end)
+		action.ZIndex = 6
+		focus(action)
+	end
 	local function specimen(id, mutation)
 		local vp = render(stage, id, mutation, 138, 139, 324, 224, 1.06)
 		vp.Visible = false
+		-- Darken the viewport lighting and its independent fallback image before either can draw.
+		vp.Ambient = Color3.new()
+		vp:SetAttribute("KeyLight",vp.LightColor)
+		vp.LightColor = Color3.new()
 		vp.ImageColor3 = Color3.new()
+		local portrait = vp:FindFirstChildOfClass("ImageLabel")
+		if portrait then portrait.ImageColor3 = Color3.new() end
 		vp.ZIndex = 3
 		return vp
 	end
@@ -183,60 +102,76 @@ return function(layer, pet, fresh, render, play, settings, done, guided, candida
 	local accent = mutation and mutation.color or rarity.color
 	local power = math.min(C.petRarity(pet)/7,1)
 	if not skip then
-		local tank, update, tint, release = chamber(stage)
-		local function waitFor(seconds)
-			local finish = os.clock() + seconds
+		local mode = if C.petRarity(pet)>=8 then "Forge" elseif mutation then "Storm" else "Liquid"
+		local update,release=chamber(stage,mode)
+		local function waitFor(seconds,preview,locked)
+			local start=os.clock()
+			local lens=preview.CurrentCamera
+			local model=preview:FindFirstChildOfClass("Model")
+			local origin,center
 			repeat
-				if skip or not layer.Parent then
-					return false
+				if skip or not layer.Parent then break end
+				local f=math.min(1,(os.clock()-start)/seconds)
+				if settings.Effects then
+					update(locked)
+					preview.Position=UDim2.fromOffset(176,177-5*math.sin(f*math.pi))
+					if not origin and model and model:FindFirstChild("Sculpt") then
+						origin=lens.CFrame
+						center=model.Sculpt:GetBoundingBox().Position
+					end
+					if origin then
+						local yaw=if locked then .28*(1-f) else .16*math.sin(f*math.pi)
+						lens.CFrame=CFrame.new(center)*CFrame.Angles(0,yaw,0)*(origin-center)
+					end
 				end
-				update()
 				Run.RenderStepped:Wait()
-			until os.clock() >= finish
-			return true
+			until f>=1
+			if origin then lens.CFrame=origin end
 		end
-		title.Text = string.upper(rarity.name)
-		title.TextColor3 = rarity.color:Lerp(white, 0.18)
-		status.Text = "Scanning DNA..."
+		title.Text=string.upper(rarity.name)
+		title.TextColor3=rarity.color:Lerp(white,.18)
+		status.Text="Scanning DNA..."
 		play(.84,"lock",.45)
-		local portraits = {}
-		local previous
-		local pool = candidates or {pet.id}
-		local portrait = require(script.Parent.Portrait)
-		for i = 1, 10 do
-			if skip or not layer.Parent then break end
-			local slot = math.random(#pool)
-			if slot==previous and #pool>1 then slot=slot%#pool+1 end
-			previous=slot
-			if not portraits[slot] then
-				local icon=portrait(stage,pool[slot])
-				icon.Position=UDim2.fromOffset(138,139)
-				icon.Size=UDim2.fromOffset(324,224)
-				icon.ImageColor3=Color3.fromRGB(9,15,35)
-				icon.ZIndex=3
-				portraits[slot]=icon
-			end
-			portraits[slot].Visible=true
-			tint(aqua:Lerp(rarity.color, i / 10))
-			play(.75 + i*.105,"tick",.25)
-			if i==6 or i==9 then play(.85+i*.06,"bass",.26) end
-			waitFor(.085 + .0027 * i * i)
-			portraits[slot].Visible=false
+		local pool=table.clone(if candidates and #candidates>0 then candidates else {pet.id})
+		local previews={}
+		-- Bound concurrent preview meshes on low-memory devices.
+		for i=1,math.min(3,#pool) do
+			local id=table.remove(pool,math.random(#pool))
+			local vp=if id==pet.id then prize else specimen(id,1)
+			vp.Size=UDim2.fromOffset(248,206)
+			vp.Position=UDim2.fromOffset(176,177)
+			table.insert(previews,vp)
 		end
-		for _,icon in portraits do icon:Destroy() end
+		update(false)
+		local previous=0
+		for i=1,10 do
+			if skip or not layer.Parent then break end
+			local slot=math.random(#previews)
+			if slot==previous and #previews>1 then slot=slot%#previews+1 end
+			previous=slot
+			local icon=previews[slot]
+			icon.Visible=true
+			play(.75+i*.105,"tick",.25)
+			if i==4 or i==8 then
+				play(if mode=="Liquid" then .83 elseif mode=="Storm" then 1.72 else 1.32,"ping",.25)
+			end
+			if i==6 or i==9 then play(.85+i*.06,"bass",.26) end
+			waitFor(.095+.003*i*i,icon,false)
+			icon.Visible=false
+		end
+		for _,vp in previews do if vp~=prize then vp:Destroy() end end
 		if not layer.Parent then return end
 		if not skip then
-			status.Text = "DNA locked!"
+			status.Text="DNA locked!"
 			play(1.2,"lock",.55)
-			prize.Visible = true
-			prize.ImageColor3 = Color3.fromRGB(18,22,44)
-			K.tween(tank,{ImageColor3=rarity.color:Lerp(white,.42)},.15)
-			waitFor(.21)
+			prize.Visible=true
+			prize.Size=UDim2.fromOffset(248,206)
+			prize.Position=UDim2.fromOffset(176,177)
+			waitFor(.42,prize,true)
 		end
 		if not layer.Parent then return end
 		release()
-		K.tween(tank, { ImageTransparency = 1 }, 0.33)
-		if not skip then
+		if not skip and settings.Effects then
 			pop(stage, rarity.color)
 			play(1.05-power*.32,"bass",.6)
 			play(1.12+power*.18,"ping",.36)
@@ -255,20 +190,24 @@ return function(layer, pet, fresh, render, play, settings, done, guided, candida
 	prize.AnchorPoint = Vector2.one * 0.5
 	prize.Position = UDim2.fromOffset(300, 238)
 	prize.Size = UDim2.fromOffset(444, 280)
+	prize.Ambient = Color3.fromRGB(187,188,210)
+	prize.LightColor = prize:GetAttribute("KeyLight")
+	local portrait=prize:FindFirstChildOfClass("ImageLabel")
+	if portrait then portrait.ImageColor3=white end
 	prize.ImageColor3 = white
 	prize.Visible = true
-	if not skip then
+	if not skip and settings.Effects then
 		prize.ImageColor3 = rarity.color:Lerp(white,.44)
 		K.tween(prize,{ImageColor3=white},.25)
-		local scale = new("UIScale", prize, { Scale = 0.52 })
+		local scale = new("UIScale", prize, { Scale = 0.74 })
 		game:GetService("TweenService")
 			:Create(scale, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 			:Play()
 	end
-	if skip then play(1.6,"ping",.34) end
+	if skip or not settings.Effects then play(1.6,"ping",.34) end
 	local name = K.mutantName(label(stage, C.petName(pet), 10, 368, 580, 52, 41),pet.mutation)
 	name.ZIndex = 5
-	if not skip then
+	if not skip and settings.Effects then
 		if mutation then
 			task.delay(.44,function()
 				if not name.Parent then return end
@@ -289,7 +228,8 @@ return function(layer, pet, fresh, render, play, settings, done, guided, candida
 		end
 	end
 	label(stage, "$" .. K.num(C.income(pet)) .. "/s", 0, 419, 600, 34, 28, K.green).ZIndex = 5
-	action:Destroy()
+	layer:SetAttribute("FirstScan",nil)
+	if action then action:Destroy() end
 	local ok = K.button(stage, "Continue", guided and 213 or 115, 465, 174, 47, K.green, function()
 		done(false)
 	end)

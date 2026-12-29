@@ -12,6 +12,7 @@ function E.defaults()
 		pets = {},
 		dna = {},
 		seen = {},
+		variants = {},
 		trails = {},
 		trail = 0,
 		slow = false,
@@ -47,6 +48,10 @@ function E.load(old, now)
 				d[k] = v
 			end
 		end
+	end
+	-- Older saves recorded species only. Backfill exact pairs from owned pets.
+	for _,pet in d.pets do
+		d.variants[pet.id .. ":" .. pet.mutation] = true
 	end
 	d.tutorial = 0
 	if not old then
@@ -125,7 +130,10 @@ local function add(d, id, mutation, size, stage, send, source, rarity, candidate
 	}
 	table.insert(d.pets, p)
 	local key = tostring(id)
-	if source ~= "starter" then send("reveal", p, not d.seen[key], source, candidates) end
+	local pair = id .. ":" .. mutation
+	local first = not d.variants[pair]
+	d.variants[pair] = true
+	if source ~= "starter" then send("reveal", p, first, source, candidates) end
 	d.seen[key] = true
 	local zone = C.creatures[id].zone
 	if d.completed[tostring(zone)] then

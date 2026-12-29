@@ -813,7 +813,7 @@ UIS.TouchTap:Connect(function(points, handled)
 	if not handled and #points == 1 then target(points[1]) end
 end)
 UIS.InputBegan:Connect(function(input, handled)
-	if extracting then return end
+	if extracting or (revealLayer and revealLayer:GetAttribute("FirstScan")) then return end
 	if sidebar.frame.Visible and input.KeyCode == Enum.KeyCode.ButtonB then
 		sidebar.close()
 		return

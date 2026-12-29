@@ -102,4 +102,33 @@ for _,pass in {false,true} do
 	assert(not E.action(d,"clone",d.dna[1].uid,now,send))
 	assert(d.jobs[1].finish==now+duration)
 end
+-- Keep pair history independent of species credit, ownership and specimen rarity.
+do
+	local d = E.defaults()
+	d.variants = nil
+	d.pets = {{id=4,mutation=1,stage=1}}
+	d.seen["4"] = true
+	d = E.load(d,now)
+	local roll, variant = E.roll, C.rollVariant
+	local function clone(id,m,rarity,first)
+		E.roll = function() return id end
+		C.rollVariant = function() return m end
+		d.jobs = {{zone=1,finish=now,rarity=rarity,luck=1}}
+		local got
+		E.tick(d,now,function(cmd,_,fresh)
+			if cmd=="reveal" then got=fresh end
+		end,true)
+		assert(got==first)
+	end
+	clone(4,1,2,false)
+	clone(4,2,3,true)
+	d.pets={}
+	d=E.load(d,now)
+	clone(4,2,5,false)
+	clone(3,12,1,true)
+	clone(3,12,1,false)
+	clone(3,1,1,true)
+	assert(d.seen["3"] and d.seen["4"] and not d.seen["4:2"])
+	E.roll,C.rollVariant=roll,variant
+end
 print("Research checks passed")

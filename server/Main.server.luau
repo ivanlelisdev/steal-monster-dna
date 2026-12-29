@@ -63,7 +63,7 @@ local function sync(p)
 	stats.Rebirths.Value = d.rebirths
 	if p.ready then
 		local public = table.clone(d)
-		public.receipts, public.podSeed = nil, nil
+		public.receipts, public.podSeed, public.variants = nil, nil, nil
 		p.send("state", public)
 		if p.offline and p.offline > 0 then
 			p.send("offline", p.offline, p.away)
