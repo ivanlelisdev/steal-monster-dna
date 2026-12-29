@@ -89,8 +89,6 @@ function E.escape(d, zone, value, rarity)
 		sample.rookie = true
 		d.firstHunt = nil
 		if d.rookie == 6 then d.rookie = 9 end
-	elseif d.rookie == 0 then
-		d.secondHunt = true
 	end
 	table.insert(d.dna, sample)
 	if d.tutorial > 0 then
@@ -143,7 +141,7 @@ local function add(d, id, mutation, size, stage, send, source, rarity, candidate
 	d.money += bonus
 	send("toast", C.zones[zone].name .. " complete! +$" .. C.num(bonus))
 end
-function E.roll(zone, percent, level, exclude, candidates)
+function E.roll(zone, percent, level, exclude, candidates, seen)
 	local weights, total = C.cloneWeights(percent, zone)
 	if exclude then
 		-- First Grasslands clone guarantees a new species, Rare+ or Epic+.
@@ -163,6 +161,19 @@ function E.roll(zone, percent, level, exclude, candidates)
 			total += weights[i]
 		end
 	end
+	if seen then
+		local remaining = 0
+		for i, w in weights do
+			if not seen[tostring((zone-1)*6+i)] then remaining += w end
+		end
+		-- Keep the original pool if every eligible species is already discovered.
+		if remaining > 0 then
+			total = remaining
+			for i in weights do
+				if seen[tostring((zone-1)*6+i)] then weights[i] = 0 end
+			end
+		end
+	end
 	if candidates then
 		for i,w in weights do
 			if w>0 then table.insert(candidates,(zone-1)*6+i) end
@@ -179,32 +190,41 @@ function E.roll(zone, percent, level, exclude, candidates)
 end
 function E.tick(d, now, send, finishOnly)
 	local changed = false
-	for i = #d.jobs, 1, -1 do
-		local j = d.jobs[i]
-		if now >= j.finish then
-			table.remove(d.jobs, i)
-			local storm = d.event == "Mutation Storm" and 2 or 1
-			local candidates = {}
-			local id, m = nil, 1
-			if j.rarity then
-				local rank = math.clamp(j.rarity - j.zone + 1, 1, #C.levels)
-				id = E.roll(j.zone, C.levels[rank], nil, j.exclude, candidates)
-				m = C.rollVariant(j.luck, math.random(), not j.clover, storm)
-			else
-				-- Existing bottled DNA and queued jobs keep their legacy odds.
-				if math.random() < C.reward(j.zone, j.percent) * storm then
-					m = 2 + math.floor(math.random() ^ 3 * 9)
-				end
-				id = E.roll(j.zone, j.percent, j.luckLevel, nil, candidates)
-			end
-			local c = C.creatures[id]
-			local size = math.random(math.round(c.minSize * 100), math.round(c.maxSize * 100)) / 100
-			add(d, id, m, size, 1, send, "clone", j.rarity, candidates)
-			if d.tutorial == 5 then
-				d.tutorial = 0
-			end
-			changed = true
+	-- Resolve overdue tubes by finish time, breaking ties by insertion order.
+	while #d.jobs > 0 do
+		local first = 1
+		for i, job in d.jobs do
+			if job.finish < d.jobs[first].finish then first = i end
 		end
+		if d.jobs[first].finish > now then break end
+		local j = table.remove(d.jobs, first)
+		local seen = d.rookieClones == 1 and d.seen
+		local guarantee = d.rookieClones == 2 and not d.rookieMutated
+		local storm = d.event == "Mutation Storm" and 2 or 1
+		local candidates = {}
+		local id, m = nil, 1
+		if j.rarity then
+			local rank = math.clamp(j.rarity - j.zone + 1, 1, #C.levels)
+			id = E.roll(j.zone, C.levels[rank], nil, j.exclude, candidates, seen)
+			m = C.rollVariant(j.luck, math.random(), not j.clover, storm, guarantee)
+		else
+			-- Existing bottled DNA and queued jobs keep their legacy odds.
+			if math.random() < C.reward(j.zone, j.percent) * storm or guarantee then
+				m = 2 + math.floor(math.random() ^ 3 * 9)
+			end
+			id = E.roll(j.zone, j.percent, j.luckLevel, nil, candidates, seen)
+		end
+		local c = C.creatures[id]
+		local size = math.random(math.round(c.minSize * 100), math.round(c.maxSize * 100)) / 100
+		add(d, id, m, size, 1, send, "clone", j.rarity, candidates)
+		if d.rookieClones and d.rookieClones < 3 then
+			d.rookieClones += 1
+			if m ~= 1 then d.rookieMutated = true end
+		end
+		if d.tutorial == 5 then
+			d.tutorial = 0
+		end
+		changed = true
 	end
 	d.rate = E.rate(d)
 	if not finishOnly then d.money += d.rate end
@@ -293,6 +313,7 @@ function E.action(d, cmd, arg, now, send)
 	if cmd == "starter" or cmd == "skipStarter" then
 		if d.rookie ~= 1 or (arg ~= 1 and arg ~= 3 and arg ~= 4) then return "Choose a starter" end
 		d.starter = arg
+		d.rookieClones = 0
 		d.daily = math.floor(now / 86400)
 		d.dailyStep = 1
 		d.money += C.daily

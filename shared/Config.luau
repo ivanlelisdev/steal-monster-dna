@@ -138,10 +138,10 @@ function C.mutationChance(luck, storm)
 	local weight = math.sqrt(luck) * (storm and 2 or 1)
 	return weight / (weight + 12)
 end
-function C.rollVariant(luck, roll, legacy, storm)
+function C.rollVariant(luck, roll, legacy, storm, guarantee)
 	luck = (legacy and luck or math.sqrt(luck)) * (storm or 1)
 	for rank = #pools, 1, -1 do
-		if roll < luck / (luck + 12 * 3^(rank-1)) then
+		if roll < luck / (luck + 12 * 3^(rank-1)) or (guarantee and rank == 1) then
 			return pools[rank][math.random(1,4)]
 		end
 	end

@@ -20,6 +20,7 @@ for _, id in {1,3,4} do
 	local sample = d.dna[1]
 	assert(d.rookie==9 and sample.rarity==math.max(3,id))
 	assert(not action("clone",sample.uid))
+	assert(d.rookieClones==1)
 	assert(#d.jobs==0 and #d.pets==2 and d.pets[2].id~=id and d.rookie==10)
 	assert(action("clone",sample.uid))
 	assert(not action("collection") and d.graduated and d.rookie==0)
@@ -29,9 +30,11 @@ for _, id in {1,3,4} do
 	assert(action("instant",uid))
 	assert(not action("clone",uid) and d.jobs[1].finish==now+C.duration)
 	E.tick(d,now+C.duration,send)
+	assert(d.rookieClones==2 and d.pets[3].id~=id and d.pets[3].id~=d.pets[2].id)
 	E.escape(d,1,2,1)
 	d.credits=1
 	assert(not action("instant",d.dna[1].uid) and d.credits==0 and #d.pets==4)
+	assert(d.rookieClones==3 and d.rookieMutated)
 	d=E.load(nil,now)
 	assert(not action("skipStarter",id) and d.rookie==0)
 	E.escape(d,1,2,1)
@@ -50,4 +53,40 @@ for _,starter in {1,3,4} do
 		assert(#choices>=2 and next(seen,next(seen))~=nil)
 	end
 end
+local serde = require("@lune/serde")
+local function reload(d)
+	return E.load(serde.decode("json",serde.encode("json",d)),now)
+end
+local function job(zone,finish,luck)
+	return {zone=zone,finish=finish,luck=luck or 0,clover=true,rarity=zone}
+end
+for _,early in {false,true} do
+	local d=E.load(nil,now)
+	assert(not E.action(d,"skipStarter",1,now,send))
+	assert(d.rookieClones==0)
+	for i=7,11 do d.seen[tostring(i)]=true end
+	d.jobs={job(2,now+1),job(1,now,early and 1e100 or 0),job(3,now+1)}
+	E.tick(d,now-1,send,true)
+	assert(d.rookieClones==0)
+	E.tick(d,now,send,true)
+	assert(d.rookieClones==1 and d.pets[2].id<=6)
+	d=reload(d)
+	E.tick(d,now+1,function(kind,pet,_,_,choices)
+		if kind=="reveal" and pet.id==12 then assert(#choices==1 and choices[1]==12) end
+	end,true)
+	assert(d.pets[3].id==12 and d.rookieClones==3)
+	assert((d.pets[4].mutation==1)==early)
+	d=reload(d)
+	d.jobs={job(1,now)}
+	E.tick(d,now,send,true)
+	assert(d.pets[5].mutation==1 and d.rookieClones==3)
+end
+local old=E.load(E.defaults(),now)
+old.jobs={job(1,now),job(1,now),job(1,now)}
+E.tick(old,now,send,true)
+assert(not old.rookieClones and old.pets[3].mutation==1)
+assert(C.mutations[C.rollVariant(1,0,false,1,true)].tier=="Astral")
+for i=1,6 do old.seen[tostring(i)]=true end
+local choices={}
+assert(table.find(choices,E.roll(1,0,nil,nil,choices,old.seen)) and #choices==6)
 print("Research checks passed")
