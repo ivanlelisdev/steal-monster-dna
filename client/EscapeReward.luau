@@ -22,7 +22,7 @@ local function ripple(color)
 	K.tween(ring.UIStroke,{Transparency=1,Thickness=2},.8)
 end
 
-return function(hud,sample,effects,play,target)
+return function(hud,sample,effects,target)
 	local rarity = C.rarities[sample.rarity]
 	local accent = rarity.color:Lerp(Color3.new(1,1,1),.22)
 	local stage = K.new("Frame",hud,{
@@ -53,8 +53,6 @@ return function(hud,sample,effects,play,target)
 		tween:Create(scale,TweenInfo.new(.3,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
 		ripple(accent)
 	end
-	play(1.23)
-	task.delay(.15,function() if stage.Parent then play(1.82) end end)
 	task.delay(2.25,function()
 		if not stage.Parent then return end
 		if effects then

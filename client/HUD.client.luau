@@ -51,6 +51,11 @@ local music = new("Sound", screen, {
 	Looped = true,
 })
 music:Play()
+local securedSound = new("Sound", screen, {
+	Name = "DNASecured",
+	SoundId = "rbxassetid://136497282489147",
+	Volume = 0.46,
+})
 local function play(speed)
 	if not settings.Sound then
 		return
@@ -1016,7 +1021,8 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 		siphon.clear()
 	elseif cmd == "secured" then
 		if settings.Effects then shake() end
-		require(script.Parent.EscapeReward)(hud,a,settings.Effects,play,buttons.DNA)
+		if settings.Sound then securedSound:Play() end
+		require(script.Parent.EscapeReward)(hud,a,settings.Effects,buttons.DNA)
 	elseif cmd == "impact" then
 		burst(K.red)
 		shake()
