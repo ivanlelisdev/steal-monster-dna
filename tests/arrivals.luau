@@ -27,7 +27,7 @@ for zone, hit in fx.hit do
 			end
 		end
 		frames += 1
-		if age > 1.25 then m:SetAttribute("Pose", "Run") end
+		if age >= hit then m:SetAttribute("Pose", "Run") end
 	until age > 1.65
 	assert(trails >= 2, "missing trails "..zone)
 	assert(impact and impact >= hit and impact < hit + 0.15, "impact "..zone)

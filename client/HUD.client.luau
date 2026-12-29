@@ -51,6 +51,23 @@ local music = new("Sound", screen, {
 	Looped = true,
 })
 music:Play()
+local chaseMusic = new("Sound", screen, {
+	Name = "GuardianRush",
+	SoundId = "rbxassetid://101057129340375",
+	Volume = 0.26,
+	Looped = true,
+})
+task.spawn(function()
+	game:GetService("ContentProvider"):PreloadAsync({ chaseMusic })
+end)
+local chasing
+local function startRush()
+	if chasing and chaseMusic.IsLoaded then
+		music:Pause()
+		if settings.Music then chaseMusic:Play() end
+	end
+end
+chaseMusic.Loaded:Connect(startRush)
 local securedSound = new("Sound", screen, {
 	Name = "DNASecured",
 	SoundId = "rbxassetid://136497282489147",
@@ -656,7 +673,8 @@ open = function(name)
 						settings[key] = not settings[key]
 						script.Parent:SetAttribute(key, settings[key])
 						if key == "Music" then
-							if settings.Music then music:Resume() else music:Pause() end
+							local track = if chasing and chaseMusic.IsLoaded then chaseMusic else music
+							if settings.Music then track:Resume() else track:Pause() end
 						elseif key == "Effects" then
 							lightZone(previousZone)
 							blur.Size = settings.Effects and 12 or 0
@@ -767,7 +785,7 @@ end)
 button(dock, "Train", 177, 6, 73, 45, K.green, function()
 	send("train")
 end)
-local near, extracting, chasing
+local near, extracting
 local siphon = require(script.Parent.Siphon)(hud, player, settings, play)
 local function begin()
 	if near and not active and not chasing and not extracting then send("start", near) end
@@ -1011,6 +1029,7 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 		siphon.start(a, b, source)
 	elseif cmd == "chase" then
 		chasing = a
+		startRush()
 		extracting = nil
 		siphon.finish(b)
 		if b >= 10 then shake() end
@@ -1018,6 +1037,10 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 			close()
 		end
 	elseif cmd == "clear" then
+		if chasing then
+			chaseMusic:Stop()
+			if settings.Music then music:Resume() end
+		end
 		chasing = nil
 		extracting = nil
 		siphon.clear()

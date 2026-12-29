@@ -9,7 +9,7 @@ local colors = {
 	{ "ADFF00", "319A27" },
 }
 
-local Arrival = { hit = { 0.34, 0.51, 0.64, 0.59, 0.56 } }
+local Arrival = { hit = require(game.ReplicatedStorage.Shared.Config).guardianHit }
 
 function Arrival.start(zone, ground, started, model)
 	local hit = Arrival.hit[zone]

@@ -77,10 +77,14 @@ end
 local function escapes(zone, percent, stat)
 	local speed = C.walkSpeed(stat)
 	local distance = -L.centers[zone].Z
-	local gap = 11
+	local gap = 16
+	local hit = C.guardianHit[zone]
+	assert(hit > 0 and hit < C.catchGrace)
 	for t = 0.08, distance / speed, 0.08 do
 		gap += speed * 0.08
-		if t >= C.chaseDelay then
+		if t >= hit and t < C.catchGrace then
+			gap -= 5 * 0.08 / (C.catchGrace - hit)
+		elseif t >= C.catchGrace then
 			if gap <= 6 then return false end
 			gap -= C.chaseSpeed(zone, percent, stat, t) * 0.08
 			if gap <= 6 then return false end

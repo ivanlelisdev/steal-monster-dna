@@ -7,14 +7,14 @@ local function near(camera, point, radius)
 end
 
 local entranceFX = require(script.Parent.EntranceFX)
-local delayTime = require(game.ReplicatedStorage.Shared.Config).chaseDelay
+local recovery = 0.09
 local started = setmetatable({}, { __mode = "k" })
 
 -- Local +Z is away from the runner. Finish at the server root before pursuit.
 local function entrance(zone, age, hit)
 	local u = math.clamp(age / hit, 0, 1)
 	local wind = math.sin(math.pi * u)
-	local settle = math.clamp((age - hit) / (delayTime - hit), 0, 1)
+	local settle = math.clamp((age - hit) / recovery, 0, 1)
 	local recoil = math.sin(settle * math.pi * 3) * (1 - settle)^4
 	local y, z, pitch, roll, yaw = 0, 0, 0, 0, 0
 	if zone == 1 then
@@ -120,9 +120,9 @@ game:GetService("RunService").PreRender:Connect(function(dt)
 		local pose = poses[model:GetAttribute("Pose")] or "idle"
 		local stamp = model:GetAttribute("SpawnTime")
 		local age = stamp and workspace:GetServerTimeNow() - stamp
-		if age and age < delayTime then
-			local zone = model:GetAttribute("Zone")
-			local hit = entranceFX.hit[zone]
+		local zone = model:GetAttribute("Zone")
+		local hit = age and entranceFX.hit[zone]
+		if hit and age < hit + recovery then
 			if not started[model] then
 				started[model] = true
 				entranceFX.start(zone, target, stamp, model)

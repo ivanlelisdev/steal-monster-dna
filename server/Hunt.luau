@@ -168,7 +168,7 @@ local function chase(p, root, now, elapsed)
 		forward = -Vector3.zAxis
 		ground = root.Position * Vector3.new(1,0,1)
 	end
-	place(g, ground + forward * 11, -forward)
+	place(g, ground + forward * 16, -forward)
 	g.model:SetAttribute("SpawnTime", now)
 	show(g)
 	part:SetAttribute("Available", false)
@@ -303,6 +303,9 @@ function Hunt.step(p, root, now, dt)
 		Hunt.clear(p)
 		return
 	end
+	local hit = C.guardianHit[zone]
+	if t < hit or (p.data.event == "Sleeping Giants" and t < 2) then return end
+	local protected = t < C.catchGrace
 	-- Allow a late start once. Stopping again cannot reset the grace period.
 	if g.headStart then
 		if not g.accelerating and (pos - g.headStart).Magnitude >= 2 and t <= 3.1 then
@@ -311,20 +314,23 @@ function Hunt.step(p, root, now, dt)
 		if g.accelerating then
 			-- WalkSpeed is a target. Give a late runner time to reach the guardian's peak.
 			local velocity = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-			if t - g.accelerating < 1.25 and velocity.Magnitude < C.zones[zone].peakStuds then return end
-		elseif t < 3 then
-			return
+			if t - g.accelerating >= C.catchGrace or velocity.Magnitude >= C.zones[zone].peakStuds then
+				g.headStart = nil
+			end
+		elseif t >= 3 then
+			g.headStart = nil
 		end
-		g.headStart = nil
-		-- The first movement step starts after the grace period, never during it.
-		return
-	end
-	if t < (p.data.event == "Sleeping Giants" and 2 or C.chaseDelay) then
-		return
+		protected = protected or g.headStart ~= nil
 	end
 	g.model:SetAttribute("Pose", "Run")
 	local speed = C.chaseSpeed(zone, g.intensity, C.speed(p.data), t)
 	if p.personal and (p.data.retries or 0) >= 2 then speed *= 0.65 end
+	-- Run in from five studs farther back, keeping the original sprint gap.
+	if protected then
+		local step = math.min(5 * dt / (C.catchGrace - hit), (offset.Magnitude - catchRadius - 1) * dt)
+		if step > 0 then place(g, g.pos + offset.Unit * step, offset.Unit) end
+		return
+	end
 	if offset.Magnitude <= catchRadius + speed * dt then
 		Hunt.clear(p)
 		if p.personal then
