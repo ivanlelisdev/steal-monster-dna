@@ -127,8 +127,131 @@ local function make(skin, variant)
 		light.Parent = body
 		table.insert(effects,light)
 	end
+	-- Near-field accents are attached to the current rig, outside its pose and bounds.
+	local accents, feathers, shards = {}, {}, {}
+	local function accent(obj)
+		table.insert(accents,obj)
+		return obj
+	end
+	local function beam(a,b,from,to)
+		local strip = accent(Instance.new("Beam"))
+		strip.Name = "MutationEdge"
+		strip.Attachment0,strip.Attachment1 = a,b
+		strip.FaceCamera = true
+		strip.Color = ColorSequence.new(from,to)
+		strip.LightEmission = if dark then .28 else .68
+		strip.LightInfluence = 0
+		strip.Segments = 1
+		strip.Width0,strip.Width1 = 0,0
+		strip.Parent = a
+		return strip
+	end
+	local function detail()
+		for _,sign in {-1,1} do
+			local wing = skin:FindFirstChild(if sign == -1 then "WingLeft" else "WingRight")
+			local anchor = wing or body
+			local side = if wing then math.sign(wing:GetAttribute("Rest").Position.X) else sign
+			local outer
+			for j=1,if wing then 3 else 2 do
+				local root = Instance.new("Attachment",anchor)
+				local tip = Instance.new("Attachment",anchor)
+				root.Position = if wing then Vector3.new(side*anchor.Size.X*(.53-.102*j),anchor.Size.Y*(.36-.23*j),.14)
+					else Vector3.new(side*anchor.Size.X*.39,anchor.Size.Y*(.49-.23*j),anchor.Size.Z*.21)
+				root.Axis = Vector3.new(side,.08,.5).Unit
+				tip.Axis = Vector3.new(side,.76,.3).Unit
+				local ribbon = beam(root,tip,highlight,color)
+				ribbon.Segments = 8
+				if prism then ribbon.Color = rainbow end
+				ribbon.Transparency = NumberSequence.new(.08,.86)
+				ribbon.CurveSize0,ribbon.CurveSize1 = radius*.22,radius*.15
+				table.insert(feathers,{root,tip,ribbon,side,j,wing ~= nil})
+				if j == 1 then outer = root end
+				if wing and j == 2 then
+					local streak = accent(Instance.new("Trail"))
+					streak.Attachment0,streak.Attachment1 = outer,root
+					streak.FaceCamera = true
+					streak.Color = ribbon.Color
+					streak.Transparency = NumberSequence.new(.21,1)
+					streak.WidthScale = NumberSequence.new(.84,0)
+					streak.LightEmission = .88
+					streak.Lifetime = .28
+					streak.MaxLength = radius*1.3
+					streak.Parent = root
+				end
+				if j == 1 then
+					local sparks = accent(Instance.new("ParticleEmitter"))
+					sparks.Texture = if fire then "rbxasset://textures/particles/fire_main.dds" else "rbxasset://textures/particles/sparkles_main.dds"
+					sparks.Color = ribbon.Color
+					sparks.Rate = if fire then 13 else 8
+					sparks.Lifetime = NumberRange.new(.27,.54)
+					sparks.LightEmission = .88
+					sparks.Speed = NumberRange.new(.4,.85)
+					sparks.Size = NumberSequence.new(radius*(if fire then .41 else .25),0)
+					sparks.Parent = tip
+				end
+			end
+		end
+		local base = if fire or dark then Color3.fromHex("221730") else color:Lerp(Color3.new(),.42)
+		for i=1,if ice then 9 elseif variant.tier == "Common" then 4 else 7 do
+			local top,mid,bottom = Instance.new("Attachment",body),Instance.new("Attachment",body),Instance.new("Attachment",body)
+			local upper = beam(mid,top,color,highlight)
+			local lower = beam(mid,bottom,base,color)
+			if fire then
+				upper.Color = ColorSequence.new(color,base)
+				upper.LightEmission,lower.LightEmission = .24,.14
+			end
+			table.insert(shards,{top,mid,bottom,upper,lower})
+		end
+	end
+	local detailed, last, pulse = false, -math.huge, -1
+	local function amplify(t,near)
+		if near ~= detailed then
+			if near and #accents == 0 then detail() end
+			detailed = near
+			for _,item in accents do
+				item.Enabled = near
+				if not near and (item:IsA("ParticleEmitter") or item:IsA("Trail")) then item:Clear() end
+			end
+			last = -math.huge
+		end
+		if not near or t-last < 1/40 then return end
+		last = t
+		local cycle = t%3.04
+		if cycle < pulse then
+			for _,item in accents do
+				if item:IsA("ParticleEmitter") then item:Emit(7) end
+			end
+		end
+		pulse = cycle
+		local hit = math.exp(-cycle*3.4)
+		for _,f in feathers do
+			local root,tip,ribbon,sign,j,wing = table.unpack(f)
+			local beat = math.sin(t*6.2-.72*j)
+			local extent = radius*(.52+.14*beat+.26*hit)
+			tip.Position = root.Position + Vector3.new(sign*(if wing then 1.12-.14*j else .61),.81-.33*j,if wing then .79 else 1.13)*extent
+			ribbon.Width0 = radius*(.087+.055*hit+.024*beat)
+		end
+		for i,s in shards do
+			local top,mid,bottom,upper,lower = table.unpack(s)
+			local u = (t*(if fire then .42 elseif dark then .23 else .32)+i*.618)%1
+			local angle = i*2.4+t*(if electric then 1.4 else .72)
+			local side = math.cos(angle)
+			local spread = (if ice then 1.36+.34*hit elseif fire then 1.58 else 1.45)
+			local y = (if dark or name == "Big" then 1-u else u)*2.12-.98
+			local pos = Vector3.new(spread*side,y+.24*hit,.65+.78*math.sin(angle))*radius
+			local size = radius*math.min(1,math.sin(u*math.pi)*2.7)
+			local axis = Vector3.new(side*.39,1,0).Unit*size
+			mid.Position = pos
+			top.Position = pos+axis*(if ice then .45 else .18)
+			bottom.Position = pos-axis*.13
+			local width = size*(if fire or name == "Big" then .235 else .148)
+			upper.Width0,lower.Width0 = width,width
+			if fire or electric or name == "Big" then upper.Width1,lower.Width1 = width*.77,width*.82 end
+		end
+	end
 	local enabled = true
-	return function(t, visible)
+	return function(t, visible, close)
+		amplify(t,visible and close ~= false)
 		if enabled ~= visible then
 			enabled = visible
 			for _,item in effects do item.Enabled = visible end
@@ -161,12 +284,12 @@ local function make(skin, variant)
 	end
 end
 
-return function(skin, mutation, time, visible)
+return function(skin, mutation, time, visible, close)
 	local update = active[skin]
 	if not update and visible then
 		update = make(skin,variants[mutation])
 		active[skin] = update
 		skin.Destroying:Once(function() active[skin] = nil end)
 	end
-	if update then update(time,visible) end
+	if update then update(time,visible,close) end
 end

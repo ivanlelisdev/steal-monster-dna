@@ -63,11 +63,12 @@ game:GetService("RunService").PreRender:Connect(function(dt)
 	for _, model in tags:GetTagged("LabPet") do
 		local home = model:GetAttribute("Home")
 		if not home or not model.PrimaryPart then continue end
-		local visible = near(camera.CFrame.Position, home, 75)
+		local distanceToPen = (camera.CFrame.Position - home).Magnitude
+		local visible = distanceToPen < 75
 		local skin = model:FindFirstChild("Sculpt")
 		local finish = skin and skin:GetAttribute("Finish")
 		if finish then
-			mutationFX(skin, finish, t + model:GetAttribute("Phase"), visible)
+			mutationFX(skin, finish, t + model:GetAttribute("Phase"), visible, distanceToPen < 48)
 		end
 		if not visible then
 			continue

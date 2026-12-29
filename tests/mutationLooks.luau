@@ -26,6 +26,7 @@ for _,id in {4,3,1} do
 				fx(skin,mutation,1,visible)
 				assert(skin:FindFirstChild("MutationArc",true).Enabled == visible)
 				assert(skin:FindFirstChild("MutationFX",true).Enabled == visible)
+				assert(skin:FindFirstChild("MutationEdge",true).Enabled == visible)
 			end
 			assert(part.TextureContent.Object and part.TextureContent.Object ~= first.TextureContent.Object)
 			if i == 3 then
@@ -41,6 +42,23 @@ for _,id in {4,3,1} do
 		end
 	end
 	for _,m in rigs do m:Destroy() end
+	task.wait()
+end
+local fx = require(shared.MutationFX)
+for id,variant in config.mutations do
+	if id == 1 then continue end
+	local rig = models.make(4,id)
+	rig.Parent = workspace
+	local skin = assert(rig:WaitForChild("Sculpt",10),variant.name)
+	local before = skin:GetExtentsSize()
+	fx(skin,id,1,true,false)
+	assert(not skin:FindFirstChild("MutationEdge",true))
+	for _,close in {true,false,true} do
+		fx(skin,id,3.1,true,close)
+		assert(skin:FindFirstChild("MutationEdge",true).Enabled == close,variant.name)
+	end
+	assert((skin:GetExtentsSize()-before).Magnitude < .001,variant.name)
+	rig:Destroy()
 	task.wait()
 end
 return "Mutation checks passed"
