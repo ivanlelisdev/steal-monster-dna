@@ -146,12 +146,14 @@ return function(hud, send, preview)
 					continue
 				end
 				count += 1
-				local creature = C.creatures[pet.id]
 				local card = row(C.rarities[C.petRarity(pet)].color)
 				card:SetAttribute("DNA", pet.id)
 				card:SetAttribute("Mutation", pet.mutation)
-				label(card, C.petName(pet), 75, 6, 224, 27, 22)
-				label(card, "$" .. K.num(C.income(pet)) .. "/s", 75, 34, 224, 27, 22, K.green)
+				label(card, C.petName(pet), 73, 6, 125, 27, 22)
+				label(card, "$" .. K.num(C.income(pet)) .. "/s", 73, 34, 125, 27, 22, K.green)
+				button(card, "Unequip", 202, 12, 99, 44, K.red, function()
+					send("equip", pet.uid)
+				end)
 			end
 			title.Text = count .. "/" .. data.slots .. " Active"
 		end

@@ -400,7 +400,7 @@ local function inventory(mode)
 			table.insert(pick, p.uid)
 			total += C.sell(p)
 		end
-		if (mode ~= "Inventory" or not p.equipped) and string.find(string.lower(petName(p)), string.lower(search), 1, true) then
+		if string.find(string.lower(petName(p)), string.lower(search), 1, true) then
 			table.insert(pets, p)
 		end
 	end
@@ -437,13 +437,12 @@ local function inventory(mode)
 	end)
 	if mode == "Inventory" then
 		if #pets == 0 then
-			item(search == "" and "No spare mutants" or "No matches", "Only unequipped mutants appear here")
+			item(search == "" and "No mutants yet" or "No matches", search == "" and "Clone DNA to get a mutant" or "Try another name")
 		end
 		for i, pet in pets do
-			local creature = C.creatures[pet.id]
 			local rarity = C.rarities[C.petRarity(pet)]
 			local col = (i - 1) % 3
-			local card = box(scroll, 6 + col * 194, y + 5, 182, 174, rarity.color, 2)
+			local card = box(scroll, 6 + col * 194, y + 5, 182, 220, rarity.color, 2)
 			card.Name = "BagMutant"
 			K.shine(card)
 			previews[card] = { pet.id, pet.mutation, 32, 6, 118, 92, 1.4 }
@@ -460,8 +459,11 @@ local function inventory(mode)
 			label(card, rarity.name, 4, 122, 174, 21, 17)
 			local income = box(card, 8, 145, 166, 24, K.ink)
 			label(income, "$" .. num(C.income(pet)) .. "/s", 0, 0, 166, 24, 20, K.green)
+			button(card, pet.equipped and "Unequip" or "Equip", 9, 176, 164, 36, pet.equipped and K.red or K.green, function()
+				send("equip", pet.uid)
+			end)
 			if col == 2 or i == #pets then
-				y += 186
+				y += 232
 			end
 		end
 		return
@@ -696,7 +698,7 @@ local hints = {
 	Slow = "Toggle precise movement",
 	DNA = "Grow a mutant from bottled DNA",
 	Creatures = "View active mutants",
-	Inventory = "View unequipped mutants",
+	Inventory = "Equip or unequip mutants",
 	Daily = "Claim your login bonus",
 	Events = "Check the server event timer",
 	Settings = "Adjust sound and effects",

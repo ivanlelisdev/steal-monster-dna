@@ -18,10 +18,10 @@ end
 panel.show(data, false)
 assert(has("No active mutants"))
 for id = 1, 8 do
-	table.insert(data.pets, { id = id, stage = 1, mutation = 1, equipped = true })
+	table.insert(data.pets, { id = id, uid = id, stage = 1, mutation = 1, equipped = true })
 end
 panel.show(data, false)
-assert(has("8/8 Active") and has("Equip Best") and not has("Unequip") and not has("View All"))
+assert(has("8/8 Active") and has("Equip Best") and has("Unequip") and not has("View All"))
 local list = panel.frame.ScrollingFrame
 for _, y in { 0, 999, 0 } do
 	list.CanvasPosition = Vector2.new(0, y)

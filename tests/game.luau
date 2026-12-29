@@ -333,4 +333,18 @@ rich = E.load(serde.decode("json", serde.encode("json", rich)), now)
 assert(C.num(rich.money) == "9.54Sx")
 assert(not E.action(rich, "trail", 10, now, send))
 assert(rich.money == 9.54e21 - C.trails[10].price)
+do
+	local bag = E.defaults()
+	bag.slots = 1
+	local a = { id = 1, stage = 1, mutation = 1, uid = 1, equipped = true, locked = true }
+	local b = table.clone(a)
+	b.uid, b.equipped = 2, false
+	bag.pets = { a, b }
+	local function toggle(uid)
+		return E.action(bag, "equip", uid, now, send)
+	end
+	assert(toggle(3) and toggle(2) and a.equipped and not b.equipped)
+	assert(not toggle(1) and E.rate(bag) == 0)
+	assert(not toggle(2) and b.equipped and not a.equipped and E.rate(bag) > 0)
+end
 print("Game checks passed")
