@@ -55,7 +55,7 @@ folder.mkdir(exist_ok=True)
 for root in scene.objects:
     if root.parent: continue
     idx=root["species"]
-    if idx in (1, 6, 11, 15, 31, 32, 33, 34, 35, 36, 37):
+    if idx in (1, 2, 3, 4, 6, 11, 14, 15, 17, 22, 26, 28, 29, 31, 32, 33, 34, 35, 36, 37, 38):
         continue  # Dedicated sources and joint layouts below.
     path=folder/(str(idx)+".txt")
     print(idx,root.name)
@@ -71,5 +71,11 @@ import pack_flurry
 import pack_ram
 import pack_dragon
 import pack_behemoth
+import pack_toxin
+import pack_pyro
 import pack_abyss
-assert all((folder/f"{i}.txt").is_file() for i in range(1, 41))
+import pack_glacier
+import pack_skybeak
+import pack_skyfang
+import pack_heavy
+assert all((folder/f"{i}.txt").is_file() for i in range(1, 42))

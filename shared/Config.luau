@@ -1,6 +1,7 @@
 local Color = if game then Color3 else require("@lune/roblox").Color3
 local C = {
 	daily = 500,
+	instantProduct = 0, -- Enable only with this experience's Developer Product ID.
 	siphonTime = 4,
 	chaseDelay = 1.25,
 	range = 18,
@@ -29,6 +30,10 @@ local C = {
 		{ a = 14, b = 4, result = 38 },
 		{ a = 17, b = 22, result = 39 },
 		{ a = 5, b = 22, result = 40 },
+		{ a = 17, b = 29, result = 41 },
+		{ a = 18, b = 22, result = 42 },
+		{ a = 18, b = 24, result = 43 },
+		{ a = 18, b = 28, result = 44 },
 	},
 	zones = {},
 	creatures = {},
@@ -129,6 +134,10 @@ function C.sampleLuck(elapsed, seed, zone, rarity)
 end
 
 -- Multiply cumulative mutation odds. Each successive tier starts three times rarer.
+function C.mutationChance(luck, storm)
+	local weight = math.sqrt(luck) * (storm and 2 or 1)
+	return weight / (weight + 12)
+end
 function C.rollVariant(luck, roll, legacy, storm)
 	luck = (legacy and luck or math.sqrt(luck)) * (storm or 1)
 	for rank = #pools, 1, -1 do
@@ -244,6 +253,10 @@ for id, name in
 		"Skyfang",
 		"Frostwing",
 		"Thornclaw",
+		"Tectonus",
+		"Frostbite",
+		"Cryorex",
+		"Eclipse",
 	}
 do
 	local z = if id <= 30 then math.ceil(id / 6) else (id - 1) % 5 + 1
@@ -262,6 +275,11 @@ for _, r in C.recipes do
 	c.zone = math.max(a.zone, b.zone)
 	c.hybrid = true
 end
+-- Parts 41 onward are scenery. Show the base species while each hybrid loads.
+C.creatures[41].fallback = 17
+C.creatures[42].fallback = 18
+C.creatures[43].fallback = 24
+C.creatures[44].fallback = 18
 function C.indexBonus(zone)
 	return ({ 5e4, 25e6, 10e9, 5e12, 2.5e15 })[zone]
 end

@@ -157,6 +157,8 @@ game:GetService("RunService").PreRender:Connect(function()
 	if now >= nextCheck then
 		nextCheck = now + 0.15
 		for _, node in tags:GetTagged("Specimen") do
+			local owner = node:GetAttribute("Researcher")
+			if owner and owner ~= game.Players.LocalPlayer.UserId then continue end
 			local distance = (node.Position - eye).Magnitude
 			local entry = visible[node]
 			if entry then entry.label.Enabled = not node:GetAttribute("Collecting") end

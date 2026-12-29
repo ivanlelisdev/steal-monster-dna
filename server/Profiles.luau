@@ -20,7 +20,7 @@ local function update(profile, callback)
 end
 function Profiles.open(player)
 	if studio then
-		return { data = E.defaults() }, 0
+		return { data = E.load(nil, os.time()) }, 0
 	end
 	local p = { key = "p" .. player.UserId, token = Http:GenerateGUID(false), last = os.time() }
 	local record = update(p, function(old)

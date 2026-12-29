@@ -1,5 +1,16 @@
 # Roblox game development in Steal Monster DNA
 
+## Standing design references
+
+For every Steal Monster DNA development task, including brainstorming, planning, Blender art, implementation, balancing and review, check both project-root PDFs before making design decisions. Read the relevant pages and inspect applicable visual references. Recheck the result against both before finishing.
+
+- [Game design reference](Steal-Monster-DNA-Design-Reference.pdf) covers the core loop, onboarding, economy, honest odds, progression and social play.
+- [Creature Battler and Primordial Raids V2](Steal-Monster-DNA-Creature-Battler-and-Primordial-Raids-v2.pdf) covers combat, mastery, raid design, rewards and art direction. Use V2 in preference to the earlier raid PDF. For Primordial production, check pages 13–14 and the individual brief on pages 15–22. Pages 28–29 are historical examples.
+
+Follow newer explicit user decisions where they differ. Keep proposed tuning values distinct from confirmed rules. Flag missing references or unresolved conflicts instead of silently substituting assumptions.
+
+## Development workflow
+
 Use both [Scenario's Roblox skills](https://github.com/scenario-labs/skills/tree/main/skills/game-engines/roblox) and [Roblox's official Studio guidance](https://github.com/Roblox/roblox-studio-agent-plugin) for every Roblox game development task, including planning, offline Luau and Rojo work, art, debugging, reviews and playtests. Resolve local skills under `$CODEX_HOME/skills` (default `~/.codex/skills`).
 
 1. Read `scenario-roblox-expert/SKILL.md` first. Before each stage, read and apply each matching `scenario-roblox-<topic>/SKILL.md`. Topics include architecture, luau, gameplay, networking, data, monetization, tooling, performance, environment, assets, animation, ui and vfx-audio. For Scenario asset generation also read `scenario/SKILL.md`. Use the available Windows tools here for procedures written for macOS.
@@ -10,6 +21,10 @@ Use both [Scenario's Roblox skills](https://github.com/scenario-labs/skills/tree
    - Stop playtests, then call Studio MCP `save_place` in Edit mode for each open task place. Verify the save succeeded before closing. Never publish as part of cleanup. If saving fails or needs a destination, leave the affected instance open and report the blocker.
    - Exit the application directly. Skip `close_place` because it returns to the start screen. On Windows, verify the tracked process identity, call `$proc.CloseMainWindow()` and wait up to 30 seconds with `$proc.WaitForExit(30000)`. If still running, refresh the process, recheck its identity and retry a graceful close.
    - Verify each tracked process has exited, including any instance showing the start screen. An empty Studio MCP list alone is insufficient. Never force-quit or discard edits. Report any remaining process ID and window title.
+
+# Hybrid mutant design
+
+Apply this to every hybrid from concept sheets through in-game art. Give each hybrid a distinct species identity with recognizable anatomy from both parents. Use one cohesive palette, roughly 60% dominant color, 30% secondary for anatomy and armor, and 10% accents for eyes, gems, markings and elemental effects. Blend materials and colors naturally across inherited features. Adapt the parents' elemental colors to the new species. For example, Frostbite combines Icefang's body with Pyro Drake's wings and expresses fire as blue frostfire.
 
 # Blender work in Steal Monster DNA
 

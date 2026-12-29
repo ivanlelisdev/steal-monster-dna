@@ -72,6 +72,11 @@ game:GetService("RunService").PreRender:Connect(function(dt)
 		local phase = distance * (2 * math.pi / 11.5)
 		local x, z = math.sin(phase), math.cos(phase)
 		local pos = home + Vector3.new(x * 2.8, 0, z * 1.55)
+		local arrival = model:GetAttribute("Arrival")
+		if arrival then
+			local u = math.clamp((workspace:GetServerTimeNow()-arrival)/1.3,0,1)
+			pos += Vector3.new(0, math.sin(math.pi*u)*2, -5*(1-u))
+		end
 		model:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(z * 2.8, 0, -x * 1.55)))
 		Models.animate(model, clock < 12 and "walk" or "idle", t + offset, nil, edge * 2)
 	end
@@ -80,6 +85,28 @@ game:GetService("RunService").PreRender:Connect(function(dt)
 		if not model.PrimaryPart or not near(camera.CFrame.Position, target.Position, 180) then
 			rendered[model] = nil
 			continue
+		end
+		-- Keep the chase readable even if a device runs out of editable mesh memory.
+		local root = model.PrimaryPart
+		local marker = root:FindFirstChild("GuardianSignal")
+		if model:FindFirstChild("Sculpt") then
+			if marker then marker:Destroy() end
+		elseif not marker then
+			marker = Instance.new("BillboardGui")
+			marker.Name = "GuardianSignal"
+			marker.AlwaysOnTop = true
+			marker.Size = UDim2.fromOffset(192,52)
+			marker.StudsOffsetWorldSpace = Vector3.new(0,4,0)
+			local warning = Instance.new("TextLabel")
+			warning.Size = UDim2.fromScale(1,1)
+			warning.BackgroundTransparency = 1
+			warning.TextColor3 = Color3.fromRGB(255,95,75)
+			warning.TextStrokeTransparency = 0
+			warning.Font = Enum.Font.FredokaOne
+			warning.TextScaled = true
+			warning.Text = "!  "..model.Name.."  !"
+			warning.Parent = marker
+			marker.Parent = root
 		end
 		local pose = poses[model:GetAttribute("Pose")] or "idle"
 		local stamp = model:GetAttribute("SpawnTime")

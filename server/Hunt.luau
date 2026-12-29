@@ -28,14 +28,16 @@ local titles = {
 	{"Wild DNA Pod", "Bloom Pod", "Primal Pod"},
 	{"DNA Echo", "Mutant Mirage", "Genetic Wisp"},
 }
+local function rollRank()
+	local roll = rng:NextNumber(0, 100)
+	for i, threshold in {40, 67, 84, 94, 99} do
+		if roll <= threshold then return i end
+	end
+	return 6
+end
 local function populate(node, rank)
 	local part = node.part
-	if not rank then
-		local roll = rng:NextNumber(0, 100)
-		for i, threshold in {40, 67, 84, 94, 99, 100} do
-			if roll <= threshold then rank = i break end
-		end
-	end
+	rank = rank or rollRank()
 	local kind = part:GetAttribute("Kind")
 	repeat node.seed = rng:NextNumber() until node.seed < 1
 	part:SetAttribute("Rarity", C.specimenRarity(node.zone + rank - 1))
@@ -73,6 +75,37 @@ function Hunt.build()
 		end
 	end
 end
+function Hunt.personal(p, leaving)
+	local d = p.data
+	if leaving or d.rookie ~= 6 then
+		if p.personal then
+			specimens[p.personal] = nil
+			p.personal:Destroy()
+			p.personal = nil
+		end
+		return
+	end
+	if p.personal then return end
+	local part = Instance.new("Part")
+	part.Name = "ResearchPod"
+	part.Size = Vector3.one * 5
+	part.Position = Vector3.new(0, 2.5, -68)
+	part.Anchored, part.Transparency = true, 1
+	part.CanCollide, part.CanTouch = false, false
+	part:SetAttribute("Researcher", p.player.UserId)
+	part:SetAttribute("Zone", 1)
+	part:SetAttribute("Kind", 2)
+	part:SetAttribute("Title", "DNA Pod")
+	d.podRank = d.podRank or math.max(3, C.specimenRarity(rollRank()))
+	d.podSeed = d.podSeed or math.min(.999999, rng:NextNumber())
+	part:SetAttribute("Rarity", d.podRank)
+	part:SetAttribute("Available", true)
+	specimens[part] = {part = part, zone = 1, owner = p, seed = d.podSeed}
+	p.personal = part
+	part:AddTag("Specimen")
+	part.Parent = workspace
+end
+
 function Hunt.clear(p)
 	local g = p.guardian
 	if not g then
@@ -83,6 +116,7 @@ function Hunt.clear(p)
 		g.node.part:SetAttribute("Collecting", false)
 	else
 		g.model:Destroy()
+		if p.personal then p.personal:SetAttribute("Available", true) end
 	end
 	if p.data.tutorial == 3 then
 		p.data.tutorial = 2
@@ -93,6 +127,8 @@ end
 
 function Hunt.start(p, root, now, part)
 	local node = specimens[part]
+	if node and node.owner and node.owner ~= p then return end
+	if p.data.rookie and p.data.rookie > 0 and (p.data.rookie ~= 6 or part ~= p.personal) then return end
 	if p.guardian or not node or not part:GetAttribute("Available") or Layout.zone(root.Position) ~= node.zone
 		or (root.Position - part.Position).Magnitude > C.range + 1 then return end
 	if part:GetAttribute("Collecting") then
@@ -127,14 +163,22 @@ local function chase(p, root, now, elapsed)
 		delta = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	end
 	local forward = if delta.Magnitude > 0 then delta.Unit else -Vector3.zAxis
+	if node.owner then
+		forward = -Vector3.zAxis
+		ground = root.Position * Vector3.new(1,0,1)
+	end
 	place(g, ground + forward * 11, -forward)
 	g.model:SetAttribute("SpawnTime", now)
 	show(g)
 	part:SetAttribute("Available", false)
-	task.delay(12, function()
+	if node.owner then
 		part:SetAttribute("Collecting", false)
-		populate(node)
-	end)
+	else
+		task.delay(12, function()
+			part:SetAttribute("Collecting", false)
+			populate(node)
+		end)
+	end
 	if p.data.tutorial == 1 or p.data.tutorial == 2 then
 		p.data.tutorial = 3
 		p.dirty = true
@@ -248,7 +292,7 @@ function Hunt.step(p, root, now, dt)
 	if section <= 0 then
 		if section == 0 then
 			E.escape(p.data, zone, g.luck, g.rarity)
-			p.send("toast", "Escaped! DNA secured • Open Clone")
+			p.send("secured", p.data.dna[#p.data.dna])
 		end
 		Hunt.clear(p)
 		return
@@ -279,8 +323,14 @@ function Hunt.step(p, root, now, dt)
 	end
 	g.model:SetAttribute("Pose", "Run")
 	local speed = C.chaseSpeed(zone, g.intensity, C.speed(p.data), t)
+	if p.personal and (p.data.retries or 0) >= 2 then speed *= 0.65 end
 	if offset.Magnitude <= 6 + speed * dt then
 		Hunt.clear(p)
+		if p.personal then
+			p.data.retries = (p.data.retries or 0) + 1
+			p.send("toast", "Try again! Your marked DNA is ready.")
+			return
+		end
 		ragdoll(p, root)
 		p.send("toast", "Caught! Carried DNA lost")
 		return

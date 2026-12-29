@@ -1,7 +1,7 @@
 -- Run in the Studio client during Play.
 local M = require(game.ReplicatedStorage.Shared.Models)
 local failed = {}
-for i = 1, 40 do
+for i = 1, 44 do
 	local m = M.make(i, 1)
 	m:ScaleTo(2)
 	m:PivotTo(CFrame.new(0, 30, -42))
@@ -18,6 +18,30 @@ for i = 1, 40 do
 		M.animate(m, "idle", 0.61)
 		for part, pivot in stopped do
 			assert(part:GetPivot():FuzzyEq(pivot, 0.001), "Idle snap: " .. i .. " " .. part.Name)
+		end
+		if i == 20 then
+			for _, side in {"Left", "Right"} do
+				local arm, tip = skin["Arm"..side], skin["Pincer"..side]
+				local hinge = arm:GetPivot():PointToObjectSpace(tip:GetPivot().Position)
+				for frame = 1, 60 do
+					M.animate(m, "run", frame / 30)
+					assert((arm:GetPivot():PointToObjectSpace(tip:GetPivot().Position) - hinge).Magnitude < 0.001)
+				end
+			end
+		end
+		if i == 5 or i == 40 or i == 17 or i == 29 or i == 41 then
+			local function relative(part)
+				return skin.Head:GetPivot():PointToObjectSpace(part:GetPivot().Position)
+			end
+			local hinge = relative(skin.Jaw)
+			local trunk = skin:FindFirstChild("Trunk")
+			assert((trunk ~= nil) == (i == 17 or i == 41))
+			local socket = trunk and relative(trunk)
+			for frame = 0, 90 do
+				M.animate(m, if frame < 60 then "run" else "idle", frame / 30, CFrame.Angles(0, frame / 30, 0))
+				assert((relative(skin.Jaw) - hinge).Magnitude < 0.001)
+				if trunk then assert((relative(trunk) - socket).Magnitude < 0.001) end
+			end
 		end
 		if i == 34 or i == 35 or i == 37 then
 			if i == 34 then
@@ -62,7 +86,8 @@ for i = 1, 40 do
 					if pose ~= "run" or frame == 0 then
 						assert(math.abs(angle) < 0.01)
 					elseif i == 37 then
-						local target = ({[5]=19, [10]=38, [17]=36, [26]=38, [30]=38})[frame]
+						local full = math.deg(0.91)
+						local target = ({[5]=full/2, [10]=full, [17]=full-2, [26]=full, [30]=full})[frame]
 						if target then assert(math.abs(angle + target) < 0.01) end
 					elseif frame >= 12 then
 						assert(math.abs(angle + (if i == 34 then 43 else 35)) < 0.01)
@@ -175,4 +200,4 @@ for i = 1, 40 do
 	m:Destroy()
 end
 assert(#failed == 0, "Missing meshes " .. table.concat(failed, ","))
-return "40 client models passed"
+return "44 client models passed"

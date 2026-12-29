@@ -14,9 +14,10 @@ local function meter(parent, x, y, width, height, count, total, prefix)
 end
 
 local function art(parent, render, id, known, x, y, w, h)
-	local preview = render(parent, id, 1, x, y, w, h, 1)
-	if not known then
-		preview.ImageColor3 = hex("131022")
+	if known then
+		render(parent, id, 1, x, y, w, h, 1)
+	else
+		label(parent,"?",x,y,w,h,58,hex("D6F8FF"))
 	end
 end
 

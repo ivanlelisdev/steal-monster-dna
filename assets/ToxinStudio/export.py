@@ -1,0 +1,75 @@
+import bpy as b
+from pathlib import Path
+import math
+out=Path(__file__).resolve().parent
+b.ops.wm.open_mainfile(filepath=str(out/'ToxinShark.blend'))
+s=b.context.scene;rig=s.objects['ToxinShark'];s.frame_set(1)
+rig.data.pose_position='REST'
+b.ops.object.select_all(action='DESELECT')
+for o in rig.children:
+ o.select_set(True);b.context.view_layer.objects.active=o
+ for mod in list(o.modifiers):
+  if mod.type=='BEVEL':mod.segments=1
+  if mod.type!='ARMATURE':b.ops.object.modifier_apply(modifier=mod.name)
+b.ops.object.join()
+o=b.context.object;o.name='ToxinShark reef mesh';o.data.name=o.name
+b.ops.object.mode_set(mode='EDIT');b.ops.mesh.select_all(action='SELECT')
+b.ops.uv.smart_project(angle_limit=1.27,island_margin=.0025)
+b.ops.uv.pack_islands(margin=.0025,margin_method='ADD',shape_method='AABB',rotate_method='CARDINAL')
+b.ops.object.mode_set(mode='OBJECT')
+m=o.modifiers.new('Triangles','TRIANGULATE');m.keep_custom_normals=True
+b.ops.object.modifier_move_to_index(modifier=m.name,index=0)
+b.ops.object.modifier_apply(modifier=m.name)
+print('Packed',len(o.data.polygons),flush=True)
+b.ops.object.vertex_group_normalize_all(lock_active=False)
+assert all(v.groups and abs(sum(g.weight for g in v.groups)-1)<.001 for v in o.data.vertices)
+s.cycles.samples=1;s.render.bake.use_clear=True
+dest=out/'Delivery';dest.mkdir(exist_ok=True)
+maps={}
+for name,kind in [('Color','DIFFUSE'),('Roughness','ROUGHNESS'),('Normal','NORMAL')]:
+ im=b.data.images.new(name,1024,1024,alpha=False)
+ if kind!='DIFFUSE':im.colorspace_settings.name='Non-Color'
+ maps[name]=im
+ for mat in o.data.materials:
+  nd=mat.node_tree.nodes;n=nd.new('ShaderNodeTexImage');n.image=im;nd.active=n
+ b.ops.object.bake(type=kind,pass_filter={'COLOR'} if kind=='DIFFUSE' else set(),margin=2,margin_type='EXTEND')
+ im.filepath_raw=str(dest/('ToxinShark_'+name+'.png'));im.file_format='PNG';im.save()
+ print(name,flush=True)
+mat=b.data.materials.new('ToxinShark atlas');mat.use_nodes=True;nt=mat.node_tree;p=nt.nodes['Principled BSDF']
+for i,(name,im) in enumerate(maps.items()):
+ n=nt.nodes.new('ShaderNodeTexImage');n.image=im;n.location=(-560,340-330*i)
+ value=n.outputs[0]
+ if i==2:
+  normal=nt.nodes.new('ShaderNodeNormalMap');normal.location=(-220,-300);nt.links.new(value,normal.inputs['Color']);value=normal.outputs['Normal']
+ nt.links.new(value,p.inputs[['Base Color','Roughness','Normal'][i]])
+o.data.materials.clear();o.data.materials.append(mat)
+rig.data.pose_position='POSE';rig.select_set(True);b.context.view_layer.objects.active=rig
+# Bake the driven jaw to local quaternion keys for portable playback.
+jaw=rig.pose.bones['Jaw'];keys=[]
+for f in range(1,122):
+ s.frame_set(f);keys.append(jaw.matrix_basis.to_quaternion())
+jaw.driver_remove('rotation_axis_angle',0);jaw.rotation_mode='QUATERNION'
+for f,q in enumerate(keys,1):
+ jaw.rotation_quaternion=q;jaw.keyframe_insert('rotation_quaternion',frame=f)
+s.frame_set(1)
+path=str(dest/'ToxinShark.glb')
+b.ops.export_scene.gltf(filepath=path,use_selection=True,export_format='GLB',export_animation_mode='SCENE',export_force_sampling=True,export_tangents=True,export_yup=True)
+count=len(o.data.polygons)
+b.ops.wm.read_factory_settings(use_empty=True)
+b.context.scene.render.fps=30
+b.ops.import_scene.gltf(filepath=path)
+s=b.context.scene;objs=[o for o in s.objects if o.type=='MESH' and o.parent and o.parent.type=='ARMATURE'];r=next(o for o in s.objects if o.type=='ARMATURE')
+s.frame_set(1)
+print('Reimport',len(objs),len(r.data.bones),len(objs[0].data.polygons),tuple(objs[0].dimensions),flush=True)
+assert len(objs)==1 and len(r.data.bones)==10 and len(objs[0].data.polygons)==count
+assert len([n for n in objs[0].active_material.node_tree.nodes if n.type=='TEX_IMAGE'])>=3
+rotations=[]
+for f in [1,25,61,121]:
+ s.frame_set(f);rotations.append(r.pose.bones['Jaw'].matrix_basis.to_quaternion())
+assert rotations[0].rotation_difference(rotations[1]).angle>.65
+assert rotations[0].rotation_difference(rotations[-1]).angle<.01
+print('Jaw OK')
+
+
+
+

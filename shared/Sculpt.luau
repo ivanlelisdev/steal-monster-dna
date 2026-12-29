@@ -13,14 +13,21 @@ local function decode(str)
 	return encoding:Base64Decode(buffer.fromstring(str))
 end
 
-local atlasNames = { [31] = "Gorilla", [32] = "Colossus", [33] = "Frost", [34] = "Dragon", [35] = "Behemoth", [36] = "Venom", [37] = "Abyss" }
+local atlasNames = { [5] = "Bramble", [20] = "Coal", [40] = "Thorn", [17] = "Tuskberg", [29] = "Rhino", [41] = "Tectonus", [22] = "Pyro", [26] = "Toxin", [4] = "Skybeak", [38] = "Skyfang", [14] = "Glacier", [31] = "Gorilla", [32] = "Colossus", [33] = "Frost", [34] = "Dragon", [35] = "Behemoth", [36] = "Venom", [37] = "Abyss" }
+atlasNames[18] = "Icefang"
+atlasNames[42] = "Frostbite"
+atlasNames[24] = "BlazeRex"
+atlasNames[43] = "Cryorex"
+atlasNames[28] = "NeonBat"
+atlasNames[44] = "Eclipse"
 local function loadAtlas(name)
 	local chunks = {}
 	for _, source in geometry:GetChildren() do
 		local index = source.Name:match("^" .. name .. "(%d+)$")
 		if index then chunks[tonumber(index)] = source.Value end
 	end
-	local size = Vector2.new(1024, 1024)
+	local edge = if name == "Bramble" or name == "Coal" or name == "Thorn" or name == "Toxin" or name == "Pyro" or name == "Tuskberg" or name == "Rhino" or name == "Tectonus" then 512 else 1024
+	local size = Vector2.new(edge, edge)
 	local pixels = encoding:DecompressBuffer(decode(table.concat(chunks)), Enum.CompressionAlgorithm.Zstd)
 	assert(buffer.len(pixels) == size.X * size.Y * 4)
 	local image = assert(assets:CreateEditableImage({ Size = size }), "Image budget exhausted")
@@ -52,7 +59,11 @@ end
 
 local function build(id)
 	local source = assert(geometry:WaitForChild(tostring(id), 15), "Missing geometry")
-	local parts = http:JSONDecode(source.Value)
+	local payload = source.Value
+	if payload:sub(1, 2) == "Z:" then
+		payload = buffer.tostring(encoding:DecompressBuffer(decode(payload:sub(3)), Enum.CompressionAlgorithm.Zstd))
+	end
+	local parts = http:JSONDecode(payload)
 	local model = Instance.new("Model")
 	local texture, uvs
 	if atlasNames[id] then
@@ -144,7 +155,7 @@ return function(model, id)
 		return
 	end
 	id = if model then model:GetAttribute("DNA") else id
-	if not id or id > 40 or (model and not model.PrimaryPart) then
+	if not id or not config.creatures[id] or (model and not model.PrimaryPart) then
 		return
 	end
 	if model then model:SetAttribute("RequestedSculpt", true) end

@@ -11,6 +11,7 @@ from pack_sculpt import bake, encode
 
 
 def export_atlas(path, prefix, groups, pivots, scale, offsets):
+    channel = "Ice" if prefix == "Frostbite" else "Flame"
     graph = bpy.context.evaluated_depsgraph_get()
     # Bake all pieces in one pass, preserving local texture coordinates on each module.
     scene = bpy.context.scene
@@ -37,12 +38,13 @@ def export_atlas(path, prefix, groups, pivots, scale, offsets):
                                  for v in mesh.vertices)
                 depth = mesh.attributes.get("GillDepth")
                 gills.extend([v.value for v in depth.data] if depth else [0] * len(mesh.vertices))
-            layer = mesh.color_attributes.get("Flame")
+            layer = mesh.color_attributes.get(channel)
             if layer:
                 flame.extend(v.color[:] for v in layer.data)
             else:
                 flame.extend([(0, 0, 0, 1)] * len(mesh.vertices))
 
+    if prefix == "Frostbite": assert max(c[2] for c in flame) > .5
     mesh = bpy.data.meshes.new("Color bake")
     mesh.from_pydata(pts, [], faces)
     mesh.update()
@@ -86,7 +88,7 @@ def export_atlas(path, prefix, groups, pivots, scale, offsets):
         mesh.attributes.new("LocalBounds", "FLOAT_VECTOR", "POINT").data.foreach_set(
             "vector", np.asarray(generated, dtype=np.float32).ravel())
         mesh.attributes.new("GillDepth", "FLOAT", "POINT").data.foreach_set("value", gills)
-    layer = mesh.color_attributes.new("Flame", "FLOAT_COLOR", "POINT")
+    layer = mesh.color_attributes.new(channel, "FLOAT_COLOR", "POINT")
     for p, v in zip(flame, layer.data):
         v.color = p
     layer = mesh.color_attributes.new("RGB", "FLOAT_COLOR", "POINT")
@@ -115,6 +117,8 @@ def export_atlas(path, prefix, groups, pivots, scale, offsets):
         offset += count
     assert offset == len(colors)
     payload = json.dumps(parts, separators=(",", ":"))
+    if prefix in ("Bramble", "Coal", "Thorn"):
+        payload = "Z:" + encode(zstandard.ZstdCompressor(level=12).compress(payload.encode("ascii")))
     assert len(payload) < 900_000
 
     # Build the atlas over the same ordered triangles that pack_sculpt writes.
@@ -148,6 +152,9 @@ def export_atlas(path, prefix, groups, pivots, scale, offsets):
     # Seven-bit channels keep the compressed image within two StringValues.
     rgba = ((rgba.astype(np.uint16) * 127 + 127) // 255 * 255 // 127).astype(np.uint8)
     rgba[:, :, 3] = 255
+    if prefix in ("Toxin", "Pyro", "Tuskberg", "Rhino", "Tectonus", "Bramble", "Coal", "Thorn"):
+        # Reserve client memory for multiple simultaneous companion rigs.
+        rgba = np.rint(rgba.reshape(512, 2, 512, 2, 4).mean(axis=(1, 3))).astype(np.uint8)
     compressed = encode(zstandard.ZstdCompressor(level=17).compress(rgba.tobytes()))
     assert len(compressed) <= 1_600_000
     uv[:, 1] = 1 - uv[:, 1]

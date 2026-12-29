@@ -1,4 +1,5 @@
 local Recipes = require(script.Parent:WaitForChild("Parts"))
+local NightParts = require(script.Parent:WaitForChild("NightParts"))
 local Config = require(script.Parent:WaitForChild("Config"))
 local Models = {}
 local sculpt = game:GetService("RunService"):IsClient() and require(script.Parent:WaitForChild("Sculpt"))
@@ -9,7 +10,8 @@ function Models.make(id, mutation)
 	model.Name = "Specimen" .. id
 	mutation = mutation or 1
 	local groups = {}
-	for i, p in Recipes[id] do
+	local recipe = NightParts[id] or Recipes[Config.creatures[id] and Config.creatures[id].fallback or id]
+	for i, p in recipe do
 		local group = groups[p[1]]
 		if not group then
 			group = Instance.new("Model")
@@ -25,6 +27,8 @@ function Models.make(id, mutation)
 		elseif p[11] then
 			part.Shape = Enum.PartType[p[11]]
 		end
+		-- Keep gameplay pivots and sockets, never render the legacy rig during replication or loading.
+		if Config.creatures[id] then part.Transparency = 1 end
 		part.Name = p[1] .. i
 		part.Size = Vector3.new(p[6], p[7], p[8])
 		part.CFrame = CFrame.new(p[3], p[4], p[5]) * CFrame.Angles(math.rad(p[10]), 0, math.rad(p[9]))
@@ -56,7 +60,7 @@ function Models.make(id, mutation)
 	root.CanCollide, root.CanTouch, root.CanQuery = false, false, false
 	root.Parent = model
 	model.PrimaryPart = root
-	if id <= 40 then
+	if Config.creatures[id] then
 		local head = groups.Head.PrimaryPart.Position
 		local function socket(name, parent, offset)
 			local attachment = Instance.new("Attachment")
@@ -77,7 +81,7 @@ function Models.make(id, mutation)
 	end
 	model:SetAttribute("DNA", id)
 	model:SetAttribute("Mutation", mutation)
-	if sculpt and id <= 40 then
+	if sculpt and Config.creatures[id] then
 		task.defer(sculpt, model)
 	end
 	return model
@@ -244,9 +248,10 @@ end
 
 -- AbyssDrake.blend jaw keys at 10, 20, 27 and 36 (30 fps).
 local function abyssBite(frame)
-	if frame < 10 then return 38 * ease(frame / 10) end
-	if frame < 17 then return 38 - 2 * ease((frame - 10) / 7) end
-	return 36 + 2 * ease(math.min(1, (frame - 17) / 9))
+	local full = math.deg(0.91)
+	if frame < 10 then return full * ease(frame / 10) end
+	if frame < 17 then return full - 2 * ease((frame - 10) / 7) end
+	return full - 2 + 2 * ease(math.min(1, (frame - 17) / 9))
 end
 
 -- Apply the skull transform to the hinge before adding the local bite.
@@ -262,6 +267,32 @@ local function hingedHead(skin, base, scale, pose, t, breath, degrees)
 	local angle = math.rad(if type(degrees) == "number" then degrees * ease(math.min(frame / 12, 1)) else degrees(frame))
 	skin.Jaw:PivotTo(skull * CFrame.new((jaw - head) * scale) * CFrame.Angles(-angle, 0, 0))
 	return angle
+end
+
+-- Keep the rostrum welded to the swimming trunk and articulate the fork in tail space.
+local function swim(skin, base, scale, pose, t, step, weight)
+	local drive = if step > 0 then weight else 0
+	local beat = t * 3.6
+	local bob = math.sin(t * 2.4)
+	local body = base * CFrame.new(0, (0.56 + 0.12 * bob) * scale, 0)
+		* CFrame.Angles(0.032 * bob, 0.055 * math.sin(beat), 0.035 * math.cos(beat))
+	local function rest(part)
+		return part:GetAttribute("Rest").Position * scale
+	end
+	for _, part in {skin.Body, skin.Head} do part:PivotTo(body * CFrame.new(rest(part))) end
+	local hinge = rest(skin.Jaw)
+	local angle = math.rad(abyssBite(roarFrame(skin, pose, t)))
+	local jaw = body * CFrame.new(hinge) * CFrame.Angles(-angle, 0, 0)
+	skin.Jaw:PivotTo(jaw)
+	skin.Venom:PivotTo(CFrame.new(jaw:PointToWorldSpace(rest(skin.Venom) - hinge)) * base.Rotation)
+	local tail = body * CFrame.new(rest(skin.Tail)) * CFrame.Angles(0, (0.09 + drive * 0.08) * math.sin(beat - 0.65), 0)
+	skin.Tail:PivotTo(tail)
+	skin.Fork:PivotTo(tail * CFrame.new(rest(skin.Fork) - rest(skin.Tail))
+		* CFrame.Angles(0, (0.10 + drive * 0.13) * math.sin(beat - 1.45), 0))
+	for _, fin in {skin.FinLeft, skin.FinRight} do
+		local pos = rest(fin)
+		fin:PivotTo(body * CFrame.new(pos) * CFrame.Angles(0, 0, math.sign(pos.X) * 0.095 * bob))
+	end
 end
 
 local function lowStride(skin, base, scale, pose, t, step, weight, degrees)
@@ -329,6 +360,325 @@ local function dragon(skin, base, scale, pose, t, step, weight)
 	end
 end
 
+local function wings(skin, torso, scale, flap)
+	for _, wing in { skin.WingLeft, skin.WingRight } do
+		local pivot = wing:GetAttribute("Rest").Position
+		wing:PivotTo(torso * CFrame.new(pivot * scale) * CFrame.Angles(0, 0, math.sign(pivot.X) * flap))
+	end
+end
+
+-- Keep each rib, membrane and marking on the same moving wing. The tail
+-- and skull use the same hovering frame so the neck never separates.
+local function neonBat(skin, base, scale, pose, t, step, weight)
+	local flight = if step > 0 then math.clamp(weight, 0, 1) else 0
+	local beat = math.sin(t * 7.4)
+	local cheer = if pose == "celebrate" then 0.23 * math.sin(4 * t)^2 else 0
+	local torso = base * CFrame.new(0, scale * (0.13 - 0.08 * beat + cheer), 0)
+	local function place(part, pitch, yaw)
+		part:PivotTo(torso * CFrame.new(part:GetAttribute("Rest").Position * scale) * CFrame.Angles(pitch, yaw, 0))
+	end
+	place(skin.Body, 0, 0)
+	local nod = if pose == "sleep" then -0.12 elseif pose == "attack" then -0.10 * math.sin(t * 9) else 0
+	place(skin.Head, nod + 0.035 * beat, 0.11 * math.sin(t * 1.6))
+	place(skin.Tail, 0.09 * math.sin(7.4 * t - 0.7), 0.07 * math.sin(2 * t))
+	-- A symmetric upstroke above 0.2 rad cuts through the ear tips.
+	wings(skin, torso, scale, (0.18 + 0.08 * flight) * beat - (0.06 + 0.04 * flight) * beat^2)
+end
+
+local function skybeak(skin, base, scale, pose, t, step, weight)
+	local flight = if step > 0 then weight else 0
+	local beat = math.sin(t * 6.2)
+	local lift = 0.52 - 0.13 * beat
+	local torso = base * CFrame.new(0, lift * scale, 0)
+	local function place(part, pitch, yaw)
+		part:PivotTo(torso * CFrame.new(part:GetAttribute("Rest").Position * scale) * CFrame.Angles(pitch, yaw, 0))
+	end
+	place(skin.Body, 0, 0)
+	hingedHead(skin, torso, scale, pose, t, beat, math.deg(0.76))
+	wings(skin, torso, scale, -0.16 + (0.29 + 0.17 * flight) * beat)
+	place(skin.Tail, 0.068 * math.sin(t * 6.2 - 0.8), 0.08 * math.sin(t * 2))
+	local tuck = 0.07 * beat - 0.14 * flight
+	place(skin.Left, tuck, 0)
+	place(skin.Right, tuck, 0)
+end
+
+local function stride(skin, base, scale, pose, t, step, weight, id)
+	local phase = t * step
+	local gait = if step > 0 then weight else 0
+	local breath = math.sin(t * 2.5)
+	local lift = 0.018 * breath + 0.032 * gait * math.sin(phase)^2
+	local torso = base * CFrame.new(0, lift * scale, 0)
+	skin.Body:PivotTo(torso * CFrame.new(skin.Body:GetAttribute("Rest").Position * scale))
+	local hybrid, pyro = id == 38, id == 22
+	if pyro then
+		wings(skin, torso, scale, (0.076 + 0.16 * gait) * math.sin(t * 3.8))
+	elseif hybrid then
+		wings(skin, torso, scale, 0.065 * breath + gait * (0.14 + 0.10 * math.sin(phase)))
+	end
+	local angle = hingedHead(skin, torso, scale, pose, t, breath, math.deg(if pyro then 0.855 elseif hybrid then 0.75 else 0.59))
+	local lining = skin.Throat
+	local offset = lining:GetAttribute("Rest").Position - skin.Head:GetAttribute("Rest").Position
+	local size = lining.MeshSize * scale
+	local extra = (if pyro then 0.32 elseif hybrid then 0.488 else 0.4) * scale * math.sin(angle)
+	local height = size.Y + extra
+	if math.abs(lining.Size.Y - height) > 0.00001 then lining.Size = Vector3.new(size.X, height, size.Z) end
+	lining:PivotTo(skin.Head:GetPivot() * CFrame.new(offset * scale - Vector3.yAxis * extra * 0.5))
+	skin.Tail:PivotTo(torso * CFrame.new(skin.Tail:GetAttribute("Rest").Position * scale)
+		* CFrame.Angles(0.05 * breath, 0.12 * math.sin(2 * t) + 0.06 * gait * math.sin(phase), 0))
+	-- Rotate diagonal pairs about the exported shoulders and hips. Compensate
+	-- for the toe or heel touching first as each paw rolls over the ground.
+	for i, leg in { skin.Left, skin.Right, skin.RearRight, skin.RearLeft } do
+		local rest = leg:GetAttribute("Rest").Position
+		local sign = if i % 2 == 1 then 1 else -1
+		local angle = sign * gait * math.sin(phase) * (if pose == "run" then 0.24 else 0.145)
+		local edge = if i <= 2 then (if angle > 0 then 0.046 else -0.424)
+			else (if angle > 0 then 0.381 else -0.09)
+		local rise = math.max(0, sign * math.cos(phase))^2 * gait * 0.125
+		local roll = edge * math.sin(angle)
+		if pyro then
+			-- Three support points from the baked heel, pad and claw.
+			local sine = math.sin(angle)
+			roll = math.max((if i <= 2 then -0.291 else 0.586) * sine - 0.04541 * math.cos(angle),
+				(if i <= 2 then -0.641 else 0.236) * sine, (if i <= 2 then -1.105 else -0.2282) * sine)
+		elseif hybrid then
+			-- Support points on the baked heel and longest digit.
+			roll = math.max((if i <= 2 then 0.05672 else 0.4646) * math.sin(angle) - 0.005615 * math.cos(angle),
+				(if i <= 2 then -0.72502 else -0.31738) * math.sin(angle))
+		end
+		local dy = rise + roll - rest.Y * (1 - math.cos(angle))
+		leg:PivotTo(base * CFrame.new((rest + Vector3.yAxis * dy) * scale) * CFrame.Angles(angle, 0, 0))
+	end
+end
+
+-- Front and rear sole limits relative to the Blender hip pivots, in studs.
+local soles = {
+	[5] = {-0.631, -0.215, 0.292, 0.708},
+	[40] = {-1.587, -1.498, 0.295, 0.789},
+	[17] = {-0.533, 0.618, -0.177, 0.974},
+	[29] = {-1.144, -0.381, -0.157, 0.672},
+	[41] = {-0.637, 0.392, -0.429, 0.601},
+}
+local function heavy(skin, base, scale, pose, t, step, weight, feet, id)
+	local breath = math.sin(t * 2)
+	hingedHead(skin, base, scale, pose, t, breath, math.deg(if id == 40 then 0.25 elseif id == 5 then 0.18 else 0.59))
+	local function rest(part)
+		return part:GetAttribute("Rest").Position * scale
+	end
+	skin.Body:PivotTo(base * CFrame.new(rest(skin.Body)))
+	skin.Tail:PivotTo(base * CFrame.new(rest(skin.Tail)) * CFrame.Angles(0, 0.16 * math.sin(t * 3), 0))
+	local trunk = skin:FindFirstChild("Trunk")
+	if trunk then
+		trunk:PivotTo(skin.Head:GetPivot() * CFrame.new(rest(trunk) - rest(skin.Head))
+			* CFrame.Angles(0.055 + 0.045 * math.sin(t * 2.5), 0, 0.035 * breath))
+	end
+	for i, leg in {skin.Left, skin.Right, skin.RearRight, skin.RearLeft} do
+		local phase = t * step * 0.77
+		local sign = if i % 2 == 0 then -1 else 1
+		local angle = sign * math.sin(phase) * weight * (if step == 12 then 0.29 else 0.19)
+		local lift = if step > 0 then math.max(0, sign * math.cos(phase)) * weight * 0.15 else 0
+		local hip = rest(leg)
+		if id == 40 and i <= 2 then
+			-- Sweep the long forearms around their shoulders without levering the claws through the floor.
+			leg:PivotTo(base * CFrame.new(hip) * CFrame.Angles(0, angle * 0.54, sign * lift * 0.42))
+			continue
+		end
+		local edge = feet[(if i <= 2 then 0 else 2) + (if angle < 0 then 1 else 2)]
+		local rise = (lift + edge * math.sin(angle)) * scale - hip.Y * (1 - math.cos(angle))
+		leg:PivotTo(base * CFrame.new(hip + Vector3.yAxis * rise) * CFrame.Angles(angle, 0, 0))
+	end
+end
+
+-- Lower hull of the packed paws, as (Z from hip, sole height) pairs.
+local pawContacts = {
+	[18] = {
+		{-0.72069, 0.00684, -0.67162, 0, -0.32738, 0, 0.14845, 0.05225},
+		{-0.30811, 0.00562, -0.19727, 0, 0.07104, 0, 0.10767, 0.00073, 0.39844, 0.04321},
+	},
+	[42] = {
+		{-0.57178, -0.00293, -0.53711, -0.0061, -0.48096, -0.01001, -0.4187, -0.01001, -0.24023, 0, 0.10742, 0.05322},
+		{0.00857, -0.00293, 0.04714, -0.00586, 0.10989, -0.00952, 0.16335, -0.00952, 0.39797, 0.00098, 0.6841, 0.05103},
+	},
+	[44] = {
+		{-1.54773, 0, -0.511842, 0},
+		{0.258012, 0, 1.293901, 0},
+	},
+}
+-- Eclipse has a fixed snarl. Only the other saber cats have a separate jaw.
+local function saber(skin, base, scale, pose, t, step, weight, id)
+	local hybrid = id ~= 18
+	local gait = if step > 0 then math.clamp(weight, 0, 1) else 0
+	local phase = step * t
+	local breath = math.sin(2.5 * t)
+	local torso = base * CFrame.new(0, scale * (0.012 * breath + 0.022 * gait * math.sin(phase)^2), 0)
+	local function rest(part)
+		return part:GetAttribute("Rest").Position
+	end
+	skin.Body:PivotTo(torso * CFrame.new(rest(skin.Body) * scale))
+	local skull = torso * CFrame.new(rest(skin.Head) * scale)
+		* CFrame.Angles(0.025 * breath + 0.035 * gait, 0.038 * math.sin(t * 1.4), 0)
+	local gape = if pose == "attack" or pose == "celebrate" then 0.5 - 0.5 * math.cos(t * 5)
+		elseif pose == "run" then 0.45 * gait else 0
+	if id == 44 then
+		skull *= CFrame.Angles(0.08 * gape, 0, 0)
+	else
+		skin.Jaw:PivotTo(skull * CFrame.new((rest(skin.Jaw) - rest(skin.Head)) * scale)
+			* CFrame.Angles(-gape * (if hybrid then 0.782 else 0.515), 0, 0))
+	end
+	skin.Head:PivotTo(skull)
+	skin.Tail:PivotTo(torso * CFrame.new(rest(skin.Tail) * scale)
+		* CFrame.Angles(0.04 * breath, 0.105 * math.sin(2 * t) + 0.045 * gait * math.sin(phase), 0))
+	if hybrid then
+		wings(skin, torso, scale, 0.038 * breath + 0.085 * gait * math.sin(phase))
+	end
+	local arc = if pose == "run" then 0.19 else 0.13
+	-- Eclipse reaches farther forward. A shallower arc keeps the rolling
+	-- paws grounded without pulling the shoulders off the chest.
+	if id == 44 then arc *= 0.45 end
+	for i, leg in { skin.Left, skin.Right, skin.RearRight, skin.RearLeft } do
+		local hip = rest(leg)
+		local sign = if i % 2 == 1 then 1 else -1
+		local angle = sign * gait * math.sin(phase) * arc
+		local lift = math.max(0, sign * math.cos(phase))^2 * gait * 0.10
+		local contacts = pawContacts[id][if i <= 2 then 1 else 2]
+		local sn, cs = math.sin(angle), math.cos(angle)
+		local roll = -math.huge
+		for j = 1, #contacts, 2 do
+			roll = math.max(roll, contacts[j] * sn - contacts[j + 1] * cs)
+		end
+		local dy = lift + roll - hip.Y * (1 - cs)
+		leg:PivotTo(base * CFrame.new((hip + Vector3.yAxis * dy) * scale) * CFrame.Angles(angle, 0, 0))
+	end
+end
+
+-- Packed heel, toe and claw contacts (Z from hip, height). Both stances are asymmetric.
+local rexContacts = {
+	[24] = {{-0.129983, 0, 1.237204, 0}, {-1.260823, 0, 0.106365, 0}},
+	[43] = {{-1.70657, 0.011963, -1.520291, 0, -0.503445, 0}, {-0.953021, 0.011963, -0.766742, 0, 0.250104, 0}},
+}
+
+local function rex(skin, base, scale, pose, t, step, weight, id)
+	local gait = if step > 0 then math.clamp(weight, 0, 1) else 0
+	local swing = gait * math.sin(t * step) * (if pose == "run" then 0.143 else 0.1)
+	local breath = math.sin(t * 2.5)
+	local function rest(part)
+		return part:GetAttribute("Rest").Position * scale
+	end
+	local function rise(i, angle, hip)
+		local sn, cs = math.sin(angle), math.cos(angle)
+		local contacts = rexContacts[id][i]
+		local roll = -math.huge
+		for j = 1, #contacts, 2 do
+			roll = math.max(roll, contacts[j] * sn - contacts[j + 1] * cs)
+		end
+		local lift = math.max(0, (if i == 1 then 1 else -1) * math.cos(t * step))^2 * gait * 0.115
+		return scale * (roll + lift) - hip.Y * (1 - cs)
+	end
+	-- Bank the whole torso between foot contacts so neither thigh leaves its socket.
+	local left, right = rest(skin.Left), rest(skin.Right)
+	local a, b = rise(1, swing, left), rise(2, -swing, right)
+	local bank = math.asin((b - a) / (right.X - left.X))
+	local torso = base * CFrame.new(0, left.Y + (a + b) / 2, 0) * CFrame.Angles(0, 0, bank) * CFrame.new(0, -left.Y, 0)
+	local upright = CFrame.Angles(0, 0, -bank)
+	skin.Left:PivotTo(torso * CFrame.new(left) * upright * CFrame.Angles(swing, 0, 0))
+	skin.Right:PivotTo(torso * CFrame.new(right) * upright * CFrame.Angles(-swing, 0, 0))
+	skin.Body:PivotTo(torso * CFrame.new(rest(skin.Body)))
+	local skull = torso * CFrame.new(rest(skin.Head)) * CFrame.Angles(0.033 * breath, math.sin(t * 1.4) * 0.036, 0)
+	skin.Head:PivotTo(skull)
+	local gape = if pose == "attack" or pose == "celebrate" then 0.5 - 0.5 * math.cos(t * 5)
+		elseif pose == "run" then 0.45 * gait else 0
+	skin.Jaw:PivotTo(skull * CFrame.new(rest(skin.Jaw) - rest(skin.Head)) * CFrame.Angles(-gape * (if id == 24 then 0.833 else 0.906), 0, 0))
+	skin.Tail:PivotTo(torso * CFrame.new(rest(skin.Tail)) * CFrame.Angles(0.025 * breath, 0.071 * math.sin(t * 2) - swing * 0.58, 0))
+	if id == 24 then
+		skin.ArmLeft:PivotTo(torso * CFrame.new(rest(skin.ArmLeft)) * CFrame.Angles(0.04 * breath - swing, 0, 0))
+		skin.ArmRight:PivotTo(torso * CFrame.new(rest(skin.ArmRight)) * CFrame.Angles(0.04 * breath + swing, 0, 0))
+	end
+end
+
+local function coalclaw(skin, base, scale, t, step, weight)
+	local function rest(part)
+		return part:GetAttribute("Rest").Position * scale
+	end
+	skin.Head:PivotTo(base * CFrame.new(rest(skin.Head)))
+	for i, side in {"Left", "Right"} do
+		local sign = if i == 1 then -1 else 1
+		local arm, tip = skin["Arm"..side], skin["Pincer"..side]
+		local swing = sign * math.sin(step*t) * weight
+		local joint = base * CFrame.new(rest(arm)) * CFrame.Angles(0.055 + 0.045*swing, 0, 0)
+		arm:PivotTo(joint)
+		tip:PivotTo(joint * CFrame.new(rest(tip)-rest(arm)) * CFrame.Angles(0, sign * (0.09*math.sin(t*3)+0.12*swing), 0))
+		for j = 0, 3 do
+			local leg = skin[side..j]
+			local phase = sign * (if j%2 == 0 then 1 else -1)
+			local lift = if step > 0 then math.max(0, phase*math.cos(step*t))*weight else 0
+			leg:PivotTo(base * CFrame.new(rest(leg)) * CFrame.Angles(0, sign*phase*swing*0.18, sign*lift*0.19))
+		end
+	end
+end
+
+
+local function clovercap(skin, base, scale, pose, t, step, weight)
+	local cheer = pose == "celebrate"
+	local wave = if cheer then math.sin(t * 8) else math.sin(t * step) * math.clamp(weight, 0, 1)
+	local air = math.max(0, wave)
+	local hop = air * (if cheer then 0.57 elseif step == 12 then 0.4 else 0.22)
+	local root = base * CFrame.new(0, scale * hop, 0)
+	local breath = 0.013 * math.sin(t * 3)
+	local crouch = math.min(0, wave) * 0.032
+	local chest = root * CFrame.new(0, scale * (breath + crouch), 0)
+	local nod = if pose == "sleep" then -0.07 elseif pose == "attack" then -0.075 * math.sin(t * 6)^2
+		else breath + air * 0.055
+	local look = if pose == "extract" then math.sin(t * 17) * 0.028 else math.sin(t * 1.5) * 0.035
+	-- The fingers, stem and both leaf tiers travel together, including on landing.
+	local grip = root * CFrame.Angles(0, 0, -0.035 * air)
+	for _, part in skin:GetChildren() do
+		local rest = CFrame.new(part:GetAttribute("Rest").Position * scale)
+		if part == skin.Right or part == skin.Back then
+			part:PivotTo(grip * rest)
+		elseif part == skin.Head then
+			part:PivotTo(chest * rest * CFrame.Angles(nod, look, 0))
+		elseif part == skin.Body then
+			part:PivotTo(chest * rest)
+		else
+			part:PivotTo(root * rest * CFrame.Angles(air * (if part == skin.Left then 0.12 else -0.16), 0, 0))
+		end
+	end
+end
+
+-- Moss Kong v02. Each closed fist, sleeve and upper arm shares a shoulder pivot.
+local function mossKong(skin, base, scale, pose, t, step, weight)
+	local phase = step * t * 0.78
+	local gait = if step > 0 then math.clamp(weight, 0, 1) else 0
+	local breath = math.sin(2.5 * t)
+	local cheer = if pose == "celebrate" then math.sin(t * 4)^2 else 0
+	local strike = if pose == "attack" or pose == "slam" then math.sin(t * 5)^2 else 0
+	local shake = if pose == "extract" then math.sin(t * 17) * 0.035 else 0
+	local torso = base * CFrame.new(0, scale * (0.018 * breath + 0.035 * cheer), 0)
+	local function rest(part)
+		return part:GetAttribute("Rest").Position
+	end
+	skin.Body:PivotTo(torso * CFrame.new(rest(skin.Body) * scale))
+	local pitch = if pose == "sleep" then -0.10 else 0.027 * breath + 0.10 * cheer - 0.065 * strike
+	skin.Head:PivotTo(torso * CFrame.new(rest(skin.Head) * scale)
+		* CFrame.Angles(pitch, 0.056 * math.sin(t * 1.4) + shake, 0))
+	for i, limb in {skin.ArmLeft, skin.ArmRight, skin.Right, skin.Left} do
+		local arm = i <= 2
+		local sign = if i % 2 == 1 then 1 else -1
+		local p = rest(limb)
+		local angle = sign * math.sin(phase) * gait * (if arm then 0.099 else 0.15)
+		local lift = math.max(0, sign * math.cos(phase))^2 * gait * 0.105
+		if arm then
+			angle += 0.22 * strike + 0.14 * cheer
+		end
+		-- Roll over the supporting edge, measured from the packed knuckles and heel.
+		local sn, cs = math.sin(angle), math.cos(angle)
+		local roll = if arm then math.max(-1.599013 * sn, -1.047011 * sn)
+			else math.max(-0.867666 * sn, -0.368643 * sn, 0.346933 * sn - 0.005371 * cs)
+		local dy = lift + roll - p.Y * (1 - cs)
+		if arm and angle > 0 then dy = math.max(dy, lift - 0.12) end
+		limb:PivotTo(base * CFrame.new((p + Vector3.yAxis * dy) * scale) * CFrame.Angles(angle, 0, 0))
+	end
+end
+
 function Models.animate(model, pose, t, origin, walkWeight)
 	if sculpt then
 		sculpt(model)
@@ -338,7 +688,38 @@ function Models.animate(model, pose, t, origin, walkWeight)
 	local step = pose == "run" and 12 or pose == "walk" and 6 or 0
 	local weight = walkWeight or (pose == "idle" and 0 or 1)
 	local wave = math.sin(t * step) * weight
-	if skin and model:GetAttribute("DNA") == 35 and skin:FindFirstChild("Jaw") then
+	local id = model:GetAttribute("DNA")
+	if skin and id == 2 then
+		return mossKong(skin, base, scale, pose, t, step, weight)
+	elseif skin and id == 3 then
+		return clovercap(skin, base, scale, pose, t, step, weight)
+	elseif NightParts[id] then
+		local rig = skin or model
+		if not skin then
+			-- A replicated fallback may arrive over several frames.
+			local count = 0
+			for _, group in rig:GetChildren() do
+				if group:IsA("Model") and group.PrimaryPart and group:GetAttribute("Rest") then count += 1 end
+			end
+			if count ~= (if id == 28 then 5 else 9) then return end
+		end
+		if id == 28 then return neonBat(rig, base, scale, pose, t, step, weight) end
+		return saber(rig, base, scale, pose, t, step, weight, id)
+	elseif skin and soles[id] then
+		return heavy(skin, base, scale, pose, t, step, weight, soles[id], id)
+	elseif skin and rexContacts[id] and skin:FindFirstChild("Jaw") then
+		return rex(skin, base, scale, pose, t, step, weight, id)
+	elseif skin and (id == 18 or id == 42) and skin:FindFirstChild("Jaw") then
+		return saber(skin, base, scale, pose, t, step, weight, id)
+	elseif skin and id == 20 and skin:FindFirstChild("PincerLeft") then
+		return coalclaw(skin, base, scale, t, step, weight)
+	elseif skin and id == 26 and skin:FindFirstChild("Fork") then
+		return swim(skin, base, scale, pose, t, step, weight)
+	elseif skin and id == 4 and skin:FindFirstChild("Jaw") then
+		return skybeak(skin, base, scale, pose, t, step, weight)
+	elseif skin and (id == 14 or id == 38 or id == 22) and skin:FindFirstChild("Jaw") then
+		return stride(skin, base, scale, pose, t, step, weight, id)
+	elseif skin and model:GetAttribute("DNA") == 35 and skin:FindFirstChild("Jaw") then
 		return lowStride(skin, base, scale, pose, t, step, weight, 35)
 	elseif skin and model:GetAttribute("DNA") == 37 and skin:FindFirstChild("Jaw") then
 		return lowStride(skin, base, scale, pose, t, step, weight, abyssBite)

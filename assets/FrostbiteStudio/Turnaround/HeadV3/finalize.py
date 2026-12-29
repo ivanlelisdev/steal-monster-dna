@@ -1,0 +1,33 @@
+from pathlib import Path
+p=Path('frost.py');t=p.read_text()
+t=t.replace("  rot('Fan'+l,s*({12:-9,25:12,42:-17}.get(f,0)),f,(1,0,0))","""  rot('Fan'+l,s*({12:-9,25:12,42:-17}.get(f,0)),f,(1,0,0))
+  if f==34 and s>0:rot('Wing'+l,-31,f,(0,0,1))""")
+t=t.replace("hero=(22,-22,2.45);center=(-.02,0,2.52)","hero=(19,-22,2.45);center=(-.38,0,2.52)")
+t=t.replace("render('Reference',34,hero,7.97,center)","render('Reference',34,hero,8.31,center)")
+t=t.replace("tx+.288,ty,.106,.064*w,.108","tx+.285,ty,.109,.062*w,.105")
+t=t.replace("tx+.284,ty-.042,.148,.009","tx+.291,ty-.042,.148,.013").replace("tx+.289,ty-.037,.088,.002","tx+.286,ty-.037,.077,.004")
+t=t.replace("band(claw,gem,[2,3],10)","band(claw,gem,[2,3],10);claw.data.polygons[1].material_index=1")
+t=t.replace("path('Paw flare',light","path('Paw flare',light")
+t=t.replace("   for f in curl.data.polygons:f.use_smooth=len(f.vertices)==4","""   for f in curl.data.polygons:f.use_smooth=len(f.vertices)==4
+   for mod in list(curl.modifiers):curl.modifiers.remove(mod)""")
+t=t.replace('(-1.592,1.88,.019)','(-1.57,1.97,.017)').replace('(-1.428,1.342,.174)','(-1.428,1.342,.203)').replace('(-1.201,1.223,.219)','(-1.201,1.223,.254)').replace('(-.938,1.281,.219)','(-.938,1.281,.248)')
+t=t.replace("pt(.689,.562,4.841)","pt(.762,.562,4.791)")
+t=t.replace("pt(-.265,.71,3.129)","pt(-.265,.71,3.129)")
+t=t.replace("1.286,.903*s,.682","1.298,.918*s,.71").replace("1.17,1.063*s,1.13","1.238,1.058*s,1.087")
+t=t.replace("('Side',34","('Side',1").replace("('Top',34","('Top',1").replace("('Rear',34","('Rear',1").replace("('Front',34","('Front',1")
+t=t.replace('sc.frame_set(f);view(pos,w,t);','''sc.frame_set(f)
+ if n in ('Side','Top','Rear','Front','QuarterRear'):
+  sc.frame_set(34)
+  for side in ('.L','.R'):
+   pb['Wing'+side].rotation_quaternion=Quaternion((1,0,0,0))
+  b.context.view_layer.update()
+ view(pos,w,t);''')
+t=t.replace("('QuarterRear',34,(-22,-22,4),8.25,(0,0,2.52))","('QuarterRear',34,(-22,-22,4),8.86,(-.37,0,2.52))")
+t=t.replace("('Icon',34,hero,7.97","('Icon',34,hero,8.31")
+t=t.replace("('Neutral',1,hero,7.97","('Neutral',1,hero,8.31")
+t=t.replace('sc.frame_set(1);view(hero,7.99','sc.frame_set(1);view(hero,8.31')
+p.write_text(t)
+p=Path('views.py');p.write_text(p.read_text().replace('import Vector as V','import Vector as V,Quaternion').replace('S=.293',"pb=sc.objects['Frostbite'].pose.bones;S=.293"))
+p=Path('sheet.py');p.write_text(p.read_text().replace('a=a.crop((47,0,969,795))','a=a.crop((0,0,1060,795))'))
+p=Path('package.py');p.write_text(p.read_text().replace("'Views.png',","'Views.png','Turnaround.png','Frostbite-Turnaround.png','views.py','board.py',"))
+

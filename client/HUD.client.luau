@@ -90,6 +90,18 @@ local function renderPreview(parent, id, mutation, x, y, w, h, distance)
 		LightDirection = Vector3.new(-1, -2, 1),
 	})
 	local model = Models.make(id, mutation or 1)
+	local portrait = require(script.Parent.Portrait)(vp,id)
+	portrait.Size=UDim2.fromScale(1,1)
+	model.ChildAdded:Connect(function(child)
+		if child.Name=="Sculpt" then portrait:Destroy() end
+	end)
+	model:GetAttributeChangedSignal("RetrySculptAt"):Connect(function()
+		local retry=model:GetAttribute("RetrySculptAt")
+		if not retry then return end
+		task.delay(math.max(0,retry-os.clock())+.1,function()
+			if model:IsDescendantOf(game) then require(shared.Sculpt)(model) end
+		end)
+	end)
 	model.Parent = vp
 	local cf, size = model:GetBoundingBox()
 	local camera = new("Camera", vp, {
@@ -97,17 +109,29 @@ local function renderPreview(parent, id, mutation, x, y, w, h, distance)
 		CFrame = CFrame.lookAt(cf.Position + Vector3.new(-0.56, 0.38, -1).Unit * size.Magnitude * (distance or 1.8), cf.Position),
 	})
 	vp.CurrentCamera = camera
-	if distance or id == 36 or id == 37 then
+	local winged = id == 4 or id == 38 or id == 22 or id == 42 or id == 28 or id == 44
+	local runner = id == 14 or id == 18 or id == 24 or id == 43
+	local aquatic = id == 26 or id == 37
+	local heavy = id == 17 or id == 29 or id == 41
+	if heavy or distance or winged or runner or id == 36 or id == 2 or id == 3 or aquatic then
 		-- The fallback rig can be much taller than its finished Blender mesh.
 		local function frame(skin)
 			if skin.Name ~= "Sculpt" then
 				return
 			end
 			local cf, size = skin:GetBoundingBox()
-			local direction = if id == 37 then Vector3.new(1.88, 0.18, -1).Unit
+			local direction = if id == 2 then Vector3.new(0.67, 0.09, -1).Unit
+				elseif id == 3 then Vector3.new(0.49, 0.08, -1).Unit
+				elseif id == 28 then Vector3.new(0.28, 0.06, -1).Unit
+				elseif id == 44 then Vector3.new(-0.95, 0.09, -1).Unit
+				elseif heavy then Vector3.new(1.65, 0.17, -1).Unit elseif winged then Vector3.new(0.78, 0.09, -1).Unit
+				elseif runner then Vector3.new(2, 0.22, -1).Unit
+				elseif aquatic then Vector3.new(1.88, 0.12, -1).Unit
 				elseif id == 36 then Vector3.new(1.15, 0.12, -1).Unit else Vector3.new(-0.56, 0.28, -1).Unit
 			local span = math.max(size.Y + 0.22 * size.Z, (size.X + 0.45 * size.Z) * h / w)
-			camera.CFrame = CFrame.lookAt(cf.Position + direction * span * (if id == 37 then 2.22 else 1.82), cf.Position)
+			if id == 3 then span *= 1.09 end
+			if heavy or runner or aquatic then span = math.max(span, (size.Z * 0.9 + size.X * 0.45) * h / w) end
+			camera.CFrame = CFrame.lookAt(cf.Position + direction * span * 1.82, cf.Position)
 		end
 		if model:FindFirstChild("Sculpt") then
 			frame(model.Sculpt)
@@ -254,6 +278,7 @@ local function tabs(names, callback)
 	y += 60
 end
 local function jump(name)
+	if name == "Train" then close() send("train") return end
 	open(name)
 end
 local sidebar = require(script.Parent:WaitForChild("Sidebar"))(hud, send, renderPreview)
@@ -533,12 +558,6 @@ local function inventory(mode)
 		end
 	end
 end
-local function upgrade(name, desc, price, cmd)
-	item(name, desc, price and "$" .. num(price) or nil, K.green, function()
-		send(cmd)
-	end)
-end
-
 local function timer(f, finish)
 	local l = label(f, "", 370, 10, 190, 52, 25, K.gold)
 	timers[l] = finish
@@ -588,30 +607,12 @@ open = function(name)
 					end
 				)
 			end
-		elseif name == "Train" then
-			item(
-				C.treadmill[data.tier].name .. "  " .. data.tier .. " / " .. #C.treadmill,
-				"+" .. num(C.treadmill[data.tier].gain) .. " speed per second",
-				"Train",
-				K.green,
-				function()
-					close()
-					send("train")
-				end
-			)
-			for i, t in ipairs(C.treadmill) do
-				upgrade(
-					i .. "  " .. t.name,
-					"+" .. num(t.gain) .. " speed per second",
-					i == data.tier + 1 and t.price or nil,
-					"treadmill"
-				)
-			end
 		elseif name == "Trails" then
 			title.Text = "Trail Shop"
 			trailShop(scroll, data, send, changed, head)
 		elseif name == "Index" then
 			mutantIndex(scroll, data, selected, renderPreview)
+			if data.rookie == 10 then send("collection") end
 		elseif name == "Recipes" then
 			tabs({ "Hybrid", "Index" }, jump)
 			for _, r in ipairs(C.recipes) do
@@ -718,9 +719,6 @@ for i, name in ipairs({ "Shop", "Index", "Slow", "DNA", "Creatures", "Inventory"
 	l.Size = UDim2.fromOffset(74, 22)
 	l.Position = UDim2.fromOffset(-1, 46)
 	l.ZIndex = 2
-	local shadow = box(b, 13, 38, 46, 8, K.ink)
-	shadow.BackgroundTransparency = 0.68
-	new("UICorner", shadow, { CornerRadius = UDim.new(1, 0) })
 	K.icon(b, name)
 	buttons[name] = b
 	local function help()
@@ -747,7 +745,7 @@ local dock = pin(box(hud, 0, -10, 256, 57, K.ink, 3), 0.5, 1)
 button(dock, "Lab", 6, 6, 75, 45, K.blue, function()
 	send("home")
 end)
-button(dock, "Clone", 90, 6, 78, 45, K.violet, function()
+local cloneButton = button(dock, "Clone", 90, 6, 78, 45, K.violet, function()
 	open("Clone")
 end)
 button(dock, "Train", 177, 6, 73, 45, K.green, function()
@@ -763,6 +761,7 @@ extractButton.Position = UDim2.new(0.5, 0, 1, -48)
 extractButton.Visible = false
 local function target(point)
 	if not near or active or extracting or chasing then return end
+	if data.rookie == 6 then return end
 	local ray = workspace.CurrentCamera:ViewportPointToRay(point.X, point.Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
@@ -794,10 +793,11 @@ UIS.InputBegan:Connect(function(input, handled)
 		if active then
 			close()
 		else
-			GS.SelectedObject = buttons.Shop
+			GS.SelectedObject = if data and data.rookie and data.rookie > 0 then buttons.Settings else buttons.Shop
 		end
 	end
 end)
+local research, animateGuide = require(script.Parent.Research)(hud,send,renderPreview,cloneButton,extractButton,buttons.Index,sidebar.frame)
 local tutorials = {
 	"Find fossils, pods and DNA echoes in Grasslands",
 	"Tap a specimen • let luck grow or run early",
@@ -815,6 +815,7 @@ Run.RenderStepped:Connect(function()
 	if not data then
 		return
 	end
+	animateGuide()
 	siphon.tick()
 	if os.clock() - last < 0.12 then
 		return
@@ -844,11 +845,14 @@ Run.RenderStepped:Connect(function()
 		end
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local guided = data.rookie and data.rookie > 0
 	local z = root and Layout.zone(root.Position) or 0
 	near = false
 	if z > 0 and not chasing then
 		local distance = C.range
 		for _, m in game:GetService("CollectionService"):GetTagged("Specimen") do
+			local owner = m:GetAttribute("Researcher")
+			if guided and (data.rookie ~= 6 or owner ~= player.UserId) or owner and owner ~= player.UserId then continue end
 			if m:GetAttribute("Zone") ~= z or not m:GetAttribute("Available") then continue end
 			local gap = (m.Position - root.Position).Magnitude
 			if gap <= distance then near, distance = m, gap end
@@ -859,12 +863,12 @@ Run.RenderStepped:Connect(function()
 		counters.Visible = visible
 		if sidebar.frame.Visible then sidebar.tick() end
 		for name, button in buttons do
-			button.Visible = visible and (not sidebar.frame.Visible or name ~= "DNA" and name ~= "Creatures" and name ~= "Inventory")
+			button.Visible = visible and (not guided or name=="Settings" or data.rookie==10 and name=="Index") and (not sidebar.frame.Visible or name ~= "DNA" and name ~= "Creatures" and name ~= "Inventory")
 		end
 	end
 	extractButton.Visible = near ~= false and not extracting and not active
-	if near then prompt.Text = (UIS.TouchEnabled and "Tap • " or "E / RT • ") .. near:GetAttribute("Title") end
-	dock.Visible = not extracting and not extractButton.Visible and not chasing and not active
+	if near then prompt.Text = (UIS.TouchEnabled and "Tap • " or "E / RT • ") .. (guided and "Extract DNA" or near:GetAttribute("Title")) end
+	dock.Visible = (not guided or data.rookie==9) and not sidebar.frame.Visible and not extracting and not extractButton.Visible and not chasing and not active
 	if root and z >= 0 then
 		location(z)
 	else
@@ -876,6 +880,17 @@ Run.RenderStepped:Connect(function()
 		or tutorials[data.tutorial]
 		or ""
 	guide.Visible = guide.Text ~= "" and not extracting and not active
+	if guided then
+		top.Visible = false
+		guide.Visible = false
+	end
+	local secured = hud:FindFirstChild("EscapeReward")
+	if secured then
+		top.Visible=false
+		if active or sidebar.frame.Visible or extracting then secured:Destroy() end
+	end
+	research(data,root,near,extracting,chasing,active or secured,sidebar.frame.Visible)
+	if not guided and hud.Research.Visible then top.Visible=false end
 	guide.TextColor3 = chasing and K.red or Color3.new(1, 1, 1)
 	for l, finish in pairs(timers) do
 		local s = math.max(0, finish - math.floor(workspace:GetServerTimeNow()))
@@ -914,8 +929,8 @@ end
 local cloneReveal = require(script.Parent:WaitForChild("CloneReveal"))
 local cloneQueue = {}
 local presenting = false
-local function queueClone(pet, fresh)
-	table.insert(cloneQueue, {pet, fresh})
+local function queueClone(pet, fresh, candidates)
+	table.insert(cloneQueue, {pet, fresh, candidates})
 	if presenting then return end
 	presenting = true
 	while #cloneQueue > 0 and screen.Parent do
@@ -936,8 +951,8 @@ local function queueClone(pet, fresh)
 		local ok, err = pcall(cloneReveal, layer, entry[1], entry[2], renderPreview, play, settings, function(view)
 			if revealLayer ~= layer then return end
 			close()
-			if view then open("Inventory") end
-		end)
+			if view and data.rookie ~= 10 then open("Inventory") end
+		end, data.rookie == 10 or data.rookie == 9, entry[3])
 		if not ok then
 			warn("Clone reveal", err)
 			if revealLayer == layer then close() end
@@ -947,7 +962,7 @@ local function queueClone(pet, fresh)
 	end
 	presenting = false
 end
-remote.OnClientEvent:Connect(function(cmd, a, b, source)
+remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 	if cmd == "balance" and data then
 		data.money = a
 		wallet.Text = "$" .. num(a) .. "  +$" .. num(data.rate) .. "/s"
@@ -959,9 +974,7 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 		wallet.Text = "$" .. num(a.money) .. "  +$" .. num(a.rate) .. "/s"
 		speed.Text = "SPEED  " .. num(C.speed(a))
 		slow.Text = a.slow and "Slow ON" or "Slow"
-		if not old then
-			open("Daily")
-		elseif sidebar.frame.Visible and (dirty or old.rate ~= a.rate or old.slots ~= a.slots
+		if old and sidebar.frame.Visible and (dirty or old.credits ~= a.credits or old.rate ~= a.rate or old.slots ~= a.slots
 			or old.chambers ~= a.chambers or #old.dna ~= #a.dna or #old.jobs ~= #a.jobs or #old.pets ~= #a.pets) then
 			sidebar.show(data, sidebar.cloning)
 		elseif active and old and (dirty or old.daily ~= a.daily or #old.pets ~= #a.pets or #old.jobs ~= #a.jobs or old.event ~= a.event) then
@@ -992,6 +1005,9 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 		chasing = nil
 		extracting = nil
 		siphon.clear()
+	elseif cmd == "secured" then
+		burst(C.rarities[a.rarity].color,60)
+		require(script.Parent.EscapeReward)(hud,a,settings.Effects,play)
 	elseif cmd == "impact" then
 		burst(K.red)
 		shake()
@@ -1019,7 +1035,7 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source)
 		end
 	elseif cmd == "reveal" then
 		if source == "clone" then
-			queueClone(a, b)
+			queueClone(a, b, candidates)
 			return
 		end
 		burst(C.rarities[C.petRarity(a)].color)

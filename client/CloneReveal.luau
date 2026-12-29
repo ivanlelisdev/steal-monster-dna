@@ -138,7 +138,7 @@ local function pop(parent, color)
 	end
 end
 
-return function(layer, pet, fresh, render, play, settings, done)
+return function(layer, pet, fresh, render, play, settings, done, guided, candidates)
 	local species = C.creatures[pet.id]
 	local rarity = C.rarities[C.petRarity(pet)]
 	local stage = box(layer, 0, 0, 600, 530, K.ink)
@@ -184,29 +184,30 @@ return function(layer, pet, fresh, render, play, settings, done)
 		title.Text = string.upper(rarity.name)
 		title.TextColor3 = rarity.color:Lerp(white, 0.18)
 		status.Text = "Scanning DNA..."
-		-- Shuffle the other five biome shapes once. The real clone stays hidden until release.
-		local pool = {}
-		local first = (species.zone - 1) * 6 + 1
-		for id = first, first + 5 do
-			if id ~= pet.id then table.insert(pool, id) end
-		end
-		local shadows = {}
+		local portraits = {}
+		local previous
+		local pool = candidates or {pet.id}
+		local portrait = require(script.Parent.Portrait)
 		for i = 1, 10 do
 			if skip or not layer.Parent then break end
-			local slot = (i - 1) % 5 + 1
-			if not shadows[slot] then
-				local id = table.remove(pool, math.random(#pool))
-				shadows[slot] = specimen(id, 1)
+			local slot = math.random(#pool)
+			if slot==previous and #pool>1 then slot=slot%#pool+1 end
+			previous=slot
+			if not portraits[slot] then
+				local icon=portrait(stage,pool[slot])
+				icon.Position=UDim2.fromOffset(138,139)
+				icon.Size=UDim2.fromOffset(324,224)
+				icon.ImageColor3=Color3.fromRGB(9,15,35)
+				icon.ZIndex=3
+				portraits[slot]=icon
 			end
-			local shadow = shadows[slot]
-			shadow.Name = "Silhouette"
-			shadow.Visible = true
+			portraits[slot].Visible=true
 			tint(aqua:Lerp(rarity.color, i / 10))
 			play(0.76 + i * 0.1)
 			waitFor(0.115 + 0.0038 * i * i)
-			shadow.Visible = false
+			portraits[slot].Visible=false
 		end
-		for _, shadow in shadows do shadow:Destroy() end
+		for _,icon in portraits do icon:Destroy() end
 		if not layer.Parent then return end
 		release()
 		K.tween(tank, { ImageTransparency = 1 }, 0.33)
@@ -236,11 +237,11 @@ return function(layer, pet, fresh, render, play, settings, done)
 	label(stage, prefix .. species.name, 10, 368, 580, 52, 41).ZIndex = 5
 	label(stage, "$" .. K.num(C.income(pet)) .. "/s", 0, 419, 600, 34, 28, K.green).ZIndex = 5
 	action:Destroy()
-	local ok = K.button(stage, "Continue", 115, 465, 174, 47, K.green, function()
+	local ok = K.button(stage, "Continue", guided and 213 or 115, 465, 174, 47, K.green, function()
 		done(false)
 	end)
-	K.button(stage, "View pets", 311, 465, 174, 47, K.blue, function()
+	if not guided then K.button(stage, "View pets", 311, 465, 174, 47, K.blue, function()
 		done(true)
-	end)
+	end) end
 	focus(ok)
 end

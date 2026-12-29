@@ -2,6 +2,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Layout = require(Shared.Layout)
 local Models = require(Shared.Models)
+local beltContact = require(Shared.BeltContact)
 local World = {}
 local labs = {}
 local open
@@ -184,6 +185,7 @@ local function treadmill(lab, tier)
 			open(player, "treadmill", tier)
 		end
 	end)
+	lab.player:SetAttribute("LabUpgrade", machine.Upgrade.Position)
 	lab.machine = machine
 	machine.Parent = lab.model
 	lab.tier = tier
@@ -258,11 +260,7 @@ function World.training(player, footprintOnly)
 	if not root or not labs[player] then
 		return false
 	end
-	local delta = root.Position - labs[player].belt
-	-- The raised deck stops short avatars at its edge. Allow their feet to touch it.
-	local margin = footprintOnly and 1.1 or 0.8
-	return math.abs(delta.X) < 4 + margin and math.abs(delta.Z) < 5.5 + margin
-		and (footprintOnly or (delta.Y > 1 and delta.Y < 6))
+	return beltContact(root.Position, World.belt(player), footprintOnly)
 end
 
 function World.update(player, data)
@@ -343,6 +341,7 @@ function World.update(player, data)
 		text.TextStrokeTransparency = 0
 		text.Text = Config.petName(pet) .. "\n$" .. Config.num(Config.income(pet)) .. "/s"
 		text.Parent = title
+		if data.rookie == 4 and count == 1 then model:SetAttribute("Arrival", workspace:GetServerTimeNow()) end
 		model:SetAttribute("Home", home)
 		model:SetAttribute("Phase", count * 2.4)
 		model:AddTag("LabPet")

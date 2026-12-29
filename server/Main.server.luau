@@ -54,6 +54,7 @@ local function outfit(root, trail)
 end
 local function sync(p)
 	local d = p.data
+	Hunt.personal(p)
 	d.rate = E.rate(d)
 	World.update(p.player, d)
 	local stats = p.player.leaderstats
@@ -61,7 +62,9 @@ local function sync(p)
 	stats.Speed.Value = C.speed(d)
 	stats.Rebirths.Value = d.rebirths
 	if p.ready then
-		p.send("state", d)
+		local public = table.clone(d)
+		public.receipts, public.podSeed = nil, nil
+		p.send("state", public)
 		if p.offline and p.offline > 0 then
 			p.send("offline", p.offline, p.away)
 			p.offline = nil
@@ -95,6 +98,27 @@ Market.PromptGamePassPurchaseFinished:Connect(function(player, id, ok)
 		end
 	end
 end)
+if C.instantProduct > 0 then
+	Market.ProcessReceipt = function(receipt)
+		local retry = Enum.ProductPurchaseDecision.NotProcessedYet
+		local player = Players:GetPlayerByUserId(receipt.PlayerId)
+		local p = player and sessions[player]
+		if receipt.ProductId ~= C.instantProduct or not p or p.closed or p.processing then return retry end
+		p.processing = true
+		local d = p.data
+		d.receipts = d.receipts or {}
+		if not d.receipts[receipt.PurchaseId] then
+			d.receipts[receipt.PurchaseId] = true
+			d.credits = (d.credits or 0) + 1
+		end
+		local saved = Profiles.save(p, false)
+		p.processing = nil
+		p.pendingCredit = not saved
+		if not saved then return retry end
+		p.dirty = true
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+end
 local function leave(player)
 	local p = sessions[player]
 	waiting[player] = nil
@@ -104,6 +128,7 @@ local function leave(player)
 	sessions[player] = nil
 	plots[p.index] = nil
 	Hunt.clear(p)
+	Hunt.personal(p, true)
 	World.remove(player)
 	pending += 1
 	Profiles.save(p, true)
@@ -148,6 +173,8 @@ local function join(player)
 	end
 	stats.Parent = player
 	World.base(player, p.index)
+	player:SetAttribute("LabSpawn", World.spawn(player))
+	player:SetAttribute("LabBelt", World.belt(player))
 	sessions[player] = p
 	local function spawnAtLab(char)
 		local root = char:WaitForChild("HumanoidRootPart", 10)
@@ -174,11 +201,14 @@ end
 World.build(function(player, menu, tier)
 	local p = sessions[player]
 	if p and p.ready and not p.guardian then
+		if p.data.rookie and p.data.rookie > 0 and (menu ~= "treadmill" or p.data.rookie ~= 4) then return end
 		local current = ({ treadmill = p.data.tier, slot = p.data.slots, chamber = p.data.chambers })[menu]
 		if current then
 			if p.stunned or tier ~= current or p.tokens < 1 or not rootOf(player) then return end
 			p.tokens -= 1
+			local upgrading = p.data.rookie == 4
 			local err = E.action(p.data, menu, nil, os.time(), p.send)
+			if upgrading and p.data.rookie == 6 and p.training then move(p, World.spawn(player)) end
 			if err then
 				p.send("toast", err)
 			else
@@ -198,7 +228,7 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		end
 		return
 	end
-	if type(cmd) ~= "string" or cmd == "slot" or cmd == "chamber" or p.tokens < 1 or p.stunned then
+	if type(cmd) ~= "string" or cmd == "slot" or cmd == "chamber" or cmd == "treadmill" or p.tokens < 1 or p.stunned then
 		return
 	end
 	p.tokens -= 1
@@ -211,6 +241,8 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 	if not root then
 		return
 	end
+	if cmd == "instant" and (p.processing or p.pendingCredit) then return end
+	if cmd == "skipGuide" and p.data.rookie == 6 then Hunt.clear(p) end
 	if cmd == "jumpOff" then
 		dismount(p, true)
 		return
@@ -237,6 +269,7 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		Hunt.start(p, root, workspace:GetServerTimeNow(), arg)
 		return
 	end
+	if cmd == "train" and p.data.rookie and p.data.rookie > 0 and p.data.rookie ~= 5 then return end
 	if cmd == "train" and (p.training or p.waitingForExit) then return end
 	if cmd == "home" or cmd == "train" then
 		move(p, if cmd == "home" then World.spawn(player) else World.belt(player))
@@ -294,7 +327,7 @@ local function step(player, p, dt, now, tickDue)
 				p.waitingForExit = nil
 			end
 			if not p.training and not p.waitingForExit and not p.stunned and not p.guardian
-				and World.training(player) and hum.FloorMaterial ~= Enum.Material.Air then
+				and World.training(player) and hum.Health > 0 then
 				local height = root.Size.Y / 2 + (hum.HipHeight > 0 and hum.HipHeight or 2)
 				move(p, World.belt(player) + Vector3.yAxis * (height - 3.15))
 				p.training = root
@@ -322,6 +355,10 @@ local function step(player, p, dt, now, tickDue)
 			end
 		end
 		p.send("gain", gain)
+		if d.rookie == 5 and C.speed(d) >= C.zones[1].recommendedSpeed then
+			d.rookie = 6
+			move(p, World.spawn(player))
+		end
 		if d.tutorial == 1 then
 			d.tutorial = 2
 		end
@@ -365,14 +402,20 @@ local function step(player, p, dt, now, tickDue)
 end
 local last = workspace:GetServerTimeNow()
 local second = math.floor(last)
-while task.wait(0.08) do
+game:GetService("RunService").Heartbeat:Connect(function()
 	local now = workspace:GetServerTimeNow()
+	local due = now-last >= .08
 	for player, p in sessions do
-		local ok, err = pcall(step, player, p, now - last, now, math.floor(now) > second)
-		if not ok then
-			warn(err)
+		-- Wake the normal validated step early on belt contact, without duplicating income ticks.
+		if due or (not p.training and not p.waitingForExit and not p.guardian and not p.stunned and World.training(player)) then
+			local elapsed = now - (p.lastStep or last)
+			p.lastStep = now
+			local ok, err = pcall(step, player, p, elapsed, now, due and math.floor(now) > second)
+			if not ok then warn(err) end
 		end
 	end
-	second = math.floor(now)
-	last = now
-end
+	if due then
+		second = math.floor(now)
+		last = now
+	end
+end)

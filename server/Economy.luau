@@ -48,6 +48,11 @@ function E.load(old, now)
 			end
 		end
 	end
+	d.tutorial = 0
+	if not old then
+		d.rookie = 1
+		d.firstHunt = true
+	end
 	-- Old profiles stored only the level. Replay the original rounded price curve once.
 	if d.luckLevel then
 		for i = 0, math.min(d.luckLevel, 330) - 1 do
@@ -79,6 +84,14 @@ function E.escape(d, zone, value, rarity)
 	else
 		sample.percent = value
 	end
+	if d.firstHunt and zone == 1 and rarity then
+		sample.rarity = math.max(3, rarity)
+		sample.rookie = true
+		d.firstHunt = nil
+		if d.rookie == 6 then d.rookie = 9 end
+	elseif d.rookie == 0 then
+		d.secondHunt = true
+	end
 	table.insert(d.dna, sample)
 	if d.tutorial > 0 then
 		d.tutorial = 4
@@ -100,7 +113,7 @@ local function active(d)
 	end
 	return n
 end
-local function add(d, id, mutation, size, stage, send, source, rarity)
+local function add(d, id, mutation, size, stage, send, source, rarity, candidates)
 	local p = {
 		uid = uid(d),
 		id = id,
@@ -114,7 +127,7 @@ local function add(d, id, mutation, size, stage, send, source, rarity)
 	}
 	table.insert(d.pets, p)
 	local key = tostring(id)
-	send("reveal", p, not d.seen[key], source)
+	if source ~= "starter" then send("reveal", p, not d.seen[key], source, candidates) end
 	d.seen[key] = true
 	local zone = C.creatures[id].zone
 	if d.completed[tostring(zone)] then
@@ -130,14 +143,29 @@ local function add(d, id, mutation, size, stage, send, source, rarity)
 	d.money += bonus
 	send("toast", C.zones[zone].name .. " complete! +$" .. C.num(bonus))
 end
-function E.roll(zone, percent, level)
+function E.roll(zone, percent, level, exclude, candidates)
 	local weights, total = C.cloneWeights(percent, zone)
+	if exclude then
+		-- First Grasslands clone guarantees a new species, Rare+ or Epic+.
+		local floor = percent >= C.levels[4] and 4 or 3
+		for i,w in weights do
+			if i < floor or i == exclude then
+				total -= w
+				weights[i] = 0
+			end
+		end
+	end
 	-- Honor previously queued clones under their original paid odds.
 	if level ~= nil then
 		total = 0
 		for i, w in C.weights do
 			weights[i] = w * (1 + (percent - 25) / 200) ^ (i - 1) * (i >= 5 and 1 + level / 10 or 1)
 			total += weights[i]
+		end
+	end
+	if candidates then
+		for i,w in weights do
+			if w>0 then table.insert(candidates,(zone-1)*6+i) end
 		end
 	end
 	local roll = math.random() * total
@@ -149,28 +177,29 @@ function E.roll(zone, percent, level)
 	end
 	return zone * 6
 end
-function E.tick(d, now, send)
+function E.tick(d, now, send, finishOnly)
 	local changed = false
 	for i = #d.jobs, 1, -1 do
 		local j = d.jobs[i]
 		if now >= j.finish then
 			table.remove(d.jobs, i)
 			local storm = d.event == "Mutation Storm" and 2 or 1
+			local candidates = {}
 			local id, m = nil, 1
 			if j.rarity then
 				local rank = math.clamp(j.rarity - j.zone + 1, 1, #C.levels)
-				id = E.roll(j.zone, C.levels[rank])
+				id = E.roll(j.zone, C.levels[rank], nil, j.exclude, candidates)
 				m = C.rollVariant(j.luck, math.random(), not j.clover, storm)
 			else
 				-- Existing bottled DNA and queued jobs keep their legacy odds.
 				if math.random() < C.reward(j.zone, j.percent) * storm then
 					m = 2 + math.floor(math.random() ^ 3 * 9)
 				end
-				id = E.roll(j.zone, j.percent, j.luckLevel)
+				id = E.roll(j.zone, j.percent, j.luckLevel, nil, candidates)
 			end
 			local c = C.creatures[id]
 			local size = math.random(math.round(c.minSize * 100), math.round(c.maxSize * 100)) / 100
-			add(d, id, m, size, 1, send, "clone", j.rarity)
+			add(d, id, m, size, 1, send, "clone", j.rarity, candidates)
 			if d.tutorial == 5 then
 				d.tutorial = 0
 			end
@@ -178,7 +207,7 @@ function E.tick(d, now, send)
 		end
 	end
 	d.rate = E.rate(d)
-	d.money += d.rate
+	if not finishOnly then d.money += d.rate end
 	for i, n in { 5, 15, 30 } do
 		if not d.achievements[tostring(i)] then
 			local count = 0
@@ -261,9 +290,29 @@ local function consume(d, cmd, keys, send)
 	end
 end
 function E.action(d, cmd, arg, now, send)
+	if cmd == "starter" or cmd == "skipStarter" then
+		if d.rookie ~= 1 or (arg ~= 1 and arg ~= 3 and arg ~= 4) then return "Choose a starter" end
+		d.starter = arg
+		d.daily = math.floor(now / 86400)
+		d.dailyStep = 1
+		d.money += C.daily
+		d.rookie = if cmd == "starter" then 4 else 0
+		add(d, arg, 1, 1, 1, send, "starter", 1)
+		return
+	elseif cmd == "skipGuide" and d.rookie and d.rookie > 1 then
+		d.rookie = 0
+		return
+	elseif cmd == "collection" and d.rookie == 10 then
+		d.rookie = 0
+		d.graduated = true
+		return
+	end
+	if d.rookie and d.rookie > 0 and not (
+		(d.rookie == 4 and cmd == "treadmill") or (d.rookie == 9 and cmd == "clone")
+	) then return "Follow the highlighted step or skip training" end
 	if cmd == "slow" then
 		d.slow = not d.slow
-	elseif cmd == "clone" then
+	elseif cmd == "clone" or cmd == "instant" then
 		local sample, i = find(d.dna, arg)
 		if not sample then
 			return "Select DNA"
@@ -274,6 +323,12 @@ function E.action(d, cmd, arg, now, send)
 		if #d.pets + #d.jobs >= C.maxPets then
 			return "Creature inventory full"
 		end
+		if d.rookie == 9 and not sample.rookie then return "Select your first specimen" end
+		if cmd == "instant" then
+			if sample.rookie or (d.credits or 0) < 1 then return "No instant clone credit" end
+			d.credits -= 1
+		end
+		local instant = sample.rookie or cmd == "instant"
 		table.remove(d.dna, i)
 		table.insert(
 			d.jobs,
@@ -281,10 +336,14 @@ function E.action(d, cmd, arg, now, send)
 				zone = sample.zone,
 				percent = sample.percent,
 				rarity = sample.rarity, luck = sample.luck, clover = sample.clover,
-				finish = now + (d.passes["5"] and C.duration / 2 or C.duration),
+				exclude = sample.rookie and d.starter or nil,
+				finish = instant and now or now + (d.passes["5"] and C.duration / 2 or C.duration),
 			}
 		)
-		if d.tutorial > 0 then
+		if instant then
+			if d.rookie == 9 then d.rookie = 10 end
+			E.tick(d, now, send, true)
+		elseif d.tutorial > 0 then
 			d.tutorial = 5
 		end
 	elseif cmd == "best" or cmd == "unequip" then
@@ -350,6 +409,7 @@ function E.action(d, cmd, arg, now, send)
 			return err
 		end
 		d[key] = nextLevel
+		if d.rookie == 4 then d.rookie = if C.speed(d) >= C.zones[1].recommendedSpeed then 6 else 5 end
 		send("toast", cmd .. " upgraded!")
 	else
 		return "Unknown action"

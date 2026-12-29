@@ -42,6 +42,24 @@ return function(hud, send, preview)
 	local best = button(panel, "Equip Best", 11, 317, 316, 44, K.green, function()
 		send("best")
 	end)
+	local market = game:GetService("MarketplaceService")
+	local buy, price = button(panel, "Instant Clone • Coming Soon", 11, 317, 316, 44, K.violet, function()
+		if not sidebar.forSale then return end
+		market:PromptProductPurchase(game.Players.LocalPlayer, C.instantProduct)
+	end)
+	buy.Visible = false
+	buy.Selectable, buy.Interactable = false, false
+	price.TextSize = 19
+	if C.instantProduct > 0 then
+		task.spawn(function()
+			local ok, info = pcall(market.GetProductInfoAsync, market, C.instantProduct, Enum.InfoType.Product)
+			if ok and info.IsForSale and info.PriceInRobux then
+				price.Text = "1 instant clone • R$" .. info.PriceInRobux
+				sidebar.forSale = true
+				buy.Selectable, buy.Interactable = true, true
+			end
+		end)
+	end
 	function sidebar.tick()
 		-- EditableMesh memory is shared with the world and clone reveal.
 		if not sidebar.cloning then
@@ -72,7 +90,8 @@ return function(hud, send, preview)
 		list:ClearAllChildren()
 		table.clear(clocks)
 		best.Visible = not cloning
-		panel.Size = UDim2.fromOffset(338, cloning and 318 or 372)
+		buy.Visible = cloning and (data.credits or 0)==0 and (not sidebar.forSale or #data.dna>0)
+		panel.Size = UDim2.fromOffset(338, cloning and not buy.Visible and 318 or 372)
 		header.BackgroundColor3 = cloning and K.blue or K.gold
 		local y = 4
 		local function row(color)
@@ -88,7 +107,7 @@ return function(hud, send, preview)
 				local card = row(zone.color)
 				local icon = K.icon(card, "DNA")
 				icon.Position = UDim2.fromOffset(-6, 6)
-				local name = zone.name .. " DNA"
+				local name = zone.name .. (not growing and (data.credits or 0)>0 and not d.rookie and " • Timed" or " DNA")
 				label(card, name, 58, 6, 146, 27, 19)
 				local text = d.rarity and (C.rarities[d.rarity].name .. " • " .. K.num(d.luck) .. "x") or d.percent .. "% DNA"
 				label(card, text, 55, 34, 152, 26, 18)
@@ -99,10 +118,16 @@ return function(hud, send, preview)
 					local selectDNA = K.new("TextButton", card, {
 						Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1),
 					})
+					if d.rookie then selectDNA.Name = "FreeClone" end
 					selectDNA.Activated:Connect(function()
 						send("clone", d.uid)
 					end)
-					label(card, "Select", 210, 13, 90, 42, 21)
+					if not d.rookie and (data.credits or 0)>0 then
+						selectDNA.Size = UDim2.fromOffset(205,68)
+						button(card,"Instant ×"..data.credits,208,12,94,43,K.green,function() send("instant",d.uid) end)
+					else
+						label(card, d.rookie and "FREE" or "Select", 210, 13, 90, 42, 21)
+					end
 				else
 					label(card, "Full", 210, 13, 90, 42, 21)
 				end

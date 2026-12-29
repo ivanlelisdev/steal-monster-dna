@@ -42,7 +42,15 @@ do
 		assert(C.cloneWeights(quality, 1)[6] > C.cloneWeights(quality - 1, 1)[6])
 	end
 end
-assert(#parts == 46 and #C.creatures == 40)
+assert(#parts == 46 and #C.creatures == 44)
+assert(C.creatures[28].name == "Neon Bat" and C.creatures[28].zone == 5)
+assert(C.creatures[44].hybrid and C.creatures[44].zone == 5 and C.creatures[44].name == "Eclipse")
+assert(C.creatures[41].hybrid and C.creatures[41].zone == 5 and C.creatures[41].name == "Tectonus")
+assert(C.creatures[18].name == "Icefang" and C.creatures[22].name == "Pyro Drake")
+assert(C.creatures[42].hybrid and C.creatures[42].zone == 4 and C.creatures[42].name == "Frostbite")
+assert(C.creatures[42].fallback == 18)
+assert(C.creatures[24].name == "Blaze Rex" and C.creatures[43].fallback == 24)
+assert(C.creatures[43].hybrid and C.creatures[43].zone == 4 and C.creatures[43].name == "Cryorex")
 local Route = require("../skills/roblox-monster-route/scripts/Route")
 for _, layout in { L, Route.new(2048, 2048, 5) } do
 	for i, center in layout.centers do
@@ -55,7 +63,7 @@ for _, layout in { L, Route.new(2048, 2048, 5) } do
 	assert(layout.zone({ X = 0, Z = -layout.depth - 1 }) == -1)
 end
 for i, c in C.creatures do
-	assert(#parts[i] > 10 and C.rarities[c.rarity] and C.zones[c.zone] and C.baseIncome(i) > 0)
+	assert(#parts[c.fallback or i] > 10 and C.rarities[c.rarity] and C.zones[c.zone] and C.baseIncome(i) > 0)
 end
 for _, level in C.levels do
 	for i, center in L.centers do
@@ -190,6 +198,20 @@ for _, recipe in C.recipes do
 		{ { id = recipe.a, uid = 1, mutation = 2, stage = 1 }, { id = recipe.b, uid = 2, mutation = 3, stage = 1 } }
 	doIt("hybrid", { 2, 1 })
 	assert(d.pets[1].id == recipe.result and d.pets[1].mutation == 3)
+end
+for parent, result in { [22] = 42, [24] = 43, [28] = 44 } do
+	local d = E.defaults()
+	d.serial = 3
+	d.pets = {
+		{ id = 18, uid = 1, mutation = 1, stage = 1 },
+		{ id = parent, uid = 2, mutation = 2, stage = 1 },
+		{ id = 39, uid = 3, mutation = 1, stage = 1 },
+	}
+	assert(not E.action(d, "hybrid", { 1, 2 }, now, send))
+	local saved = E.load(serde.decode("json", serde.encode("json", d)), now)
+	assert(#saved.pets == 2 and C.creatures[saved.pets[1].id].name == "Frostwing")
+	assert(saved.pets[2].id == result and saved.seen[tostring(result)] and saved.pets[2].mutation == 2)
+	assert(C.income(saved.pets[2]) > 0)
 end
 d.money = 1e16
 assert(E.load({ zone = 1, money = 42 }, now).zone == nil)
