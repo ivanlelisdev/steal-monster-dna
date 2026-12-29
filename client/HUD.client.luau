@@ -44,6 +44,13 @@ local search = ""
 local sort = "Income"
 local open, close, notify
 local settings = { Music = true, Sound = true, Shake = true, Effects = true }
+local music = new("Sound", screen, {
+	Name = "PocketMischief",
+	SoundId = "rbxassetid://85514638232177",
+	Volume = 0.22,
+	Looped = true,
+})
+music:Play()
 local function play(speed)
 	if not settings.Sound then
 		return
@@ -641,7 +648,9 @@ open = function(name)
 					function()
 						settings[key] = not settings[key]
 						script.Parent:SetAttribute(key, settings[key])
-						if key == "Effects" then
+						if key == "Music" then
+							if settings.Music then music:Resume() else music:Pause() end
+						elseif key == "Effects" then
 							lightZone(previousZone)
 							blur.Size = settings.Effects and 12 or 0
 						end
@@ -1052,20 +1061,3 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 	end
 end)
 remote:FireServer("ready")
-task.spawn(function()
-	while screen.Parent do
-		for _, pitch in ipairs({ 1, 1.5, 2, 1.25, 1.5, 1.12, 1.68, 1.5 }) do
-			if settings.Music then
-				local s = new(
-					"Sound",
-					screen,
-					{ SoundId = "rbxasset://sounds/volume_slider.ogg", Volume = 0.045, PlaybackSpeed = pitch * 0.72 }
-				)
-				s:Play()
-				game:GetService("Debris"):AddItem(s, 4)
-			end
-			task.wait(0.73)
-		end
-		task.wait(4)
-	end
-end)
