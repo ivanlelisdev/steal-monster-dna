@@ -22,6 +22,13 @@ Use both [Scenario's Roblox skills](https://github.com/scenario-labs/skills/tree
    - Exit the application directly. Skip `close_place` because it returns to the start screen. On Windows, verify the tracked process identity, call `$proc.CloseMainWindow()` and wait up to 30 seconds with `$proc.WaitForExit(30000)`. If still running, refresh the process, recheck its identity and retry a graceful close.
    - Verify each tracked process has exited, including any instance showing the start screen. An empty Studio MCP list alone is insufficient. Never force-quit or discard edits. Report any remaining process ID and window title.
 
+## GitHub workflow
+
+- After each distinct game change, run the relevant checks, commit it separately and push it to GitHub immediately. This includes fixes, features, UI, models, animations, assets and project documentation. Push each completed change before starting the next one, without waiting for a reminder or batching work at the end of the day.
+- Review the diff and stage only files belonging to that change, including required source files, exports and tests. Preserve unrelated work and exclude credentials, temporary logs and backup builds.
+- Use `origin/main` unless the user specifies another branch. Verify the remote branch contains the commit before reporting completion and include the commit link in the reply. If a push fails, preserve the local commit, retry safely and report any unresolved blocker. Never force-push.
+- Publishing to Roblox requires separate authorization.
+
 # Hybrid mutant design
 
 Apply this to every hybrid from concept sheets through in-game art. Give each hybrid a distinct species identity with recognizable anatomy from both parents. Use one cohesive palette, roughly 60% dominant color, 30% secondary for anatomy and armor, and 10% accents for eyes, gems, markings and elemental effects. Blend materials and colors naturally across inherited features. Adapt the parents' elemental colors to the new species. For example, Frostbite combines Icefang's body with Pyro Drake's wings and expresses fire as blue frostfire.
