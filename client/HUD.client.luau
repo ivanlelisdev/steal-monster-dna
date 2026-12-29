@@ -47,19 +47,16 @@ local settings = { Music = true, Sound = true, Shake = true, Effects = true }
 local music = new("Sound", screen, {
 	Name = "PocketMischief",
 	SoundId = "rbxassetid://85514638232177",
-	Volume = 0.22,
+	Volume = 0.3,
 	Looped = true,
 })
 music:Play()
 local chaseMusic = new("Sound", screen, {
 	Name = "GuardianRush",
 	SoundId = "rbxassetid://101057129340375",
-	Volume = 0.26,
+	Volume = 0.34,
 	Looped = true,
 })
-task.spawn(function()
-	game:GetService("ContentProvider"):PreloadAsync({ chaseMusic })
-end)
 local chasing
 local function startRush()
 	if chasing and chaseMusic.IsLoaded then
@@ -73,17 +70,26 @@ local securedSound = new("Sound", screen, {
 	SoundId = "rbxassetid://136497282489147",
 	Volume = 0.46,
 })
-local function play(speed)
+local cues = {}
+for name, file in { tick="volume_slider.ogg", ping="electronicpingshort.wav", lock="switch.wav", bass="bass.wav" } do
+	cues[name] = new("Sound",screen,{Name=name,SoundId="rbxasset://sounds/"..file})
+end
+task.spawn(function()
+	game:GetService("ContentProvider"):PreloadAsync({ music, chaseMusic, securedSound, cues.tick, cues.ping, cues.lock, cues.bass })
+end)
+local function play(speed, cue, volume)
 	if not settings.Sound then
 		return
 	end
-	local sound = new(
-		"Sound",
-		screen,
-		{ SoundId = "rbxasset://sounds/volume_slider.ogg", Volume = 0.3, PlaybackSpeed = speed or 1 }
-	)
+	local sound = cues[cue or "tick"]
+	if sound.IsPlaying then
+		sound = sound:Clone()
+		sound.Parent = screen
+		game:GetService("Debris"):AddItem(sound, 4)
+	end
+	sound.Volume = volume or 0.36
+	sound.PlaybackSpeed = speed or 1
 	sound:Play()
-	game:GetService("Debris"):AddItem(sound, 4)
 end
 local dirty = false
 local function send(...)
@@ -288,9 +294,9 @@ local function row(color, height)
 	y += (height or 72) + 12
 	return f
 end
-local function item(name, desc, cta, color, callback)
+local function item(name, desc, cta, color, callback, mutation)
 	local f = row()
-	label(f, name, 9, 4, 352, 33, 25)
+	K.mutantName(label(f, name, 9, 4, 352, 33, 25), mutation)
 	label(f, desc, 9, 37, 352, 29, 19, K.blue)
 	if cta then
 		button(f, cta, 370, 10, 190, 52, color, callback)
@@ -472,7 +478,7 @@ local function inventory(mode)
 			end)
 			lock.Name = "Lock"
 			star.ZIndex, lock.ZIndex = 2, 2
-			label(card, C.petName(pet), 4, 96, 174, 26, 22)
+			K.mutantName(label(card, C.petName(pet), 4, 96, 174, 26, 22), pet.mutation)
 			label(card, rarity.name, 4, 122, 174, 21, 17)
 			local income = box(card, 8, 145, 166, 24, K.ink)
 			label(income, "$" .. num(C.income(pet)) .. "/s", 0, 0, 166, 24, 20, K.green)
@@ -560,7 +566,7 @@ local function inventory(mode)
 				:Play()
 		end
 		preview(card, p.id, p.mutation, 0, 0, 125, 118)
-		label(card, petName(p), 125, 4, 432, 32, 24)
+		K.mutantName(label(card, petName(p), 125, 4, 432, 32, 24), p.mutation)
 		label(
 			card,
 			rarity.name .. "  •  $" .. num(C.income(p)) .. "/s  •  " .. num(p.size) .. "x",
@@ -831,7 +837,7 @@ UIS.InputBegan:Connect(function(input, handled)
 		end
 	end
 end)
-local research, animateGuide = require(script.Parent.Research)(hud,send,renderPreview,cloneButton,extractButton,buttons.Index,sidebar.frame)
+local research, animateGuide = require(script.Parent.Research)(hud,send,renderPreview,cloneButton,extractButton,buttons.Index,sidebar.frame,play)
 local tutorials = {
 	"Find fossils, pods and DNA echoes in Grasslands",
 	"Tap a specimen • let luck grow or run early",
@@ -1087,7 +1093,7 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 			preview(f, a.id, a.mutation, 0, 0, 570, 235)
 			item(petName(a), "$" .. num(C.income(a)) .. "/s", "View pets", K.green, function()
 				open("Inventory")
-			end)
+			end, a.mutation)
 		end)
 	end
 end)

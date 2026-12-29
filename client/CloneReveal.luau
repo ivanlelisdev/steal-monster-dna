@@ -99,7 +99,18 @@ local function chamber(parent)
 		end
 end
 
+local function shock(parent, color, diameter)
+	local ring = box(parent,300,238,74,74,color)
+	ring.AnchorPoint = Vector2.one*.5
+	ring.BackgroundTransparency = 1
+	new("UICorner",ring,{CornerRadius=UDim.new(.5,0)})
+	local edge = new("UIStroke",ring,{Color=color,Thickness=10})
+	K.tween(ring,{Size=UDim2.fromOffset(diameter,diameter)},.38)
+	K.tween(edge,{Thickness=1,Transparency=1},.38).Completed:Once(function() ring:Destroy() end)
+end
+
 local function pop(parent, color)
+	shock(parent, white, 410)
 	local rays = box(parent, 300, 238, 420, 420, color)
 	rays.AnchorPoint = Vector2.one * 0.5
 	rays.BackgroundTransparency = 1
@@ -168,6 +179,9 @@ return function(layer, pet, fresh, render, play, settings, done, guided, candida
 		return vp
 	end
 	local prize = specimen(pet.id, pet.mutation)
+	local mutation = pet.mutation ~= 1 and C.mutations[pet.mutation]
+	local accent = mutation and mutation.color or rarity.color
+	local power = math.min(C.petRarity(pet)/7,1)
 	if not skip then
 		local tank, update, tint, release = chamber(stage)
 		local function waitFor(seconds)
@@ -184,6 +198,7 @@ return function(layer, pet, fresh, render, play, settings, done, guided, candida
 		title.Text = string.upper(rarity.name)
 		title.TextColor3 = rarity.color:Lerp(white, 0.18)
 		status.Text = "Scanning DNA..."
+		play(.84,"lock",.45)
 		local portraits = {}
 		local previous
 		local pool = candidates or {pet.id}
@@ -203,16 +218,32 @@ return function(layer, pet, fresh, render, play, settings, done, guided, candida
 			end
 			portraits[slot].Visible=true
 			tint(aqua:Lerp(rarity.color, i / 10))
-			play(0.76 + i * 0.1)
-			waitFor(0.115 + 0.0038 * i * i)
+			play(.75 + i*.105,"tick",.25)
+			if i==6 or i==9 then play(.85+i*.06,"bass",.26) end
+			waitFor(.085 + .0027 * i * i)
 			portraits[slot].Visible=false
 		end
 		for _,icon in portraits do icon:Destroy() end
+		if not layer.Parent then return end
+		if not skip then
+			status.Text = "DNA locked!"
+			play(1.2,"lock",.55)
+			prize.Visible = true
+			prize.ImageColor3 = Color3.fromRGB(18,22,44)
+			K.tween(tank,{ImageColor3=rarity.color:Lerp(white,.42)},.15)
+			waitFor(.21)
+		end
 		if not layer.Parent then return end
 		release()
 		K.tween(tank, { ImageTransparency = 1 }, 0.33)
 		if not skip then
 			pop(stage, rarity.color)
+			play(1.05-power*.32,"bass",.6)
+			play(1.12+power*.18,"ping",.36)
+			if settings.Shake then
+				stage.Position = UDim2.new(.5,0,.5,7+power*5)
+				K.tween(stage,{Position=UDim2.fromScale(.5,.5)},.13)
+			end
 		end
 	end
 	if not layer.Parent then
@@ -227,14 +258,36 @@ return function(layer, pet, fresh, render, play, settings, done, guided, candida
 	prize.ImageColor3 = white
 	prize.Visible = true
 	if not skip then
-		local scale = new("UIScale", prize, { Scale = 0.48 })
+		prize.ImageColor3 = rarity.color:Lerp(white,.44)
+		K.tween(prize,{ImageColor3=white},.25)
+		local scale = new("UIScale", prize, { Scale = 0.52 })
 		game:GetService("TweenService")
 			:Create(scale, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 			:Play()
 	end
-	play(1.98)
-	local prefix = pet.mutation == 1 and "" or C.mutations[pet.mutation].name .. " "
-	label(stage, prefix .. species.name, 10, 368, 580, 52, 41).ZIndex = 5
+	if skip then play(1.6,"ping",.34) end
+	local name = K.mutantName(label(stage, C.petName(pet), 10, 368, 580, 52, 41),pet.mutation)
+	name.ZIndex = 5
+	if not skip then
+		if mutation then
+			task.delay(.44,function()
+				if not name.Parent then return end
+				shock(stage,accent,350)
+				prize.Ambient = accent:Lerp(white,.42)
+				K.tween(prize,{Ambient=Color3.fromRGB(187,188,210)},.32)
+				local pulse = new("UIScale", name,{Scale=1.12})
+				name.AnchorPoint=Vector2.one*.5
+				name.Position=UDim2.fromOffset(300,394)
+				K.tween(pulse,{Scale=1},.26)
+				play(1.52,"ping",.4)
+			end)
+		end
+		if fresh then
+			task.delay(mutation and .62 or .21,function()
+				if status.Parent then play(1.9,"ping",.3) end
+			end)
+		end
+	end
 	label(stage, "$" .. K.num(C.income(pet)) .. "/s", 0, 419, 600, 34, 28, K.green).ZIndex = 5
 	action:Destroy()
 	local ok = K.button(stage, "Continue", guided and 213 or 115, 465, 174, 47, K.green, function()

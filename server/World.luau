@@ -340,7 +340,16 @@ function World.update(player, data)
 		text.TextScaled = true
 		text.TextColor3 = lime
 		text.TextStrokeTransparency = 0
-		text.Text = Config.petName(pet) .. "\n$" .. Config.num(Config.income(pet)) .. "/s"
+		text.Size = UDim2.fromScale(1, 0.5)
+		local income = text:Clone()
+		income.Position = UDim2.fromScale(0, 0.5)
+		income.Text = "$" .. Config.num(Config.income(pet)) .. "/s"
+		income.Parent = title
+		text.Text = Config.petName(pet)
+		if pet.mutation ~= 1 then
+			text:SetAttribute("Mutation", pet.mutation)
+			text:AddTag("MutationName")
+		end
 		text.Parent = title
 		if data.rookie == 4 and count == 1 then model:SetAttribute("Arrival", workspace:GetServerTimeNow()) end
 		model:SetAttribute("Home", home)

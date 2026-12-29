@@ -113,4 +113,46 @@ function K.button(parent, str, x, y, w, h, color, callback)
 	return b, label
 end
 K.icon = require(script.Parent:WaitForChild("Icons"))
+local tags = game:GetService("CollectionService")
+local variants = require(game.ReplicatedStorage.Shared.Config).mutations
+local key = ColorSequenceKeypoint.new
+local prism = ColorSequence.new({
+	key(0, rgb(255,105,184)), key(.24,rgb(255,225,77)), key(.48,rgb(80,255,184)),
+	key(.7,rgb(92,199,255)), key(.88,rgb(205,130,255)), key(1,rgb(255,105,184)),
+})
+local function styleName(text)
+	local variant = variants[text:GetAttribute("Mutation")]
+	if not variant or text:FindFirstChild("Sheen") then return end
+	local base = variant.color:Lerp(white, .18)
+	local rainbow = variant.name=="Rainbow" or variant.name=="Aurora" or variant.name=="Prismatic"
+	text.TextColor3 = white
+	local sheen = new("UIGradient", text, {
+		Name = "Sheen", Rotation = 14,
+		Color = if rainbow then prism else ColorSequence.new({
+			key(0,base), key(.32,base), key(.45,base:Lerp(white,.48)),
+			key(.51,white), key(.6,base:Lerp(white,.35)), key(.72,base), key(1,base),
+		}),
+	})
+	if script.Parent:GetAttribute("Effects") ~= false then
+		sheen.Offset = Vector2.new(-.8,0)
+		Tween:Create(sheen,TweenInfo.new(1.65,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,false,.7),
+			{Offset=Vector2.new(.8,0)}):Play()
+	end
+end
+function K.mutantName(text, mutation)
+	if mutation and mutation ~= 1 then
+		text:SetAttribute("Mutation", mutation)
+		text:AddTag("MutationName")
+	end
+	return text
+end
+tags:GetInstanceAddedSignal("MutationName"):Connect(styleName)
+for _,text in tags:GetTagged("MutationName") do styleName(text) end
+script.Parent:GetAttributeChangedSignal("Effects"):Connect(function()
+	for _,text in tags:GetTagged("MutationName") do
+		local sheen = text:FindFirstChild("Sheen")
+		if sheen then sheen:Destroy() end
+		styleName(text)
+	end
+end)
 return K

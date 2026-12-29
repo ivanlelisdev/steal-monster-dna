@@ -12,7 +12,7 @@ local function center(f, y)
 	return f
 end
 
-return function(hud,send,preview,clone,extract,index,panel)
+return function(hud,send,preview,clone,extract,index,panel,play)
 	local cyan,navy = Color3.fromHex("32F4FF"),Color3.fromHex("042239")
 	local function edge(f,c,t)
 		local s=f:FindFirstChildOfClass("UIStroke") or K.new("UIStroke",f,{})
@@ -225,7 +225,16 @@ return function(hud,send,preview,clone,extract,index,panel)
 		spotlight(now)
 	end
 	local function display(n,title,detail,focus,goal,name,color)
-		if stage~=n then K.tween(fill,{Size=UDim2.fromOffset(329*math.min(n/10,1),11)},.25) end
+		if stage~=n then
+			K.tween(fill,{Size=UDim2.fromOffset(329*math.min(n/10,1),11)},.25)
+			-- Chase, escape and the clone already have their own downbeats.
+			if n <= 6 or n == 11 then
+				play(0.92 + n*.06,"ping",.32)
+				if n==3 or n==6 or n==11 then task.delay(.14,play,1.65,"ping",.35) end
+			elseif n==7 and not extracting then
+				play(1.25,"lock",.32)
+			end
+		end
 		stage=n
 		taskName.Text,tip.Text=title,detail
 		step.Text=n>10 and "DONE" or n.." / 10"
