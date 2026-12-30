@@ -1,0 +1,18 @@
+namespace profiles
+priv fn rise(x: f64) -> f64 {
+    let t = if x > 274.0 { (x - 274.0)/80.0 } else { 0.0 }
+    23.0*t*t
+}
+test "rocker" {
+    assert rise(240.0) == 0.0
+    assert rise(354.0) == 23.0
+}
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("@sole\n")?
+    loop (x: f64 = 102.0) {
+        if x > 354.0 { break }
+        let h = rise(x)
+        std.sys.Stdio.write_out("$x $h\n")?
+        continue(x+2.0)
+    }
+}
