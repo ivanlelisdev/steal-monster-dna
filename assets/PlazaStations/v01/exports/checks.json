@@ -1,0 +1,146 @@
+{
+  "Trails": {
+    "bounds": [
+      [
+        -2.66,
+        -2.0139,
+        0.0
+      ],
+      [
+        2.66,
+        1.27106,
+        5.44182
+      ]
+    ],
+    "triangles": 84320,
+    "materials": [
+      "Lagoon",
+      "Lining",
+      "Piping",
+      "Porcelain",
+      "Tread",
+      "black",
+      "blue",
+      "cyan",
+      "grey",
+      "lamp",
+      "navy",
+      "white",
+      "yellow"
+    ],
+    "noUV": [],
+    "differences": []
+  },
+  "Leaderboard": {
+    "bounds": [
+      [
+        -2.68578,
+        -0.45121,
+        0.0
+      ],
+      [
+        2.68578,
+        0.45121,
+        3.93199
+      ]
+    ],
+    "triangles": 4328,
+    "materials": [
+      "gold",
+      "navy"
+    ],
+    "noUV": [],
+    "differences": []
+  },
+  "Hybrids": {
+    "bounds": [
+      [
+        -2.66,
+        -2.2722,
+        0.0
+      ],
+      [
+        2.66,
+        1.35313,
+        4.79365
+      ]
+    ],
+    "triangles": 51788,
+    "materials": [
+      "black",
+      "cyan",
+      "glass",
+      "grey",
+      "ink",
+      "iron",
+      "lamp",
+      "navy",
+      "plum",
+      "red",
+      "sea",
+      "steel",
+      "violet",
+      "white"
+    ],
+    "noUV": [],
+    "differences": []
+  },
+  "Fusion": {
+    "bounds": [
+      [
+        -2.66,
+        -2.43073,
+        0.0
+      ],
+      [
+        2.66,
+        1.44753,
+        5.41898
+      ]
+    ],
+    "triangles": 24848,
+    "materials": [
+      "black",
+      "cyan",
+      "grey",
+      "lamp",
+      "navy",
+      "petrol",
+      "steel",
+      "teal"
+    ],
+    "noUV": [],
+    "differences": []
+  },
+  "Sell": {
+    "bounds": [
+      [
+        -2.66,
+        -2.20975,
+        0.0
+      ],
+      [
+        2.66,
+        1.33844,
+        5.08114
+      ]
+    ],
+    "triangles": 21172,
+    "materials": [
+      "black",
+      "blue",
+      "cyan",
+      "dark",
+      "grey",
+      "lamp",
+      "navy",
+      "red",
+      "steel",
+      "white",
+      "wood",
+      "yellow"
+    ],
+    "noUV": [],
+    "differences": []
+  }
+}
