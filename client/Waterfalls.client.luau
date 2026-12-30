@@ -95,7 +95,7 @@ game:GetService("RunService").Heartbeat:Connect(function()
 	end
 	local time = os.clock()
 	for _, lane in lanes do
-		local visible = (camera.CFrame.Position - lane.foam.Position).Magnitude < 185
+		local visible = lane.sheet.LocalTransparencyModifier < 1 and (camera.CFrame.Position - lane.foam.Position).Magnitude < 185
 		if lane.spray.Enabled ~= visible then
 			lane.spray.Enabled = visible
 			lane.mist.Enabled = visible

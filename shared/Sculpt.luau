@@ -232,6 +232,9 @@ return function(model, id)
 			trim(0)
 			local ok, template = pcall(build, id)
 			if not ok and tostring(template):lower():find("memory") then
+				-- Decorative meshes yield to an active creature before the retry.
+				local island = workspace:FindFirstChild("Island")
+				if island then island:SetAttribute("MeshPressure", time()) end
 				trim(0)
 				task.wait()
 				ok, template = pcall(build, id)
