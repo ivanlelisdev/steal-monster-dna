@@ -100,7 +100,8 @@ def build(b,oak):
         for j in range(4):
             x=s*(48+22*j)
             b(g,x,.08,15,20,.18,20,'e3ded0',material='studs')
-            b(g,x,.18,12,12,.32,8,navy,solid=True)
+            if x != 70:  # Leave the leaderboard open between its two feet.
+                b(g,x,.18,12,12,.32,8,navy,solid=True)
             b(g,x,.1,26,9,.15,5,'fff2d6',ry=5)
             hedge(g,x+9*s,26)
         # Observation towers flanking the run, each with a rotating-looking gear dial.

@@ -47,110 +47,136 @@ def build(box):
 
     shops = [('Sell', -48, ROSE), ('Fusion', -70, SKY), ('Hybrid', -92, LILAC),
              ('Index', -114, MINT), ('Trails', 48, GOLD),
-             ('Events', 92, ROSE), ('Leaders', 114, GOLD)]
+             ('Events', 92, ROSE), ('Leaders', 70, GOLD)]
     for name, center, accent in shops:
-        # Stepped enamel plinth and inset interaction target.
-        for w, h, y, c in [(19, .48, .24, INK), (18.5, .19, .55, accent), (18, .36, .8, STEEL)]:
-            b(0, y, -.75, w, h, 13, c, material='studs' if c == STEEL else 'plastic')
-        for s in (-1, 1):
-            for i in range(3):
-                b(s*(5.5+i), .58, 5.82, .52, .48, .18, WHITE, rz=-24)
-        for diam, y, c in [(6, .22, INK), (5.6, .5, accent), (4.9, .69, WHITE)]:
-            drum(0, y, 5.4, diam, .33, c)
-        for s in (-1, 1):
-            b(s*.67, .91, 5.3, 1.9, .12, .62, accent, ry=-s*32)
-
-        if name in ('Sell', 'Trails'):
-            # Timber arcade with a double-pitch canvas canopy and scalloped valance.
+        if name in ("Index", "Events"):
+            # Stepped enamel plinth and inset interaction target.
+            for w, h, y, c in [(19, .48, .24, INK), (18.5, .19, .55, accent), (18, .36, .8, STEEL)]:
+                b(0, y, -.75, w, h, 13, c, material='studs' if c == STEEL else 'plastic')
             for s in (-1, 1):
-                for z in (-5, 2):
-                    b(6*s, 5.5, z, 1, 9, 1, BROWN)
-                    b(6*s, 2, z, 1.5, 2, 1.5, WOOD)
-                    b(6*s, 3, z, 1.65, .42, 1.65, LEMON)
-                    b(4.9*s, 7.7, z, .75, 3.5, .75, WOOD, rz=-s*45)
-                b(0, 9, s*3.6-1, 15, 1, 1, WOOD)
-            b(0, 2.55, 2, 13, 3, 2.3, BROWN)
-            for i in range(-5, 6):
-                b(i*1.1, 2.45, 3.2, 1, 2.64, .32, OAK if i%2 else WOOD)
-            b(0, 3.92, 2, 14, .55, 3, OAK, material='studs')
-            b(0, 1.24, 3.42, 13, .48, .34, BROWN)
-            for i in range(-4, 5):
-                col = WHITE if i%2 else accent
-                if name == 'Trails':
-                    col = RAINBOW[(i+4)*7//9]
-                x = i*1.86
-                for s in (-1, 1):
-                    b(x, 10.65, -1+s*2.63, 1.864, .65, 6.35, col, rx=s*30, material='studs')
-                b(x, 8.74, 4.4, 1.86, .94, .57, col)
-                disc(x, 8.32, 4.4, 1.85, .6, col)
-            b(0, 12.29, -1, 17.45, .68, 1, BROWN)
-            if name == 'Sell':
-                coin(0, 14.15, 1, 7.5)
-                for s in (-1, 1):
-                    star(s*4.4, 14+s, 1, 2.2, LEMON)
-                    for i in range(5):
-                        drum(s*4.7, 4.34+i*.36, 2, 2, .34, LEMON if i%2 else GOLD)
-                coin(0, 2.54, 3.6, 2.64)
-                b(0, 4.7, 2, 4, 1, 2, TEAL)
-                b(0, 5.64, 1.63, 3.3, 1.45, 1.2, STEEL, rx=-15)
-                b(0, 5.64, 2.3, 2.65, .94, .15, MINT, rx=-15)
-            else:
-                # Winged high-top sneaker and speed streaks.
-                b(1, 13.7, 1, 9, 1.3, 3.5, WHITE)
-                b(1, 13, 1, 9.2, .55, 3.6, INK)
-                b(-1.5, 15.5, 1, 4, 3.4, 3.35, SKY)
-                b(2.15, 14.9, 1, 6.2, 1.7, 3.35, SKY, rz=-9)
-                b(-1.6, 17.3, 1, 4.3, .77, 3.6, LEMON)
                 for i in range(3):
-                    b(-5-i*.48, 14.6+i*1.26, 1, 3.4+i, .77, 1.8, WHITE, rz=-12)
-                    b(.7+i, 15.64-i*.21, 2.76, .43, 1, .4, WHITE, rz=-27)
-                for i, col in enumerate(RAINBOW):
-                    b((i-3)*1.49, 5.3, 2, 1, 2.1, 1, col, material='glass')
-                    b((i-3)*1.49, 6.43, 2, .89, .42, .89, GOLD)
-
-        elif name in ('Fusion', 'Hybrid'):
-            # Pressure vessel with paired coolant stacks.
+                    b(s*(5.5+i), .58, 5.82, .52, .48, .18, WHITE, rz=-24)
+            for diam, y, c in [(6, .22, INK), (5.6, .5, accent), (4.9, .69, WHITE)]:
+                drum(0, y, 5.4, diam, .33, c)
             for s in (-1, 1):
-                x = s*6.35
-                for y, diam, height, col in [(2, 4.6, 2, INK), (6, 3.35, 6, accent),
-                                             (9.5, 4, 1, STEEL), (11, 2.7, 2, INK)]:
-                    drum(x, y, -.8, diam, height, col)
-                for y in (3, 4, 8, 9, 12):
-                    drum(x, y, -.8, 3.95, .45, WHITE if y == 12 else STEEL)
-                b(x, 6, .89, .52, 3.72, .3, WHITE, material='glow')
-                b(x, 13, -1, 2.4, 2.1, 2.45, STEEL, rz=s*38)
-                b(x*.72, 13.65, -1, 3, 1.83, 2, STEEL)
-            b(0, 7, -2, 10, 12, 7, INK, material='studs')
-            for y in (2, 12.8):
-                b(0, y, -1, 11.7, 2, 8, STEEL)
-                for i in range(-3, 4):
-                    b(i*1.39, y, 3.1, .8, .75, .25, accent, rz=28)
-            if name == 'Fusion':
-                for d, z, col in [(12, 1, INK), (11.5, 1.7, STEEL), (10, 2, SKY),
-                                   (9.4, 2.4, TEAL), (8, 2.6, INK)]:
-                    disc(0, 7.45, z, d, 1, col)
-                for i in range(12):
-                    a = i*pi/6
-                    b(5.35*sin(a), 7.45+5.35*cos(a), 2.4, 1, 1, .75, ICE, rz=-i*30)
-                for i in range(3):
-                    a = i*2*pi/3
-                    gem(2.42*sin(a), 7.45+2.42*cos(a), 3.67, 1.68, [MINT, SKY, PINK][i])
-                    b(.97*sin(a), 7.45+.97*cos(a), 3.3, .29, 2, .29, WHITE, rz=-120*i)
-                gem(0, 15.88, 0, 3.72, SKY)
-                star(0, 16.3, 2.85, 2.74, WHITE)
-            else:
-                for i in range(16):
-                    x = 3.3*cos(i*.47)
-                    z = 1.48*sin(i*.47)
-                    y = 3.25+i*.58
-                    for s in (-1, 1):
-                        b(s*x, y, 3+s*z, 1.49, 1.49, 1.49, MINT if s == 1 else PINK, shape='ball')
-                    if i%2 == 0:
-                        b(0, y, 3, 2*(x*x+z*z)**.5, .34, .34, WHITE, ry=-degrees(atan2(z, x)))
+                b(s*.67, .91, 5.3, 1.9, .12, .62, accent, ry=-s*32)
+
+        else:
+            navy, blue, cyan = '0b2049', '085cec', '19edff'
+            silver, graphite = 'c1c9da', '343349'
+            if name != 'Leaders':
+                b(0,.61,0,19,1.22,10,navy)
+            for w,y,d,c in [(5,.28,3,STEEL),(4.8,.52,2.9,ICE),(4,.6,2.3,WHITE),(3.65,.68,2,cyan)]:
+                b(0,y,6,w,.3,d,c,material='glow' if c==cyan else 'plastic')
+
+        if name in ('Trails','Sell'):
+            run = name == 'Trails'
+            trim = blue if run else RED
+            # Two attendants, with the same smile and different uniforms.
+            b(0,4.86,0,3.55,4,2,WHITE)
+            b(0,5.08,1,3.48,2.4,.28,blue if run else navy)
+            for s in (-1,1):
+                b(s*1.23,6.12,1.12,.4,1.62,.23,trim if run else navy)
+                disc(s*1.23,5.88,1.29,.27,.15,STEEL)
+                b(s*2.33,5.96,.15,1.29,1.78,1.69,WHITE,rz=s*26)
+                b(s*2.91,4.92,.47,1.25,1.64,1.45,'ffce05',rx=-20,rz=s*23)
+            drum(0,7.96,.14,2.93,2.35,'ffcc00')
+            for s in (-1,1):
+                disc(.42*s,8.12,1.58,.245,.15,INK)
+            for i in range(-3,4):
+                b(i*.155,7.43+.034*i*i,1.59-.009*i*i,.21,.13,.13,INK,rz=i*22)
+            drum(0,9.29,.14,3.04,.76,blue if run else graphite)
+            drum(0,9.68,.14,2.58,.28,blue if run else graphite)
+            drum(0,9.02,.46,3.46,.22,trim)
+            if run:
+                b(0,9.43,1.62,1.43,.74,.2,WHITE)
+                b(0,9.43,1.76,.42,.42,.12,SKY,rz=45)
+                b(0,2.98,3,16,3.62,1.6,navy)
+                b(0,4.79,2,15.1,.74,4,WHITE)
                 for s in (-1,1):
-                    b(s*1.1, 15.4, 0, 2.6, 4.45, 2.2, PINK, rz=-s*43)
-                    star(s*4.3, 16, 0, 1.8, MINT)
-
+                    for z in (-3,2.9):
+                        b(s*7.24,6.05,z,1.79,10.4,1.8,navy,rz=s*11)
+                        b(s*7.24,6.05,z+.94,.72,9,.19,blue,rz=s*11)
+                        b(s*8.07,1.55,z,2.33,.83,2.2,silver)
+                        b(s*6.43,10.02,z,2.45,.88,2.3,silver)
+                    for j in (0,.78):
+                        for direction in (-1,1):
+                            b(s*5.21+j,2.96+.24*direction,3.89,.76,.29,.22,WHITE,rz=-42*direction)
+                b(0,10.96,0,18.3,1.2,10,navy)
+                b(0,11,5.06,15,.24,.16,cyan,material='glow')
+                b(0,12.36,0,18.35,.8,10.4,blue,rx=14)
+                for x in (2.1,4.36):
+                    b(x+1.1,12.82,0,1.48,.08,10.23,WHITE,rx=14.42,ry=13.57,rz=3.38)
+                # Winged sneaker, sloped toe, layered sole and flight feathers.
+                b(1,12.93,1,7.8,.75,3.4,navy)
+                b(1,13.51,1,8.2,.77,3.6,navy)
+                b(1,14,1,8.42,.78,3.7,WHITE)
+                b(1,14.89,1,8.14,1.4,3.46,'00cefa')
+                b(-1.63,15.64,1,3.15,2,3.48,'00cefa')
+                disc(4.82,14.7,1,1.82,3.38,SKY)
+                b(1.42,15.69,1,5.3,1,3.42,'00cefa',rz=-16)
+                for z in (-.78,2.78):
+                    for i in range(3):
+                        b(1+i*.76,15.14,z,.36,1.27,.12,WHITE,rz=-29)
+                    for i in range(3):
+                        b(-4.29-i*.37,14.69+i*.87,z,3.16+i*.65,.83,.56,WHITE,rz=-12)
+                        disc(-2.78,14.77+i*.86,z,.89,.58,WHITE)
+                for i in range(4):
+                    b(.3+i*.74,16.53-i*.21,1,.29,.25,3.57,WHITE,rz=-16)
+            else:
+                for s in (-1,1):
+                    for z in (-3.2,3.25):
+                        b(s*7.38,6.85,z,1.28,11.53,1.3,WOOD)
+                for i in range(4):
+                    b(0,1.64+i*.86,3,13.6,.814,1.37,WOOD if i%2 else 'dd8435')
+                b(0,4.76,2.25,17,.65,4.1,SKY)
+                for i in range(-4,5):
+                    c=WHITE if i%2 else ROSE
+                    b(i*2,13.74,0,2,1,10.7,c,rx=16)
+                    b(i*2,11.86,5,2,1.44,.89,c)
+                b(5,5.93,2.56,3.25,1.68,2.14,STEEL)
+                b(5,6.93,2.5,2.32,1.38,.87,silver)
+                b(5,6.98,2.98,1.95,.9,.17,INK)
+        elif name == 'Fusion':
+            for s in (-1,1):
+                b(5*s,2.58,0,3.2,3.8,3,navy,rz=-s*23)
+            for i in range(36):
+                a=i*pi/18
+                b(6.75*sin(a),9+6.75*cos(a),0,1.62,2.24,3.15,'134462',rz=-10*i)
+                if i%6==0:
+                    disc(6.75*sin(a),9+6.75*cos(a),1.62,1.2,.26,INK)
+                    disc(6.75*sin(a),9+6.75*cos(a),1.83,.95,.32,silver)
+            for i in range(3):
+                a=2*pi*i/3
+                for dist,d,h,c in [(5.36,2.25,.67,silver),(4,1.67,2.64,cyan),(2.98,2.25,.52,silver),(2,.23,1.55,cyan)]:
+                    b(dist*sin(a),9+dist*cos(a),0,h,d,d,c,rz=90-i*120,shape='cylinder',material='glow' if c==cyan else 'plastic')
+            b(0,9,0,3.32,3.32,3.32,cyan,shape='ball',material='glow')
+        elif name == 'Hybrid':
+            b(0,4.65,0,15,6.9,6,graphite)
+            b(0,8,0,12.4,1.13,5.65,STEEL)
+            for s in (-1,1):
+                b(6.83*s,3.58,2.4,2.54,4.65,2.23,'733865')
+                disc(s*6.83,2.35,3.58,.76,.3,silver)
+                for dist,d,h,c in [(1,2.3,3,graphite),(2.35,3.73,.74,silver),(4.3,3.24,3.42,'8f4eb5' if s<0 else '17bdaa'),(6.11,3.77,.71,silver),(6.94,2.71,1,graphite)]:
+                    b(s*(1.1+dist*.5),8+dist*.866,0,h,d,d,c,rz=90-s*30,shape='cylinder')
+            for z,d,c in [(3,8.35,INK),(3.33,8,silver),(3.61,5.75,graphite),(3.8,5.24,'502562')]:
+                disc(0,5.25,z,d,.39,c)
+            for x in (-2.4,2.4):
+                for y in (2.87,7.63):
+                    disc(x,y,3.72,.77,.36,STEEL)
+            b(3.41,5.25,4.15,2.72,1.13,.74,silver)
+            drum(4.63,5.25,4.15,.91,2.75,STEEL)
+            disc(-5,9.5,2.11,2.74,1,INK)
+            disc(-5,9.5,2.67,2.31,.21,WHITE)
+            b(-4.72,9.76,2.85,1.15,.14,.16,RED,rz=42)
+            disc(-5,9.5,2.91,.37,.16,INK)
+        elif name == 'Leaders':
+            for s in (-1,1):
+                b(s*7.94,2.7,0,1.85,5.4,2,navy)
+                b(s*7.94,.74,0,3.24,1.48,3.23,navy)
+            b(0,10,0,19.8,10.8,1.6,navy)
+            b(0,10,.78,19.5,10.45,.52,GOLD)
+            b(0,10,1,18.56,9.55,.43,navy)
         elif name == 'Index':
             # Open atlas on a two-storey bookcase.
             b(0, 5.38, -2.2, 15, 9, 2, BROWN, material='studs')
@@ -201,30 +227,3 @@ def build(box):
                 b(s*3, 2.7, 2.5, 6, 3.4, 4, RED, material='studs')
                 for j in range(3):
                     star(s*(1+j*2), 2.67, 4.55, 1.5, LEMON)
-
-        elif name == 'Leaders':
-            for i,x in enumerate((-5.6, 0, 5.6)):
-                col = [ICE, GOLD, OAK][i]
-                height = [4.56, 7.54, 3.2][i]
-                b(x, 1+height/2, 0, 5.45, height, 8, INK, material='studs')
-                b(x, 1+height, 0, 5.53, .42, 8.1, col)
-                disc(x, 1+height/2, 4.1, 2.9, .48, col)
-                star(x, 1+height/2, 4.4, 2, WHITE)
-                for s in (-1,1):
-                    b(x+s*2.33, 1+height/2, 4.14, .38, height, .36, col)
-            for y,d,h,c in [(9,5,.8,BRASS),(9.6,4,.52,LEMON),(10.3,2,1.2,GOLD),
-                            (11.1,3,.68,BRASS),(11.9,5,1,GOLD),(13,7,1.3,GOLD),
-                            (14.8,8,2.44,GOLD),(16.2,8.7,.54,LEMON),(16.5,7,.18,BRASS)]:
-                drum(0, y, 0, d, h, c)
-            star(0, 14.25, 4, 3.4, WHITE)
-            for s in (-1,1):
-                for i in range(8):
-                    a = i*pi/7
-                    b(s*(3.8+2*sin(a)), 13.9+1.6*cos(a), 0, 1.21, .71, 1, LEMON, rz=-s*degrees(a))
-                for i in range(7):
-                    x = 5.44+i*.44
-                    y = 6+i*.93
-                    b(x*s,y,1, .71,1.9,.67, BRASS, rz=-s*22)
-                    b((x-.62)*s,y+.62,1, .91,1.91,.72, GOLD, rz=s*36)
-                star(s*7.6,15,0,1.75,LEMON)
-            star(0,18.44,0,2.54,LEMON)

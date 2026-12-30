@@ -107,15 +107,20 @@ local function landscape()
 	sign(paint, "SAFE ZONE", Enum.NormalId.Top)
 end
 
+local titleHeight = { Sell = 20.7, Fusion = 22.6, Hybrid = 20.8, Trails = 21.5, Leaders = 17.4 }
 local function station(pos, menu, name, color)
 	local wall = block(map, pos + v(0, 4, 0), v(14, 8, 8), ink, nil, true)
+	if titleHeight[menu] then
+		wall.Size = if menu == "Leaders" then v(19, 8, 3) else v(18, 8, 9)
+		map[menu]:SetAttribute("StationOrigin", pos)
+	end
 	wall.Transparency = 1
 	local pad = block(map, pos + v(0, 1, 9), v(1, 1, 1), color)
 	pad.Transparency = 1
 	interact(pad, name, menu)
 	local board = Instance.new("BillboardGui")
 	board.Size = UDim2.fromScale(16, 3.5)
-	board.StudsOffsetWorldSpace = v(0, 20, 0)
+	board.StudsOffsetWorldSpace = v(0, (titleHeight[menu] or 24) - 4, 0)
 	board.MaxDistance = 115
 	board.Parent = wall
 	local title = Instance.new("TextLabel")
@@ -131,6 +136,59 @@ local function station(pos, menu, name, color)
 	outline.Thickness = 2.5
 	outline.Parent = title
 end
+local function leaderboard()
+	local panel = block(map, v(70, 9.45, 13.26), v(17.5, 8.1, 0.05), ink)
+	panel.Name = "LiveRankings"
+	panel.Transparency = 1
+	panel.CanQuery = false
+	local face = Instance.new("SurfaceGui")
+	face.Name = "ServerRanks"
+	face.Face = Enum.NormalId.Back
+	face.CanvasSize = Vector2.new(920, 470)
+	face.LightInfluence = 0
+	face.Parent = panel
+	local function cell(i, x, width, color)
+		local text = Instance.new("TextLabel")
+		text.BackgroundTransparency = 1
+		text.Position = UDim2.fromOffset(x, 12 + (i - 1) * 89)
+		text.Size = UDim2.fromOffset(width, 80)
+		text.Font = Enum.Font.FredokaOne
+		text.TextColor3 = color
+		text.TextScaled = true
+		text.TextXAlignment = Enum.TextXAlignment.Left
+		text.Text = ""
+		text.Parent = face
+		return text
+	end
+	local rows = {}
+	for i = 1, 5 do
+		cell(i, 32, 108, if i <= 3 then gold else snow).Text = "#" .. i
+		rows[i] = { cell(i, 169, 430, snow), cell(i, 626, 260, rgb(88, 255, 159)) }
+		rows[i][2].TextXAlignment = Enum.TextXAlignment.Right
+	end
+	task.spawn(function()
+		while panel.Parent do
+			local ranks = {}
+			for _, player in game.Players:GetPlayers() do
+				local stats = player:FindFirstChild("leaderstats")
+				local money = stats and stats:FindFirstChild("Money")
+				if money then
+					table.insert(ranks, { player.Name, money.Value })
+				end
+			end
+			table.sort(ranks, function(a, b)
+				return a[2] > b[2]
+			end)
+			for i, row in rows do
+				local entry = ranks[i]
+				row[1].Text = entry and entry[1] or "—"
+				row[2].Text = entry and "$" .. Config.num(entry[2]) or ""
+			end
+			task.wait(2)
+		end
+	end)
+end
+
 local rows, rowDepth = 1, 100
 local fences = {}
 local function addPens(r)
@@ -155,18 +213,18 @@ function World.build(callback)
 	open = callback
 	addPens(0)
 	landscape()
+	leaderboard()
 	for i, entry in
 		{
-			{ "Sell", "SELL", rgb(255, 103, 63) },
+			{ "Sell", "SELL", gold },
 			{ "Fusion", "FUSION", aqua },
 			{ "Hybrid", "HYBRIDS", plum },
 			{ "Index", "INDEX", lime },
 			{ "Trails", "TRAILS", gold },
+			{ "Leaders", "LEADERBOARD", gold },
 			{ "Events", "EVENTS", plum },
-			{ "Leaders", "RANKS", aqua },
 		}
 	do
-		if i >= 6 then i += 1 end -- Leave the retired Daily spot open.
 		local side = i <= 4 and -1 or 1
 		station(v(side * (48 + 22 * ((i - 1) % 4)), 0, 12), entry[1], entry[2], entry[3])
 	end

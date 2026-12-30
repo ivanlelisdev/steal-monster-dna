@@ -35,3 +35,7 @@ Each review GLB excludes floating lettering and simulated leaderboard entries. T
 | Sell | Added rear supports, fitted rafters, raised lettering | Deeper side posts and a slightly shorter vendor |
 
 The 50% overlay is a visual check. No claim of uniform 3% agreement. Material colors and emission are constants so no texture baking is necessary. The portable GLBs are uncompressed. Optional Draco library unavailable. Test and optimize the review geometry separately before any mobile deployment.
+
+### Roblox runtime
+
+Run py -3.11 "$d/pack_game.py" with the same bpy setup whenever Plaza.blend changes. Build the place with Rojo. The client creates reduced meshes via Shared.PackedMesh using per-face color and split normals. Cyan emitters use Neon. The island contains a native fallback, which remains visible until each replacement is complete. Server-owned labels, prompts and server money rankings stay independent of mesh memory. Test in Play using tests/plaza.luau.
