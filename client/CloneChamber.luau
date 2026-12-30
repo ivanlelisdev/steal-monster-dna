@@ -9,9 +9,10 @@ local function chamber(stage,mode)
 	local metal=wet and white or forge and rgb("ffa617") or ink
 	local light=rgb(wet and "49fff8" or forge and "ffdc44" or "db65ff")
 	local hot=rgb("ffb325")
-	local view=new("ViewportFrame",stage,{Name=mode,Size=UDim2.fromOffset(600,356),Position=UDim2.fromOffset(0,103),
+	-- Keep the tube centered at y=281 and leave room for the lid's 1.6-stud lift.
+	local view=new("ViewportFrame",stage,{Name=mode,Size=UDim2.fromOffset(600,500),Position=UDim2.fromOffset(0,31),
 		BackgroundTransparency=1,Ambient=rgb("b6bfdb"),LightDirection=V(-1,-2,-1),LightColor=white,ZIndex=1})
-	local camera=new("Camera",view,{FieldOfView=29,CFrame=CFrame.lookAt(V(0,1.15,15),Vector3.zero)})
+	local camera=new("Camera",view,{FieldOfView=48,CFrame=CFrame.lookAt(V(0,1.15,15),Vector3.zero)})
 	view.CurrentCamera=camera
 	local front=view:Clone()
 	front.Name="Glass"
