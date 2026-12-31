@@ -34,3 +34,17 @@ for i in layout.centers do
 	end
 	assert(scenery > 0)
 end
+
+local parts = rb.deserializeModel(require("@lune/fs").readFile("shared/Landscape/Parts.rbxm"))[1]
+local expected = 0
+for i in layout.centers do
+	for j, batch in require("../shared/Landscape/Zone" .. i) do
+		local p = parts[string.format("Zone%d_%02d_%s", i, j - 1, batch[1][1])]
+		assert(p:IsA("MeshPart") and p.MeshId:match("^rbxassetid://%d+$"))
+		assert(p.TextureID == "rbxassetid://96383214823314" and p.Anchored and p.DoubleSided)
+		assert(not p.CanCollide and not p.CanQuery and not p.CanTouch)
+		assert((p.Size * 0.28 - p.InitialSize).Magnitude < 0.001)
+		expected += 1
+	end
+end
+assert(#parts:GetChildren() == expected)

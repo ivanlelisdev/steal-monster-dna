@@ -1,44 +1,50 @@
--- The island ships with the new low-detail landscape and gameplay collision.
--- Stream detailed meshes over that baseline without ever loading the retired map.
+-- Templates from Roblox model 134333975504750 share the same atlas across all zones.
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local packed = require(shared:WaitForChild("PackedMesh"))
 local library = shared:WaitForChild("Landscape")
+local parts = library:WaitForChild("Parts")
 local layout = require(shared:WaitForChild("Layout"))
 local island = workspace:WaitForChild("Island")
+-- Roblox imports this GLB facing the opposite direction around each mesh center.
+local facing = CFrame.Angles(0, math.pi, 0)
 local installed = {}
 local resumeAt = 0
 local function release(index)
 	installed[index]()
 	installed[index] = nil
 end
-island:GetAttributeChangedSignal("MeshPressure"):Connect(function()
-	resumeAt = time() + 60
-	for i in installed do
-		release(i)
-	end
-end)
 
-local function build(model, index, sources)
-	for _, batch in require(library:WaitForChild("Zone" .. index)) do
-		if time() < resumeAt then
-			return
+local function build(model, index)
+	local templates = {}
+	local batches = require(library:WaitForChild("Zone" .. index))
+	for i, batch in batches do
+		local name = string.format("Zone%d_%02d_%s", index, i - 1, batch[1][1])
+		templates[i] = assert(parts:WaitForChild(name, 10), name)
+	end
+	local failed = false
+	game:GetService("ContentProvider"):PreloadAsync(templates, function(_, status)
+		if status ~= Enum.AssetFetchStatus.Success then
+			failed = true
 		end
+	end)
+	assert(not failed, "Biome assets unavailable")
+	for i, batch in batches do
 		local data, offset, instances = table.unpack(batch)
-		local part = packed(data)
-		table.insert(sources, part.MeshContent.Object)
+		local part = templates[i]:Clone()
 		part.Parent = model
-		local base = part.Size * 32
-		local origin = Vector3.new(table.unpack(offset)) + part.Position * 32
-		part.DoubleSided = true
+		local base = part.Size
+		local origin = Vector3.new(table.unpack(offset))
 		part.Material = if data[1] == "Glow" then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		part.CastShadow = data[1] ~= "Glow"
-		part.Size = base
-		part.CFrame = CFrame.new(origin)
+
+		part.CFrame = CFrame.new(origin) * facing
 		for j, pose in instances do
 			local p = if j == 1 then part else part:Clone()
 			local scale = if pose[6] then Vector3.new(pose[5], pose[6], pose[7]) else pose[5]
 			p.Size = base * scale
-			p.CFrame = CFrame.new(pose[1], pose[2], pose[3]) * CFrame.Angles(0, pose[4], 0) * CFrame.new(origin * scale)
+			p.CFrame = CFrame.new(pose[1], pose[2], pose[3])
+				* CFrame.Angles(0, pose[4], 0)
+				* CFrame.new(origin * scale)
+				* facing
 			p.Parent = model
 		end
 		task.wait()
@@ -48,18 +54,12 @@ end
 local function swap(index)
 	local model = Instance.new("Model")
 	model.Name = "Landscape" .. index
-	local sources = {}
+
 	local function dispose()
 		model:Destroy()
-		for _, mesh in sources do
-			mesh:Destroy()
-		end
 	end
-	local ok, err = pcall(build, model, index, sources)
-	if time() < resumeAt then
-		dispose()
-		return
-	end
+	local ok, err = pcall(build, model, index)
+
 	if not ok then
 		dispose()
 		resumeAt = time() + 60
