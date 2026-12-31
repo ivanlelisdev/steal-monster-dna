@@ -112,15 +112,15 @@ end
 tier("Common", {"Big", "Mini", "Spotted", "Mossy"}, {"FFCEA2", "FFEBC3", "A28166", "68BE43"}, 1.25)
 tier("Uncommon", {"Bronze", "Silver", "Copper", "Pearl"}, {"CD8542", "D5E7FA", "DA6234", "FFF2EA"}, 1.5)
 tier("Rare", {"Golden", "Jade", "Amber", "Rosegold"}, {"FFCF24", "00E593", "FF9100", "FF979E"}, 2)
-tier("Epic", {"Frozen", "Toxic", "Magma", "Storm"}, {"79DFFF", "87FF38", "FF572B", "5477FA"}, 3)
-tier("Legendary", {"Crystal", "Prismatic", "Obsidian", "Opal"}, {"3EF8EC", "FF8DE9", "34284F", "D5FFED"}, 4)
-tier("Mythic", {"Rainbow", "Aurora", "Phantom", "Solar"}, {"FF74CC", "56FFD1", "806EB0", "FFAC16"}, 5)
-tier("Cosmic", {"Lunar", "Nebula", "Starlight", "Comet"}, {"C8D0FF", "C153FF", "FFFFAB", "4CCFFF"}, 6)
-tier("Secret", {"Galaxy", "Void", "Eclipse", "Antimatter"}, {"7045FF", "281B5B", "DD586D", "DE55FF"}, 8)
-tier("Divine", {"Glitched", "Seraphic", "Abyssal", "Radiant"}, {"FF1541", "FFFFCD", "241883", "FFC74D"}, 10)
-tier("Celestial", {"Supernova", "Quasar", "Pulsar", "Starforged"}, {"FF7256", "51D3FF", "823BFF", "FADF91"}, 13)
-tier("Ethereal", {"Spectral", "Dreambound", "Spiritfire", "Mirage"}, {"ACFFE6", "EDADFF", "18F7FF", "FFC170"}, 17)
-tier("Astral", {"Chrono", "Dark Matter", "Cosmic Bloom", "Event Horizon"}, {"42FFD3", "351857", "FF5B99", "AC7AFF"}, 24)
+tier("Epic", {"Frozen", "Toxic", "Magma", "Storm"}, {"79DFFF", "87FF38", "FF572B", "5477FA"}, 2.5)
+tier("Legendary", {"Crystal", "Prismatic", "Obsidian", "Opal"}, {"3EF8EC", "FF8DE9", "34284F", "D5FFED"}, 3)
+tier("Mythic", {"Rainbow", "Aurora", "Phantom", "Solar"}, {"FF74CC", "56FFD1", "806EB0", "FFAC16"}, 3.75)
+tier("Cosmic", {"Lunar", "Nebula", "Starlight", "Comet"}, {"C8D0FF", "C153FF", "FFFFAB", "4CCFFF"}, 4.5)
+tier("Secret", {"Galaxy", "Void", "Eclipse", "Antimatter"}, {"7045FF", "281B5B", "DD586D", "DE55FF"}, 5.5)
+tier("Divine", {"Glitched", "Seraphic", "Abyssal", "Radiant"}, {"FF1541", "FFFFCD", "241883", "FFC74D"}, 6.5)
+tier("Celestial", {"Supernova", "Quasar", "Pulsar", "Starforged"}, {"FF7256", "51D3FF", "823BFF", "FADF91"}, 8)
+tier("Ethereal", {"Spectral", "Dreambound", "Spiritfire", "Mirage"}, {"ACFFE6", "EDADFF", "18F7FF", "FFC170"}, 10)
+tier("Astral", {"Chrono", "Dark Matter", "Cosmic Bloom", "Event Horizon"}, {"42FFD3", "351857", "FF5B99", "AC7AFF"}, 12)
 
 local biomeLuck = {1, 5, 25, 100, 500}
 local rarityLuck = {1, 1.1, 1.25, 1.5, 2, 3, 4, 5, 7, 10, 15, 20, 30, 50, 75, 100, 150, 250}
@@ -289,7 +289,7 @@ C.creatures[42].fallback = 18
 C.creatures[43].fallback = 24
 C.creatures[44].fallback = 18
 function C.indexBonus(zone)
-	return ({ 5e4, 25e6, 10e9, 5e12, 2.5e15 })[zone]
+	return ({ 5e4, 1.5e6, 125e6, 20e9, 6e12 })[zone]
 end
 for level = 1, 5 do
 	C.slots[level + 3] = 2 * C.indexBonus(level)
@@ -300,17 +300,25 @@ function C.penInfo(slots)
 	local capacity = price and (slots .. " > " .. (slots + 1)) or tostring(slots)
 	return "PEN LVL " .. (slots - 2), "Capacity  " .. capacity, price
 end
--- Rows follow biome order, columns follow DNA rarity. Defaults start one rank higher per biome.
-local payouts = {
-	{ 5, 20, 60, 180, 500, 1000, 2000, 3500, 6000, 10000, 15000, 25000, 40000, 65000, 100000, 175000, 300000, 500000 },
-	{ 500, 1000, 3000, 10000, 30000, 90000, 250000, 600000, 1.2e6, 2.5e6, 5e6, 8e6, 1.5e7, 2.5e7, 4.5e7, 8e7, 1.4e8, 2.5e8 },
-	{ 100000, 250000, 500000, 1.5e6, 5e6, 1.5e7, 4.5e7, 1.25e8, 3.5e8, 9e8, 2e9, 3.5e9, 6e9, 1e10, 1.8e10, 3.2e10, 5.6e10, 1e11 },
-	{ 2.5e7, 5e7, 1e8, 2.5e8, 7.5e8, 2.5e9, 7.5e9, 2.2e10, 6.5e10, 1.8e11, 5e11, 1e12, 2e12, 4e12, 8e12, 1.5e13, 2.8e13, 5e13 },
-	{ 5e9, 1e10, 2.5e10, 5e10, 1e11, 4e11, 1.6e12, 6.4e12, 2.5e13, 1e14, 2.5e14, 5e14, 1e15, 2e15, 4e15, 7e15, 1.3e16, 2.5e16 },
-}
+-- A normal field has six local ranks. Promoted DNA uses absolute rarity,
+-- so its value does not jump thousands of times in the starter biome.
+local startingIncome = {5, 100, 5000, 500000, 100e6}
+local localRates = {1, 1.6, 2.6, 4, 6, 9, 12, 15, 18, 21}
+local promotedRates = {24, 40, 70, 125, 225, 420, 800, 1600}
 function C.baseIncome(id, rarity)
 	local c = C.creatures[id]
-	return payouts[c.zone][rarity or c.rarity] * (c.hybrid and 2 or 1)
+	local rank = rarity or c.rarity
+	local offset = rank - c.zone + 1
+	local factor
+	if rank >= 11 then
+		factor = promotedRates[rank-10]
+	elseif offset < 1 then
+		-- Support saved DNA below the current biome minimum.
+		factor = 2^(offset-1)
+	else
+		factor = localRates[offset]
+	end
+	return math.round(startingIncome[c.zone] * factor * (c.hybrid and 2 or 1))
 end
 function C.income(p)
 	local base = C.baseIncome(p.id, p.rarity)

@@ -317,19 +317,31 @@ for rank in C.rarities do
 		previous = rate
 	end
 end
+for id in C.creatures do
+	for rank = 1, 18 do
+		for stage in C.stages do
+			local base = C.baseIncome(id, rank) * C.stages[stage].mult
+			for mutation, variant in C.mutations do
+				local pet = {id=id, rarity=rank, stage=stage, mutation=mutation}
+				local rate = C.income(pet)
+				assert(rate == math.round(base * variant.mult) and C.sell(pet) == 15 * rate)
+			end
+		end
+	end
+end
 local ember = {id = 10, stage = 1, mutation = 1, equipped = true}
-assert(C.income(ember) == 30000)
+assert(C.income(ember) == 400)
 ember.mutation = 2
-assert(C.income(ember) == 60000)
+assert(C.income(ember) == 800)
 ember.rarity = 6
-assert(C.income(ember) == 180000 and C.sell(ember) == 2700000)
+assert(C.income(ember) == 1200 and C.sell(ember) == 18000)
 local lab = E.defaults()
 lab.pets = {ember}
-assert(E.rate(lab) == 180000)
-assert(C.baseIncome(37) == 200e12)
+assert(E.rate(lab) == 1200)
+assert(C.baseIncome(37) == 1.8e9)
 for id, mutation in C.mutations do
 	ember.mutation = id
-	assert(C.income(ember) == 90000 * mutation.mult)
+	assert(C.income(ember) == 600 * mutation.mult)
 end
 for amount, display in {
 	[0] = "0", [100] = "100", [999995] = "1M", [4520] = "4.52K", [1e12] = "1T",
@@ -338,9 +350,9 @@ for amount, display in {
 } do
 	assert(C.num(amount) == display, C.num(amount))
 end
-for zone, max in {5e5, 250e6, 100e9, 50e12, 25e15} do
+for zone, max in {8000, 160000, 8e6, 800e6, 160e9} do
 	local id = 1 + (zone-1)*6
-	assert(C.baseIncome(id) == ({5, 1000, 500000, 250e6, 100e9})[zone])
+	assert(C.baseIncome(id) == ({5, 100, 5000, 500000, 100e6})[zone])
 	assert(C.baseIncome(id, 18) == max)
 end
 local rich = E.defaults()
