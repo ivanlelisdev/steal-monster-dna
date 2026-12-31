@@ -1,7 +1,4 @@
-local art = script:GetAttribute("ChaseImage")
-if not art or art == "" then
-	return
-end
+local art = "rbxassetid://91908241130207"
 local first = game:GetService("ReplicatedFirst")
 local player = game:GetService("Players").LocalPlayer
 local gui = player:WaitForChild("PlayerGui")
@@ -46,7 +43,17 @@ end
 
 local image = box("ImageLabel", screen, 0, 0, 1, 1, Color3.fromRGB(6, 15, 48))
 image.Image = art
-image.ScaleType = Enum.ScaleType.Fit
+-- Fill common landscape screens while limiting distortion on tablets and ultrawide displays.
+image.ScaleType = Enum.ScaleType.Stretch
+image.AnchorPoint = Vector2.new(0.5, 0.5)
+image.Position = UDim2.fromScale(0.5, 0.5)
+local aspect = Instance.new("UIAspectRatioConstraint", image)
+local function fit()
+	local size = screen.AbsoluteSize
+	aspect.AspectRatio = math.clamp(size.X / math.max(size.Y, 1), 1.55, 2.1)
+end
+screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+fit()
 image.Active = true
 local frame = pill(image, 0.03, 0.887, 0.486, 0.08, ink)
 local ring = pill(frame, 0.007, 0.075, 0.986, 0.85, white)
