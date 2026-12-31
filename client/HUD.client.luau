@@ -467,6 +467,10 @@ local function inventory(mode)
 		open(mode)
 	end)
 	if mode == "Inventory" then
+		if #pets > 0 then
+			label(scroll, "Base odds per random specimen in its biome at 1× Luck", 6, y, 570, 24, 17, K.gold)
+			y += 25
+		end
 		if #pets == 0 then
 			item(search == "" and "No mutants yet" or "No matches", search == "" and "Clone DNA to get a mutant" or "Try another name")
 		end
@@ -487,7 +491,8 @@ local function inventory(mode)
 			lock.Name = "Lock"
 			star.ZIndex, lock.ZIndex = 2, 2
 			K.mutantName(label(card, C.petName(pet), 4, 96, 174, 26, 22), pet.mutation)
-			label(card, rarity.name, 4, 122, 174, 21, 17)
+			local odds = C.oddsLabel(pet)
+			label(card, odds and rarity.name.." • "..odds or rarity.name, 4, 122, 174, 21, 17)
 			local income = box(card, 8, 145, 166, 24, K.ink)
 			label(income, "$" .. num(C.income(pet)) .. "/s", 0, 0, 166, 24, 20, K.green)
 			button(card, pet.equipped and "Unequip" or "Equip", 9, 176, 164, 36, pet.equipped and K.red or K.green, function()
@@ -562,6 +567,7 @@ local function inventory(mode)
 	end
 	for _, p in ipairs(pets) do
 		local rarity = C.rarities[C.petRarity(p)]
+		local odds = C.oddsLabel(p)
 		local card = row(rarity.color, 118)
 		local gradient = K.shine(card)
 		if C.petRarity(p) >= 7 and settings.Effects then
@@ -577,7 +583,7 @@ local function inventory(mode)
 		K.mutantName(label(card, petName(p), 125, 4, 432, 32, 24), p.mutation)
 		label(
 			card,
-			rarity.name .. "  •  $" .. num(C.income(p)) .. "/s  •  " .. num(p.size) .. "x",
+			rarity.name .. (odds and " • "..odds or "") .. "  •  $" .. num(C.income(p)) .. "/s  •  " .. num(p.size) .. "x",
 			125,
 			37,
 			432,

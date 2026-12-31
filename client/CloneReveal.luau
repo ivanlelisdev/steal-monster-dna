@@ -228,7 +228,11 @@ return function(layer, pet, fresh, render, play, settings, done, guided, candida
 			end)
 		end
 	end
-	label(stage, "$" .. K.num(C.income(pet)) .. "/s", 0, 419, 600, 34, 28, K.green).ZIndex = 5
+	local odds = C.oddsLabel(pet)
+	label(stage, "$" .. K.num(C.income(pet)) .. "/s", 0, odds and 414 or 419, 600, 30, 26, K.green).ZIndex = 5
+	if odds then
+		label(stage,"Base odds at 1× Luck  •  "..odds,0,441,600,22,20,K.gold).ZIndex = 5
+	end
 	layer:SetAttribute("FirstScan",nil)
 	if action then action:Destroy() end
 	local ok = K.button(stage, "Continue", guided and 213 or 115, 465, 174, 47, K.green, function()

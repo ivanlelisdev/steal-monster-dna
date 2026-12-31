@@ -1,5 +1,7 @@
 local Color = if game then Color3 else require("@lune/roblox").Color3
+local cycle = if game then require(script.Parent.FieldCycle) else require("./FieldCycle")
 local C = {
+	rankThresholds = {40, 67, 84, 94, 99, 100},
 	daily = 500,
 	instantProduct = 0, -- Enable only with this experience's Developer Product ID.
 	siphonTime = 4,
@@ -84,8 +86,9 @@ table.insert(C.rarities, {name = "Transcendent", color = Color.fromHex("FFEBA1")
 table.insert(C.rarities, {name = "Eternal", color = Color.fromHex("FFD999")})
 table.insert(C.rarities, {name = "Infinity", color = Color.fromHex("F88BFF")})
 table.insert(C.rarities, {name = "Singularity", color = Color.fromHex("FFF9EA")})
+local jumpChance = .04
 function C.specimenRarity(baseRank)
-	if math.random() >= 0.04 then return baseRank end
+	if math.random() >= jumpChance then return baseRank end
 	local rank = 11
 	while rank < #C.rarities and math.random() < 0.5 do rank += 1 end
 	return rank
@@ -139,10 +142,13 @@ function C.mutationChance(luck, storm)
 	local weight = math.sqrt(luck) * (storm and 2 or 1)
 	return weight / (weight + 12)
 end
+local function tierChance(luck, rank)
+	return luck / (luck + 12 * 3^(rank-1))
+end
 function C.rollVariant(luck, roll, legacy, storm, guarantee)
 	luck = (legacy and luck or math.sqrt(luck)) * (storm or 1)
 	for rank = #pools, 1, -1 do
-		if roll < luck / (luck + 12 * 3^(rank-1)) or (guarantee and rank == 1) then
+		if roll < tierChance(luck, rank) or (guarantee and rank == 1) then
 			return pools[rank][math.random(1,4)]
 		end
 	end
@@ -355,6 +361,40 @@ function C.cloneWeights(percent, zone)
 	result[4] += result[6] - top
 	result[6] = top
 	return result, 100
+end
+
+-- Reference roll from one random field slot at 1x luck, before boosts or guarantees.
+local variantOdds = {[1] = 1 - tierChance(1, 1)}
+for tier, pool in pools do
+	local higher = if tier == #pools then 0 else tierChance(1, tier+1)
+	for _, id in pool do variantOdds[id] = (tierChance(1, tier)-higher)/#pool end
+end
+
+function C.baseOdds(p)
+	if p.id > 30 then return nil end -- crafted hybrids and guardians have no field roll
+	local zone = C.creatures[p.id].zone
+	local rarity = C.petRarity(p)
+	local rank = rarity-zone+1
+	local chance
+	if rarity >= 11 then
+		-- The final tier also receives the entire remaining upgrade tail.
+		chance = jumpChance * .5^math.min(rarity-10, #C.rarities-11)
+	elseif C.rankThresholds[rank] then
+		-- One guaranteed slot of each rank plus the weighted remainder.
+		local weight = C.rankThresholds[rank] - (C.rankThresholds[rank-1] or 0)
+		chance = (1-jumpChance) * (1 + (cycle.slots-#C.rankThresholds)*weight/100)/cycle.slots
+	else
+		return nil
+	end
+	local weights,total = C.cloneWeights(C.levels[math.clamp(rank,1,#C.levels)],zone)
+	local species = weights[(p.id-1)%6+1]
+	if species > 0 then return chance * species/total * variantOdds[p.mutation] end
+	return nil
+end
+
+function C.oddsLabel(p)
+	local chance = C.baseOdds(p)
+	return if chance then "1 in " .. C.num(math.round(1/chance)) else nil
 end
 
 function C.samplePercent(elapsed)

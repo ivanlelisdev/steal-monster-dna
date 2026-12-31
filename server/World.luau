@@ -387,8 +387,10 @@ function World.update(player, data)
 		local home = lab.pos + v(-22.5 + 15 * ((count - 1) % 4), 0.18, 18 * math.floor((count - 1) / 4))
 		local model = prop(lab.model, home, pet.id, (1.1 + 0.18 * pet.stage) * (pet.size or 1) * (Config.mutations[pet.mutation].scale or 1), 0, pet.mutation)
 		local title = Instance.new("BillboardGui")
-		title.Size = UDim2.fromScale(7, 1.8)
-		title.StudsOffsetWorldSpace = v(0, model:GetExtentsSize().Y + 1, 0)
+		local odds = Config.oddsLabel(pet)
+		local rows = odds and 3 or 2
+		title.Size = UDim2.fromScale(7, rows * .9)
+		title.StudsOffsetWorldSpace = v(0, model:GetExtentsSize().Y + rows * .5, 0)
 		title.MaxDistance = 65
 		title.Parent = model.PrimaryPart
 		local text = Instance.new("TextLabel")
@@ -398,9 +400,17 @@ function World.update(player, data)
 		text.TextScaled = true
 		text.TextColor3 = lime
 		text.TextStrokeTransparency = 0
-		text.Size = UDim2.fromScale(1, 0.5)
+		text.Size = UDim2.fromScale(1, 1/rows)
+		if odds then
+			local badge = text:Clone()
+			badge.Name = "BaseOdds"
+			badge.Text = odds
+			badge.TextColor3 = Color3.fromRGB(255,222,109)
+			badge.Parent = title
+			text.Position = UDim2.fromScale(0, 1/rows)
+		end
 		local income = text:Clone()
-		income.Position = UDim2.fromScale(0, 0.5)
+		income.Position = UDim2.fromScale(0, (rows-1)/rows)
 		income.Text = "$" .. Config.num(Config.income(pet)) .. "/s"
 		income.Parent = title
 		text.Text = Config.petName(pet)

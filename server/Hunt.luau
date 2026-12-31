@@ -32,7 +32,7 @@ local titles = {
 }
 local function rollRank()
 	local roll = rng:NextNumber(0, 100)
-	for i, threshold in {40, 67, 84, 94, 99} do
+	for i, threshold in C.rankThresholds do
 		if roll <= threshold then return i end
 	end
 	return 6
