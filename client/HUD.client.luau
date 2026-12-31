@@ -801,37 +801,82 @@ for i, name in ipairs({ "Shop", "Index", "Slow", "DNA", "Creatures", "Inventory"
 		slow = l
 	end
 end
-local dock = pin(box(hud, 0, -10, 256, 57, K.ink, 3), 0.5, 1)
-button(dock, "Lab", 6, 6, 75, 45, K.blue, function()
+local dock = pin(box(hud, 0, -10, 107, 57, K.ink, 3), 0.5, 1)
+button(dock, "Lab", 6, 6, 95, 45, K.blue, function()
 	send("home")
-end)
-local cloneButton = button(dock, "Clone", 90, 6, 78, 45, K.violet, function()
-	open("Clone")
-end)
-button(dock, "Train", 177, 6, 73, 45, K.green, function()
-	send("train")
 end)
 local near, extracting
 local siphon = require(script.Parent.Siphon)(hud, player, settings, play)
-local function begin()
-	if near and not active and not chasing and not extracting then send("start", near) end
+local prompt
+local badge = new("Frame", screen, {
+	Name = "SpecimenHold", Size = UDim2.fromOffset(182, 52), BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(.5,.5), Visible = false, ZIndex = 4,
+})
+local function showSpecimen(node)
+	if node then
+		local point, visible = workspace.CurrentCamera:WorldToViewportPoint(node.Position)
+		local side = if point.X > screen.AbsoluteSize.X*.65 then -1 else 1
+		badge.Position = UDim2.fromOffset(point.X + side*138, point.Y)
+		if not visible then node = nil end
+	end
+	if prompt and prompt.Parent == node and node then return end
+	if prompt then
+		prompt:Destroy()
+		badge.Visible = false
+		badge:ClearAllChildren()
+		prompt = nil
+	end
+	if not node then return end
+	local hold = new("ProximityPrompt", node, {
+		Name = "ExtractDNA",
+		Style = Enum.ProximityPromptStyle.Custom,
+		ActionText = "Extract DNA",
+		ObjectText = node:GetAttribute("Title") or "Specimen",
+		KeyboardKeyCode = Enum.KeyCode.E,
+		GamepadKeyCode = Enum.KeyCode.ButtonR2,
+		ClickablePrompt = true,
+		HoldDuration = 0.4,
+		MaxActivationDistance = C.range,
+		RequiresLineOfSight = false,
+	})
+	prompt = hold
+	local card = box(badge, 4, 4, 174, 44, K.panel, 3)
+	local text = label(card, "", 4, 2, 166, 32, 20)
+	local fill = box(card, 7, 34, 0, 5, K.green)
+	local hit = new("TextButton", badge, {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Selectable = false,
+	})
+	local progress = game:GetService("TweenService"):Create(fill, TweenInfo.new(hold.HoldDuration, Enum.EasingStyle.Linear),
+		{Size = UDim2.fromOffset(160, 5)})
+	hold.PromptShown:Connect(function(input)
+		text.Text = if input == Enum.ProximityPromptInputType.Touch then "Hold to extract"
+			elseif input == Enum.ProximityPromptInputType.Gamepad then "Hold RT • Extract" else "Hold E • Extract"
+		if prompt == hold then badge.Visible = true end
+	end)
+	hold.PromptHidden:Connect(function() if prompt == hold then badge.Visible = false end end)
+	hold.PromptButtonHoldBegan:Connect(function() progress:Play() end)
+	hold.PromptButtonHoldEnded:Connect(function()
+		progress:Cancel()
+		fill.Size = UDim2.fromOffset(0, 5)
+	end)
+	hit.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			hold:InputHoldBegin()
+			local release
+			release = input:GetPropertyChangedSignal("UserInputState"):Connect(function()
+				if input.UserInputState ~= Enum.UserInputState.End and input.UserInputState ~= Enum.UserInputState.Cancel then return end
+				release:Disconnect()
+				if hold.Parent then hold:InputHoldEnd() end
+			end)
+		end
+	end)
+	hold.Triggered:Connect(function()
+		if prompt == hold and near == node and node:GetAttribute("Available") and not node:GetAttribute("Collecting")
+			and not (active or sidebar.frame.Visible or extracting or chasing or revealLayer) then
+			send("start", node)
+		end
+	end)
 end
-local extractButton, prompt = button(hud, UIS.TouchEnabled and "Extract DNA" or "E / RT • Extract", 0, 0, 225, 62, K.green, begin)
-extractButton.Position = UDim2.new(0.5, 0, 1, -48)
-extractButton.Visible = false
-local function target(point)
-	if not near or active or extracting or chasing then return end
-	if data.rookie == 6 then return end
-	local ray = workspace.CurrentCamera:ViewportPointToRay(point.X, point.Y)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = game:GetService("CollectionService"):GetTagged("Specimen")
-	local hit = workspace:Raycast(ray.Origin, ray.Direction * 150, params)
-	if hit and hit.Instance:GetAttribute("Available") then send("start", hit.Instance) end
-end
-UIS.TouchTap:Connect(function(points, handled)
-	if not handled and #points == 1 then target(points[1]) end
-end)
 UIS.InputBegan:Connect(function(input, handled)
 	if extracting or (revealLayer and revealLayer:GetAttribute("FirstScan")) then return end
 	if sidebar.frame.Visible and input.KeyCode == Enum.KeyCode.ButtonB then
@@ -845,11 +890,7 @@ UIS.InputBegan:Connect(function(input, handled)
 	if handled then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
-		begin()
-	elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
-		target(input.Position)
-	elseif input.KeyCode == Enum.KeyCode.ButtonY then
+	if input.KeyCode == Enum.KeyCode.ButtonY then
 		if active then
 			close()
 		else
@@ -857,12 +898,12 @@ UIS.InputBegan:Connect(function(input, handled)
 		end
 	end
 end)
-local research, animateGuide = require(script.Parent.Research)(hud,send,renderPreview,cloneButton,extractButton,buttons.Index,sidebar.frame,play)
+local research, animateGuide = require(script.Parent.Research)(hud,send,renderPreview,buttons.DNA,buttons.Index,sidebar.frame,play)
 local tutorials = {
 	"Find fossils, pods and DNA echoes in Grasslands",
-	"Tap a specimen • let luck grow or run early",
+	"Hold the prompt near a specimen",
 	"Run back to the safe plaza!",
-	"Open Clone and choose bottled DNA",
+	"Open DNA and choose a sample",
 	"Your mutant is growing!",
 }
 local function shake()
@@ -913,7 +954,7 @@ Run.RenderStepped:Connect(function()
 		for _, m in game:GetService("CollectionService"):GetTagged("Specimen") do
 			local owner = m:GetAttribute("Researcher")
 			if guided and (data.rookie ~= 6 or owner ~= player.UserId) or owner and owner ~= player.UserId then continue end
-			if m:GetAttribute("Zone") ~= z or not m:GetAttribute("Available") then continue end
+			if m:GetAttribute("Zone") ~= z or not m:GetAttribute("Available") or m:GetAttribute("Collecting") then continue end
 			local gap = (m.Position - root.Position).Magnitude
 			if gap <= distance then near, distance = m, gap end
 		end
@@ -923,12 +964,12 @@ Run.RenderStepped:Connect(function()
 		counters.Visible = visible
 		if sidebar.frame.Visible then sidebar.tick() end
 		for name, button in buttons do
-			button.Visible = visible and (not guided or name=="Settings" or data.rookie==10 and name=="Index") and (not sidebar.frame.Visible or name ~= "DNA" and name ~= "Creatures" and name ~= "Inventory")
+			button.Visible = visible and (not guided or name=="Settings" or data.rookie==9 and name=="DNA" or data.rookie==10 and name=="Index") and (not sidebar.frame.Visible or name ~= "DNA" and name ~= "Creatures" and name ~= "Inventory")
 		end
 	end
-	extractButton.Visible = near ~= false and not extracting and not active
-	if near then prompt.Text = (UIS.TouchEnabled and "Tap • " or "E / RT • ") .. (guided and "Extract DNA" or near:GetAttribute("Title")) end
-	dock.Visible = (not guided or data.rookie==9) and not sidebar.frame.Visible and not extracting and not extractButton.Visible and not chasing and not active
+	local blocked = sidebar.frame.Visible or extracting or chasing or active or revealLayer
+	showSpecimen(if near and not blocked then near else nil)
+	dock.Visible = not guided and not blocked
 	if root and z >= 0 then
 		location(z)
 	else

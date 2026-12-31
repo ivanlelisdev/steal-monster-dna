@@ -12,7 +12,7 @@ local function center(f, y)
 	return f
 end
 
-return function(hud,send,preview,clone,extract,index,panel,play)
+return function(hud,send,preview,dna,index,panel,play)
 	local cyan,navy = Color3.fromHex("32F4FF"),Color3.fromHex("042239")
 	local function edge(f,c,t)
 		local s=f:FindFirstChildOfClass("UIStroke") or K.new("UIStroke",f,{})
@@ -311,14 +311,14 @@ return function(hud,send,preview,clone,extract,index,panel,play)
 			elseif extracting then
 				display(7,"Extracting DNA","Stay near the pod to build up Luck.")
 			elseif near then
-				display(7,"Steal the DNA","Press Extract DNA to collect a sample.",extract)
+				display(7,"Steal the DNA","Hold the prompt on the pod to extract DNA.")
 			else
 				local goal=Vector3.new(0,2.5,-68)
 				display(6,"Find the marked DNA","Follow the gold arrows to the DNA pod.",nil,goal,"DNA")
 			end
 		elseif d.rookie==9 then
-			display(9,"DNA secured!",sidebar and "Select your DNA to get your first clone." or "Open Clone to create a new mutant.",
-				sidebar and panel:FindFirstChild("FreeClone",true) or clone)
+			display(9,"DNA secured!",sidebar and "Select your DNA to get your first clone." or "Open DNA to create a new mutant.",
+				sidebar and panel:FindFirstChild("FreeClone",true) or dna)
 		elseif d.rookie==10 then
 			display(10,"Two discoveries!","Find your new mutants in the Grasslands Index.",index)
 		end
