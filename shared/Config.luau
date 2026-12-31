@@ -197,9 +197,10 @@ for i, name in {
 	C.treadmill[i] = { name = name, price = prices[i], gain = gains[i] }
 end
 
--- Each biome increases the stat target 1000x but physical speed only 60%.
-local firstTarget, targetRatio = 5000, 1000
-local exponent = math.log(1.6) / math.log(targetRatio)
+-- Keep earned movement speed independent of the spacing between biome targets.
+local targets = {5e3, 100e3, 5e6, 500e6, 100e9}
+local firstTarget = targets[1]
+local exponent = math.log(1.6) / math.log(1000)
 function C.walkSpeed(stat)
 	if stat <= 20 then return stat end
 	if stat <= firstTarget then return 20 + 18 * (stat - 20) / (firstTarget - 20) end
@@ -209,12 +210,12 @@ function C.walkSpeed(stat)
 end
 
 for i, name in { "Grasslands", "Desert", "Frozen Tundra", "Volcano", "Radioactive Wasteland" } do
-	local target = firstTarget * targetRatio ^ (i - 1)
+	local target = targets[i]
 	C.zones[i] = {
 		name = name,
 		recommendedSpeed = target,
-		peakSpeed = target / 1.25,
-		peakStuds = C.walkSpeed(target) / 1.25,
+		-- Keep the beginner cushion, then tighten the sprint margin.
+		peakStuds = C.walkSpeed(target) * (if i == 1 then .8 elseif i == 2 then .97 else .95),
 		color = Color.fromHex(({ "7FDE4F", "FFC85E", "82EFFF", "FF6945", "BCFF43" })[i]),
 	}
 end
@@ -324,8 +325,11 @@ end
 -- Match part of the runner's advantage so upgrades still buy escape distance.
 function C.chaseSpeed(zone, percent, runnerSpeed, t)
 	local biome = C.zones[zone]
-	local base = biome.peakSpeed * 0.58
-	local speed = (base + 0.45 * math.max(0, math.min(runnerSpeed, biome.recommendedSpeed) - base)) * (0.8 + percent / 250)
+	local progress = math.clamp(runnerSpeed / biome.recommendedSpeed, 0, 1)
+	local pace = .58 + .45 * math.max(0, progress * 1.25 - .58)
+	local speed = pace * (.8 + percent / 250)
+	-- The short desert route needs a sustained sprint for a full extraction.
+	if zone == 2 then speed = math.max(speed, percent / 200) end
 	if zone == 2 and t % 2 < 0.45 then
 		speed *= 1.4
 	elseif zone == 3 then
@@ -335,7 +339,7 @@ function C.chaseSpeed(zone, percent, runnerSpeed, t)
 	elseif zone == 5 then
 		speed *= 1 + 0.26 * math.sin(6 * t)
 	end
-	return math.min(1, speed / biome.peakSpeed) * biome.peakStuds
+	return math.min(1, speed) * biome.peakStuds
 end
 -- Rows correspond to C.levels, columns to the six species in each biome.
 local odds = {

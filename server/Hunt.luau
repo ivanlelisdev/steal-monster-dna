@@ -339,9 +339,10 @@ function Hunt.step(p, root, now, dt)
 	g.model:SetAttribute("Pose", "Run")
 	local speed = C.chaseSpeed(zone, g.intensity, C.speed(p.data), t)
 	if p.personal and (p.data.retries or 0) >= 2 then speed *= 0.65 end
-	-- Run in from five studs farther back, keeping the original sprint gap.
+	-- Track moving runners during grace without entering catch range.
 	if protected then
-		local step = math.min(5 * dt / (C.catchGrace - hit), (offset.Magnitude - catchRadius - 1) * dt)
+		local approach = if zone == 1 then 5 / (C.catchGrace - hit) else speed
+		local step = math.min(approach * dt, offset.Magnitude - 11)
 		if step > 0 then place(g, g.pos + offset.Unit * step, offset.Unit) end
 		return
 	end

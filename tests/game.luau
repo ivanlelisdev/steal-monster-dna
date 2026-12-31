@@ -89,7 +89,8 @@ local function escapes(zone, percent, stat)
 	for t = 0.08, distance / speed, 0.08 do
 		gap += speed * 0.08
 		if t >= hit and t < C.catchGrace then
-			gap -= 5 * 0.08 / (C.catchGrace - hit)
+			local approach = if zone == 1 then 5 / (C.catchGrace - hit) else C.chaseSpeed(zone, percent, stat, t)
+			gap = math.max(11, gap - approach * .08)
 		elseif t >= C.catchGrace then
 			if gap <= 6 then return false end
 			gap -= C.chaseSpeed(zone, percent, stat, t) * 0.08
@@ -102,10 +103,15 @@ assert(C.walkSpeed(16) == 16 and C.walkSpeed(20) == 20)
 assert(C.walkSpeed(1e18) < 300 and C.walkSpeed(1e18) > C.walkSpeed(1e10))
 for zone, biome in C.zones do
 	local target = biome.recommendedSpeed
-	assert(target == ({ 5e3, 5e6, 5e9, 5e12, 5e15 })[zone] and target == biome.peakSpeed * 1.25)
-	assert(math.abs(C.walkSpeed(target) - biome.peakStuds * 1.25) < 1e-6)
+	assert(target == ({ 5e3, 100e3, 5e6, 500e6, 100e9 })[zone])
+	assert(math.abs(C.walkSpeed(target) * (if zone == 1 then .8 elseif zone == 2 then .97 else .95) - biome.peakStuds) < 1e-6)
 	assert(C.chaseSpeed(zone, 25, target, 1) > C.chaseSpeed(zone, 25, 20, 1))
-	if zone > 1 then assert(not escapes(zone, 200, 20)) end
+	if zone > 1 then
+		local previous = C.zones[zone-1].recommendedSpeed
+		assert(not escapes(zone, 200, 20))
+		assert(not escapes(zone, 200, previous), biome.name)
+		assert(escapes(zone, 25, previous), biome.name)
+	end
 	assert(escapes(zone, 200, biome.recommendedSpeed))
 	local peak = 0
 	for t = 0, 10, 0.04 do
