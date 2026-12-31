@@ -1,19 +1,12 @@
 local tags = game:GetService("CollectionService")
-local encoding = game:GetService("EncodingService")
-local shared = game.ReplicatedStorage:WaitForChild("Shared")
-local mesh = require(shared:WaitForChild("PackedMesh"))
-local geometry = shared:WaitForChild("Geometry")
-local http = game:GetService("HttpService")
+local library = game.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Static")
 local active = {}
 
 local function build(tier, art)
-	local source = assert(geometry:WaitForChild("Mill" .. tier, 15)).Value
-	local packed = encoding:Base64Decode(buffer.fromstring(source))
-	local json = encoding:DecompressBuffer(packed, Enum.CompressionAlgorithm.Zstd)
-	for _, data in http:JSONDecode(buffer.tostring(json)) do
-		local p = mesh(data)
+	for _, data in library:WaitForChild("Mill"..tier,10):GetChildren() do
+		local p = data:Clone()
 		p.Parent = art
-		p.CFrame += Vector3.new(table.unpack(data[2]))
+		p.CFrame += data:GetAttribute("Rest").Position
 		if p.Name == "Glow" or p.Name == "Arrow" then
 			p.Material = Enum.Material.Neon
 			p.Color = Color3.fromRGB(205, 205, 205)
@@ -25,7 +18,7 @@ local function build(tier, art)
 			for step = 0, 3 do
 				local mark = if step == 0 then p else p:Clone()
 				mark:SetAttribute("Step", step)
-				mark.CFrame = CFrame.new(0, 1.18, -4.16 + 2.08 * step)
+				mark.Position = Vector3.new(0, 1.18, -4.16 + 2.08 * step)
 				mark.Parent = art
 			end
 		end
@@ -38,12 +31,6 @@ end
 local function release(tier, entry)
 	if entry.users > 0 then return end
 	active[tier] = nil
-	for _, p in entry.art:GetChildren() do
-		if p.Name ~= "Arrow" or (p:GetAttribute("Step") or 0) == 0 then
-			local object = p.MeshContent.Object
-			if object then object:Destroy() end
-		end
-	end
 	entry.art:Destroy()
 end
 

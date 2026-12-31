@@ -18,7 +18,7 @@ for _,id in {4,3,1} do
 		local skin = assert(m:WaitForChild("Sculpt",10))
 		local first = rigs[1] and rigs[1].Sculpt:GetChildren()[1] or skin:GetChildren()[1]
 		local part = skin[first.Name]
-		assert(part.MeshContent.Object == first.MeshContent.Object)
+		assert(part.MeshId == first.MeshId)
 		if i > 1 then
 			assert(part.Material == Enum.Material.Metal)
 			local fx = require(shared.MutationFX)

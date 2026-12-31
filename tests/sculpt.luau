@@ -9,6 +9,10 @@ for i = 1, 44 do
 	local skin = m:WaitForChild("Sculpt", 2)
 	if skin then
 		assert(skin.Head:IsA("MeshPart"))
+		for _,part in skin:GetChildren() do
+			if (i==31 or i==36) and part.Name=="Mouth" then continue end
+			assert(part.MeshId:match("^rbxassetid://%d+$") and part.TextureID:match("^rbxassetid://%d+$"), i)
+		end
 		-- At the end of a pen lap, every joint must meet the idle pose.
 		M.animate(m, "walk", 0.61, nil, 0)
 		local stopped = {}

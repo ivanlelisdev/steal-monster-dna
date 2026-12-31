@@ -173,7 +173,7 @@ while task.wait(1 / 20) do
 		if dash.LocalTransparencyModifier == 0 and near(eye, dash.Position, 65) then
 			local arrow = dash.Name == "Arrow"
 			local spacing, length = if arrow then 2.08 else 1.7, if arrow then 8.32 else 10.2
-			dash.CFrame = CFrame.new(
+			dash.Position = (
 				dash.Parent:GetAttribute("Start") + Vector3.new(0, 0, (dash:GetAttribute("Step") * spacing + t * 8) % length)
 			)
 		end

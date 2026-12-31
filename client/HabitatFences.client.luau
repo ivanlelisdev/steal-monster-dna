@@ -1,8 +1,5 @@
 local tags = game:GetService("CollectionService")
-local encoding = game:GetService("EncodingService")
-local shared = game.ReplicatedStorage:WaitForChild("Shared")
-local mesh = require(shared:WaitForChild("PackedMesh"))
-local geometry = shared:WaitForChild("Geometry")
+local library = game.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Static")
 local cache = {}
 
 -- Follow the perimeter from one entrance post to the other, sharing corners.
@@ -22,12 +19,9 @@ run(32, -24, -8, 0, 3)
 table.insert(posts, CFrame.new(8, 0, -24))
 
 local function build(slots)
-	local source = assert(geometry:WaitForChild("Fence" .. slots, 10))
-	local packed = encoding:Base64Decode(buffer.fromstring(source.Value))
-	local json = encoding:DecompressBuffer(packed, Enum.CompressionAlgorithm.Zstd)
 	local parts = {}
-	for _, data in game:GetService("HttpService"):JSONDecode(buffer.tostring(json)) do
-		local part = mesh(data)
+	for _, data in library:WaitForChild("Fence"..slots,10):GetChildren() do
+		local part = data:Clone()
 		if part.Name:match("Glow$") then
 			part.Material = Enum.Material.Neon
 			part.CastShadow = false
@@ -37,7 +31,7 @@ local function build(slots)
 	return parts
 end
 
--- Retain a visible boundary on clients without EditableMesh permission or budget.
+-- Retain a visible boundary on clients if an export is missing.
 local function fallback(slots)
 	local colors = { "16C9B1", "23CCFF", "1A917C", "C595FF", "FF9332", "6B5FFF" }
 	local parts = {}

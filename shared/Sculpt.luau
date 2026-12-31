@@ -21,33 +21,44 @@ atlasNames[24] = "BlazeRex"
 atlasNames[43] = "Cryorex"
 atlasNames[28] = "NeonBat"
 atlasNames[44] = "Eclipse"
-local function loadAtlas(name)
-	local chunks = {}
-	for _, source in geometry:GetChildren() do
-		local index = source.Name:match("^" .. name .. "(%d+)$")
-		if index then chunks[tonumber(index)] = source.Value end
+local library = script.Parent:WaitForChild("Static")
+task.spawn(function()
+	local items = {}
+	for _, key in {"Pet1","Pet3","Pet4"} do
+		for _, part in library:WaitForChild(key):GetChildren() do table.insert(items,part) end
 	end
-	local edge = if name == "Bramble" or name == "Coal" or name == "Thorn" or name == "Toxin" or name == "Pyro" or name == "Tuskberg" or name == "Rhino" or name == "Tectonus" then 512 else 1024
-	local size = Vector2.new(edge, edge)
-	local pixels = encoding:DecompressBuffer(decode(table.concat(chunks)), Enum.CompressionAlgorithm.Zstd)
-	assert(buffer.len(pixels) == size.X * size.Y * 4)
-	local image = assert(assets:CreateEditableImage({ Size = size }), "Image budget exhausted")
-	image:WritePixelsBuffer(Vector2.zero, size, pixels)
-	return Content.fromObject(image), http:JSONDecode(geometry[name .. "UV"].Value)
+	game:GetService("ContentProvider"):PreloadAsync(items)
+end)
+local function pixelsFor(id)
+	local name = atlasNames[id]
+	if not name then
+		local pixels = buffer.create(512*512*4)
+		for k=0,4095 do
+			local color = math.floor(k/256)*17 + math.floor(k/16)%16*4352 + k%16*1114112 + 4278190080
+			local offset = (math.floor(k/64)*512+k%64)*8
+			for y=0,7 do
+				for x=0,7 do buffer.writeu32(pixels,(offset+y*512+x)*4,color) end
+			end
+		end
+		return pixels,512
+	end
+	local raw = geometry:WaitForChild(name.."1").Value
+	if name ~= "NeonBat" and name ~= "Eclipse" then raw ..= geometry:WaitForChild(name.."2").Value end
+	local pixels = encoding:DecompressBuffer(decode(raw),Enum.CompressionAlgorithm.Zstd)
+	return pixels,math.sqrt(buffer.len(pixels)/4)
 end
 
 local partFrom = require(script.Parent.PackedMesh)
 
--- A cached template and every visible clone share the same editable assets.
+-- Rigid parts share uploaded IDs. Only the two morphing jaws own mesh objects.
 -- Release them immediately after the last user, even during rapid index scrolling.
 local function release(template)
 	template.users -= 1
 	if template.users > 0 then return end
 	cache[template.id] = nil
 	for _, part in template.model:GetChildren() do
-		part.MeshContent.Object:Destroy()
+		if part.MeshContent.Object then part.MeshContent.Object:Destroy() end
 	end
-	if template.texture then template.texture.Object:Destroy() end
 	template.model:Destroy()
 end
 
@@ -58,61 +69,25 @@ local function trim(limit)
 	end
 end
 
--- Give color-only exports a swatch atlas so skins can share the same mesh.
-local function swatches()
-	local image = assets:CreateEditableImage({Size = Vector2.new(256,256)})
-	if not image then return end
-	local pixels = buffer.create(256*256*4)
-	local seen = {}
-	local function index(c)
-		local key = math.round(c.R*15)*256 + math.round(c.G*15)*16 + math.round(c.B*15)
-		if not seen[key] then
-			seen[key] = true
-			local rgba = math.round(c.R*255)+math.round(c.G*255)*256+math.round(c.B*255)*65536+4278190080
-			local start = math.floor(key/64)*1024 + key%64*4
-			for row=0,3 do
-				for x=0,3 do buffer.writeu32(pixels,(start+row*256+x)*4,rgba) end
+local function build(id)
+	local model = Instance.new("Model")
+	model.Name = "Sculpt"
+	local folder = assert(library:WaitForChild("Pet"..id,10),"Missing static creature "..id)
+	local template = {id=id, model=model, users=1, images={}}
+	for _, part in folder:GetChildren() do part:Clone().Parent = model end
+	assert(#model:GetChildren() == folder:GetAttribute("PartCount"), "Incomplete species "..id)
+	-- Only the two morphing mouths require original vertex order.
+	if id == 31 or id == 36 then
+		local parts = http:JSONDecode(geometry:WaitForChild(tostring(id)).Value)
+		local uvs = http:JSONDecode(geometry:WaitForChild(atlasNames[id].."UV").Value)
+		for i,data in parts do
+			if data[8] then
+				template.mouth = decode(data[8])
+				local mouth = partFrom(data,Content.fromUri(library:GetAttribute(atlasNames[id])),decode(uvs[i]))
+				mouth.Parent = model
 			end
 		end
-		return key
 	end
-	return Content.fromObject(image), index, pixels
-end
-
-local function build(id)
-	local source = assert(geometry:WaitForChild(tostring(id), 15), "Missing geometry")
-	local payload = source.Value
-	if payload:sub(1, 2) == "Z:" then
-		payload = buffer.tostring(encoding:DecompressBuffer(decode(payload:sub(3)), Enum.CompressionAlgorithm.Zstd))
-	end
-	local parts = http:JSONDecode(payload)
-	local model = Instance.new("Model")
-	local texture, uvs
-	if atlasNames[id] then
-		local ok, atlas, coordinates = pcall(loadAtlas, atlasNames[id])
-		if ok then
-			texture, uvs = atlas, coordinates
-		else
-			warn(atlasNames[id] .. " texture unavailable, using baked vertex colors", atlas)
-		end
-	end
-	local palette, pixels
-	if not texture then
-		texture, palette, pixels = swatches()
-	end
-	local template = { id = id, model = model, texture = texture, users = 1, images = {} }
-	for i, data in parts do
-		local uv = uvs and decode(uvs[i])
-		if data[8] then template.mouth = decode(data[8]) end
-		local ok, part = pcall(partFrom, data, texture, uv, palette)
-		if not ok then
-			release(template)
-			error(part)
-		end
-		part.Parent = model
-	end
-	if pixels then texture.Object:WritePixelsBuffer(Vector2.zero, texture.Object.Size, pixels) end
-	model.Name = "Sculpt"
 	model.WorldPivot = CFrame.identity
 	return template
 end
@@ -138,19 +113,18 @@ local function apply(model, template)
 	local mutation = model:GetAttribute("Mutation") or 1
 	local variant = config.mutations[mutation]
 	local paint = looks.palette(variant)
-	if paint and template.texture then
+	if paint then
 		local entry = template.images[mutation]
 		if not entry then
-			local source = template.texture.Object
-			local size = math.min(source.Size.X,512)
-			local image = assets:CreateEditableImage({Size = Vector2.new(size,size)})
-			if not image and size > 256 then
+			local ok, pixels, edge = pcall(pixelsFor,template.id)
+			local size = 512
+			local image = ok and assets:CreateEditableImage({Size = Vector2.new(size,size)})
+			if ok and not image and size > 256 then
 				size = 256
 				image = assets:CreateEditableImage({Size = Vector2.new(size,size)})
 			end
 			if image then
-				local pixels = source:ReadPixelsBuffer(Vector2.zero, source.Size)
-				image:WritePixelsBuffer(Vector2.zero, image.Size, looks.pixels(pixels, source.Size.X, size, paint))
+				image:WritePixelsBuffer(Vector2.zero, image.Size, looks.pixels(pixels, edge, size, paint))
 				entry = {image = image, users = 0}
 				template.images[mutation] = entry
 			end
@@ -171,8 +145,6 @@ local function apply(model, template)
 				part.Color = variant.color
 			end
 		end
-	elseif paint then
-		for _, part in skin:GetChildren() do part.Color = variant.color end
 	end
 	skin:ScaleTo(model:GetScale())
 	skin:PivotTo(model:GetPivot())

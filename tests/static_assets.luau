@@ -1,0 +1,20 @@
+local rb = require("@lune/roblox")
+local fs = require("@lune/fs")
+local lib = rb.deserializeModel(fs.readFile("shared/Static.rbxm"))[1]
+local count = 0
+for _,group in lib:GetChildren() do
+	assert(#group:GetChildren() == group:GetAttribute("PartCount"))
+	for _,part in group:GetChildren() do
+		assert(part.MeshId:match("^rbxassetid://%d+$"),group.Name)
+		assert(part.TextureID:match("^rbxassetid://%d+$"),group.Name)
+		assert((part.InitialSize - part.Size*.28).Magnitude < .001)
+		assert(not part.CanCollide and part.Anchored and not part.CanQuery and not part.CanTouch)
+		local pivot = part.CFrame*part.PivotOffset
+		assert((pivot.Position-part:GetAttribute("Rest").Position).Magnitude < .001)
+		assert(pivot.LookVector.Z < -.999)
+		count += 1
+	end
+end
+for i=1,44 do assert(lib["Pet"..i].Head) end
+assert(count==474)
+print(count,"static mesh templates passed")

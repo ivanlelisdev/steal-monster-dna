@@ -10,7 +10,7 @@ for _, id in { 4, 38, 22, 26 } do
 		local s = assert(m:WaitForChild("Sculpt", 5))
 		assert(#s:GetChildren() == (if id == 4 or id == 26 then 8 else 11) and s.Head.TextureContent ~= Content.none)
 		table.insert(rigs, m)
-		assert(s.Head.MeshContent.Object == rigs[first].Sculpt.Head.MeshContent.Object)
+		assert(s.Head.MeshId == rigs[first].Sculpt.Head.MeshId)
 		local hinge = s.Jaw:GetAttribute("Rest").Position - s.Head:GetAttribute("Rest").Position
 		for _, pose in { "idle", "walk", "run", "idle", "run", "extract", "celebrate" } do
 			for f = 0, 26 do

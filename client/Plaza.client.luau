@@ -1,8 +1,5 @@
--- Swap complete shops atomically. Native island geometry stays usable on devices
--- that cannot allocate EditableMesh. Interactions and scores stay server-owned.
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local packed = require(shared:WaitForChild("PackedMesh"))
-local library = shared:WaitForChild("PlazaMeshes")
+local library = shared:WaitForChild("Static")
 local island = workspace:WaitForChild("Island")
 local scale = 1 / 0.28
 
@@ -20,8 +17,8 @@ local function install(menu)
 	local model = Instance.new("Model")
 	model.Name = menu .. "Station"
 	local ok, message = pcall(function()
-		for _, batch in require(library:WaitForChild(menu)) do
-			local part = packed(batch)
+		for _, batch in library:WaitForChild(menu):GetChildren() do
+			local part = batch:Clone()
 			part.Parent = model
 			part.Size *= scale
 			part.Position = origin + part.Position * scale

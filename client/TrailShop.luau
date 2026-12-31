@@ -1,32 +1,22 @@
 local K = require(script.Parent.Kit)
 local trails = require(game.ReplicatedStorage.Shared.Config).trails
-local art = script.Parent:WaitForChild("TrailArt")
+local art = game.ReplicatedStorage.Shared:WaitForChild("Static")
 local hex = Color3.fromHex
 local rims = { "b9faff", "62ff86", "52caff", "42eaff", "ff9881", "fff369", "caff26", "ff99ee", "e190ff", "b27bfc" }
 local purple = Color3.fromHex("8425db")
 local first = 4
-local function picture(id)
-	local size = id == "Header" and Vector2.new(640, 58) or Vector2.new(224, 196)
-	local bytes = game:GetService("EncodingService")
-		:Base64Decode(buffer.fromstring(art:WaitForChild(tostring(id)).Value))
-	local image = assert(game:GetService("AssetService"):CreateEditableImage({ Size = size }), "Image budget exhausted")
-	image:WritePixelsBuffer(Vector2.zero, size, bytes)
-	return image
-end
-
 return function(parent, data, send, reset, head)
 	if reset then
 		first = 4
 	end
 	if not head:FindFirstChild("SprintHeader") then
-		local ok, img = pcall(picture, "Header")
-		if ok then
+		do
 			K.new(
 				"ImageLabel",
 				head,
 				{
 					Name = "SprintHeader",
-					ImageContent = Content.fromObject(img),
+					Image = art:GetAttribute("TrailHeader"),
 					Size = UDim2.fromOffset(640, 58),
 					Position = UDim2.fromOffset(4, 0),
 					BorderSizePixel = 0,
@@ -47,21 +37,16 @@ return function(parent, data, send, reset, head)
 			card.UICorner.CornerRadius = UDim.new(0, 16)
 			local field = K.box(card, 5, 5, 166, 263, id == 4 and hex("0050e8") or trail.color, 2)
 			field.UICorner.CornerRadius = UDim.new(0, 12)
-			local ok, image = pcall(picture, id)
-			if ok then
-				local icon = K.new("ImageLabel", field, {
+			do
+				K.new("ImageLabel", field, {
 					Name = trail.name,
-					ImageContent = Content.fromObject(image),
+					Image = art:GetAttribute("Trail0"),
+					ImageRectSize = Vector2.new(224,196),
+					ImageRectOffset = Vector2.new((id-1)%5*224,math.floor((id-1)/5)*196),
 					Position = UDim2.fromOffset(0, 32),
 					Size = UDim2.fromOffset(166, 146),
 					BorderSizePixel = 0,
 				})
-				icon.Destroying:Once(function()
-					image:Destroy()
-				end)
-			else
-				warn(image)
-				K.label(field, trail.name, 4, 40, 160, 190, 26, trail.color)
 			end
 			K.label(field, trail.name, 2, 0, 162, 33, 29).UIStroke.Thickness = 3
 			local badge = K.box(field, 7, 177, 152, 34, purple, 2)

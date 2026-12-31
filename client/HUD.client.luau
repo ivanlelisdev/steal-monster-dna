@@ -128,7 +128,12 @@ local function renderPreview(parent, id, mutation, x, y, w, h, distance)
 	local portrait = require(script.Parent.Portrait)(vp,id,mutation)
 	portrait.Size=UDim2.fromScale(1,1)
 	model.ChildAdded:Connect(function(child)
-		if child.Name=="Sculpt" then portrait:Destroy() end
+		if child.Name ~= "Sculpt" then return end
+		local ready = true
+		game:GetService("ContentProvider"):PreloadAsync(child:GetChildren(), function(_, status)
+			if status ~= Enum.AssetFetchStatus.Success then ready = false end
+		end)
+		if ready and child.Parent then portrait:Destroy() end
 	end)
 	model:GetAttributeChangedSignal("RetrySculptAt"):Connect(function()
 		local retry=model:GetAttribute("RetrySculptAt")

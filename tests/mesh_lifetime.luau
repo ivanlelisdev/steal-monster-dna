@@ -20,7 +20,7 @@ end
 for i, rig in rigs do
 	local skin = assert(rig:WaitForChild("Sculpt", 3), "Missing concurrent gorilla " .. i)
 	assert(skin.Mouth.TextureContent ~= Content.none)
-	assert(skin.Head.MeshContent.Object == rigs[1].Sculpt.Head.MeshContent.Object)
+	assert(skin.Head.MeshId == rigs[1].Sculpt.Head.MeshId)
 end
 for _, rig in rigs do rig:Destroy() end
 return "22 detached and 10 concurrent gorillas passed"
