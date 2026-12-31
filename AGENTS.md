@@ -29,6 +29,17 @@ Use both [Scenario's Roblox skills](https://github.com/scenario-labs/skills/tree
 - Use `origin/main` unless the user specifies another branch. Verify the remote branch contains the commit before reporting completion and include the commit link in the reply. If a push fails, preserve the local commit, retry safely and report any unresolved blocker. Never force-push.
 - Publishing to Roblox requires separate authorization.
 
+## Asset Compatibility Standard
+
+Apply to new and revised mutants, guardians, biomes, buildings, stations, equipment, UI art and assets in every game mode.
+
+- Use uploaded MeshParts and images by default. Keep editable Blender sources, versioned exports and the previous working registry revision together in Git. Record the owner, asset IDs and source revision. Reuse unchanged uploads. Keep the previous IDs available for rollback.
+- Preserve saved species, mutation and item IDs. Never reuse an ID for a different asset. Bind art through the shared registry. For the current roster and props, update the manifests in `assets/StaticExports` and regenerate `shared/Static.rbxm` with `lune run assets/static_pack`. Keep biome placement and templates in `shared/Landscape`.
+- Compare against the last working version before switching references. Preserve names, scale, orientation, joint hierarchy, Rest transforms, pivots, VFX sockets, collision, interaction anchors and gameplay tags. Update every caller and its tests together when a contract changes. Preserve ownership, equipped state and progression across replacements.
+- Treat UVs, palettes, textures, mutation masks and portraits as one revision. Regenerate affected variants when these change. Verify protected details such as eyes, teeth and markings, plus mutation colors, materials, names, trails and attachment positions through movement.
+- Reserve EditableMesh and EditableImage for genuine runtime deformation or pixel changes. Document the need, share identical results, release unused allocations and test allocation failure. Keep a recognizable uploaded fallback. Avoid preloading the entire catalog. Profile peak memory and repeated mode changes on a low-end device before claiming scalability.
+- Before replacing a working asset, run applicable automated checks on a candidate build. Run `lune run tests/static_assets` for the registry and `lune run tests/landscape` for biomes. Extend checks for changed names, pivots, sockets, textures and counts. In Studio Play run applicable client tests including `tests/sculpt.luau`, `tests/mutationLooks.luau` and `tests/plaza.luau`. Verify actual asset delivery, full pens, inventory, reveals, pursuit and mode-specific interactions. Record failures and untested paths. If validation fails, keep the working revision active or restore its registry and matching assets together.
+
 # Hybrid mutant design
 
 Apply this to every hybrid from concept sheets through in-game art. Give each hybrid a distinct species identity with recognizable anatomy from both parents. Use one cohesive palette, roughly 60% dominant color, 30% secondary for anatomy and armor, and 10% accents for eyes, gems, markings and elemental effects. Blend materials and colors naturally across inherited features. Adapt the parents' elemental colors to the new species. For example, Frostbite combines Icefang's body with Pyro Drake's wings and expresses fire as blue frostfire.
