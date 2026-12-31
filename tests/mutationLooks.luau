@@ -28,12 +28,12 @@ for _,id in {4,3,1} do
 				assert(skin:FindFirstChild("MutationFX",true).Enabled == visible)
 				assert(skin:FindFirstChild("MutationEdge",true).Enabled == visible)
 			end
-			assert(part.TextureContent.Object and part.TextureContent.Object ~= first.TextureContent.Object)
+			assert(part.TextureID:match("^rbxassetid://%d+$") and part.TextureID ~= first.TextureID)
 			if i == 3 then
-				assert(part.TextureContent.Object == rigs[2].Sculpt[first.Name].TextureContent.Object)
+				assert(part.TextureID == rigs[2].Sculpt[first.Name].TextureID)
 				rigs[2]:Destroy()
 				task.wait()
-				assert(part.TextureContent.Object.Size.X > 0)
+				assert(part.TextureID ~= "")
 			end
 		end
 		rigs[i] = m
@@ -50,6 +50,12 @@ for id,variant in config.mutations do
 	local rig = models.make(4,id)
 	rig.Parent = workspace
 	local skin = assert(rig:WaitForChild("Sculpt",10),variant.name)
+	local row = require(shared.MutationTextures)[id]
+	if row then
+		assert(skin.Head.TextureID == "rbxassetid://"..row.Skybeak)
+	else
+		assert(skin.Head.TextureID == shared.Static.Pet4.Head.TextureID)
+	end
 	local before = skin:GetExtentsSize()
 	fx(skin,id,1,true,false)
 	assert(not skin:FindFirstChild("MutationEdge",true))

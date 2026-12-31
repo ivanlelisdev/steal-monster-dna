@@ -1,5 +1,5 @@
 -- Blender geometry is local to each species. Keep the replicated rig for gameplay.
-local assets = game:GetService("AssetService")
+local textures = require(script.Parent.MutationTextures)
 local encoding = game:GetService("EncodingService")
 local http = game:GetService("HttpService")
 local geometry = script.Parent:WaitForChild("Geometry")
@@ -29,25 +29,6 @@ task.spawn(function()
 	end
 	game:GetService("ContentProvider"):PreloadAsync(items)
 end)
-local function pixelsFor(id)
-	local name = atlasNames[id]
-	if not name then
-		local pixels = buffer.create(512*512*4)
-		for k=0,4095 do
-			local color = math.floor(k/256)*17 + math.floor(k/16)%16*4352 + k%16*1114112 + 4278190080
-			local offset = (math.floor(k/64)*512+k%64)*8
-			for y=0,7 do
-				for x=0,7 do buffer.writeu32(pixels,(offset+y*512+x)*4,color) end
-			end
-		end
-		return pixels,512
-	end
-	local raw = geometry:WaitForChild(name.."1").Value
-	if name ~= "NeonBat" and name ~= "Eclipse" then raw ..= geometry:WaitForChild(name.."2").Value end
-	local pixels = encoding:DecompressBuffer(decode(raw),Enum.CompressionAlgorithm.Zstd)
-	return pixels,math.sqrt(buffer.len(pixels)/4)
-end
-
 local partFrom = require(script.Parent.PackedMesh)
 
 -- Rigid parts share uploaded IDs. Only the two morphing jaws own mesh objects.
@@ -73,7 +54,7 @@ local function build(id)
 	local model = Instance.new("Model")
 	model.Name = "Sculpt"
 	local folder = assert(library:WaitForChild("Pet"..id,10),"Missing static creature "..id)
-	local template = {id=id, model=model, users=1, images={}}
+	local template = {id=id, model=model, users=1}
 	for _, part in folder:GetChildren() do part:Clone().Parent = model end
 	assert(#model:GetChildren() == folder:GetAttribute("PartCount"), "Incomplete species "..id)
 	-- Only the two morphing mouths require original vertex order.
@@ -112,39 +93,10 @@ local function apply(model, template)
 	end
 	local mutation = model:GetAttribute("Mutation") or 1
 	local variant = config.mutations[mutation]
-	local paint = looks.palette(variant)
-	if paint then
-		local entry = template.images[mutation]
-		if not entry then
-			local ok, pixels, edge = pcall(pixelsFor,template.id)
-			local size = 512
-			local image = ok and assets:CreateEditableImage({Size = Vector2.new(size,size)})
-			if ok and not image and size > 256 then
-				size = 256
-				image = assets:CreateEditableImage({Size = Vector2.new(size,size)})
-			end
-			if image then
-				image:WritePixelsBuffer(Vector2.zero, image.Size, looks.pixels(pixels, edge, size, paint))
-				entry = {image = image, users = 0}
-				template.images[mutation] = entry
-			end
-		end
-		if entry then
-			entry.users += 1
-			skin.Destroying:Once(function()
-				entry.users -= 1
-				if entry.users == 0 then
-					template.images[mutation] = nil
-					entry.image:Destroy()
-				end
-			end)
-			for _, part in skin:GetChildren() do part.TextureContent = Content.fromObject(entry.image) end
-		else
-			for _, part in skin:GetChildren() do
-				part.TextureContent = Content.none
-				part.Color = variant.color
-			end
-		end
+	local row = textures[mutation]
+	if row then
+		local texture = "rbxassetid://" .. row[atlasNames[template.id] or "Swatches"]
+		for _, part in skin:GetChildren() do part.TextureID = texture end
 	end
 	skin:ScaleTo(model:GetScale())
 	skin:PivotTo(model:GetPivot())
@@ -168,7 +120,7 @@ local function apply(model, template)
 		end
 	end
 	skin.Parent = model
-	if paint then looks.finish(skin, variant) end
+	if row then looks.finish(skin, variant) end
 	if mutation ~= 1 then skin:SetAttribute("Finish", mutation) end
 	-- Server removal can detach the replicated parent without destroying client-only children.
 	skin.AncestryChanged:Connect(function()
