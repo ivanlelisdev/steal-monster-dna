@@ -1014,6 +1014,9 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 		wallet.Text = "$" .. num(a.money) .. "  +$" .. num(a.rate) .. "/s"
 		speed.Text = "SPEED  " .. num(C.speed(a))
 		slow.Text = a.slow and "Slow ON" or "Slow"
+		if not old then
+			screen:SetAttribute("Ready", true)
+		end
 		if old and sidebar.frame.Visible and (dirty or old.credits ~= a.credits or old.rate ~= a.rate or old.slots ~= a.slots
 			or old.chambers ~= a.chambers or #old.dna ~= #a.dna or #old.jobs ~= #a.jobs or #old.pets ~= #a.pets) then
 			sidebar.show(data, sidebar.cloning)

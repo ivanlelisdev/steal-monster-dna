@@ -95,9 +95,9 @@ skip.InputEnded:Connect(function()
 end)
 screen.Parent = gui
 first:RemoveDefaultLoadingScreen()
-task.delay(8, finish)
 
--- Progress reflects completed startup milestones. Skip leaves streaming running.
+-- Only optional visuals can time out. Skip leaves the normal join tasks running.
+local started = os.clock()
 local progress = 0
 while screen.Parent do
 	local dt = game:GetService("RunService").Heartbeat:Wait()
@@ -105,21 +105,30 @@ while screen.Parent do
 		break
 	end
 	local island = workspace:FindFirstChild("Island")
+	local hud = gui:FindFirstChild("Splice")
+	local character = player.Character
+	local optionalTimeout = os.clock() - started >= 8
 	local target = 0
-	if image.IsLoaded then
+	if image.IsLoaded or optionalTimeout then
 		target += 15
 	end
 	if game:IsLoaded() then
-		target += 20
+		target += 10
 	end
-	if player.Character then
+	if character and character:FindFirstChild("HumanoidRootPart") and character:FindFirstChildOfClass("Humanoid") then
 		target += 15
+	end
+	if hud and hud:GetAttribute("Ready") then
+		target += 20
 	end
 	if island and island:FindFirstChild("Zone1") then
 		target += 15
 	end
-	if island and island:FindFirstChild("Landscape1") then
-		target += 35
+	if island and (island:FindFirstChild("Landscape1") or optionalTimeout) then
+		target += 25
+	end
+	if optionalTimeout and target < 100 then
+		status.Text = if hud and hud:GetAttribute("Ready") then "Entering plaza" else "Waiting for player data"
 	end
 	progress = math.max(progress, math.min(target, progress + dt * 110))
 	fill.Size = UDim2.fromScale(progress / 100, 1)
