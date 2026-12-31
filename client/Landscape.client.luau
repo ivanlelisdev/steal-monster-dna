@@ -9,6 +9,19 @@ local facing = CFrame.Angles(0, math.pi, 0)
 local installed = {}
 local retryAt = {}
 
+-- The exported rosette batches share ten petals per plant. Two batches
+-- have two petals per placement, the remaining six have one each.
+local function decoration(index, batch, j)
+	if index == 1 then
+		if batch == 9 or batch == 10 or batch == 13 or batch == 16 then return j end
+	else
+		local first = if index == 3 then 6 else 10
+		if batch >= first and batch < first+8 then
+			return if batch < first+2 then math.ceil(j/2) else j
+		end
+	end
+end
+
 local function build(model, index)
 	local templates = {}
 	local batches = require(library:WaitForChild("Zone" .. index))
@@ -23,6 +36,7 @@ local function build(model, index)
 		end
 	end)
 	assert(not failed, "Biome assets unavailable")
+	local details = {}
 	for i, batch in batches do
 		local data, offset, instances = table.unpack(batch)
 		local part = templates[i]:Clone()
@@ -42,9 +56,49 @@ local function build(model, index)
 				* CFrame.new(origin * scale)
 				* facing
 			p.Parent = model
+			local group = decoration(index, i, j)
+			if group then details[p] = (group*7 + index) % 10 end
 		end
 		task.wait()
 	end
+	local motes = {}
+	local colors = {"FFCC65", "FFE1A0", "D4F8FF", "FF802C", "B6FF51"}
+	for _,side in {-1,1} do
+		local bank = Instance.new("Part")
+		bank.Name = "Ambient"
+		bank.Anchored, bank.CanCollide, bank.CanTouch, bank.CanQuery = true, false, false, false
+		bank.Transparency = 1
+		bank.Size = Vector3.new(12, 6, layout.span)
+		bank.Position = Vector3.new(side*66, 6, -(index-.5)*layout.span)
+		bank.Parent = model
+		local dust = Instance.new("ParticleEmitter")
+		dust.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		dust.Color = ColorSequence.new(Color3.fromHex(colors[index]))
+		dust.Size = NumberSequence.new(.28)
+		dust.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0,1), NumberSequenceKeypoint.new(.4,.28), NumberSequenceKeypoint.new(1,1)})
+		dust.LightEmission = .65
+		dust.Speed = NumberRange.new(.6, 2)
+		dust.Lifetime = NumberRange.new(2, 4)
+		dust.SpreadAngle = Vector2.new(30, 30)
+		dust.EmissionDirection = if index <= 3 then Enum.NormalId.Bottom else Enum.NormalId.Top
+		dust.Parent = bank
+		table.insert(motes, dust)
+	end
+	local function apply()
+		local tier = script.Parent:GetAttribute("Environment") or 3
+		local threshold = if tier == 1 then 4 elseif tier == 2 then 7 else 10
+		for _, dust in motes do
+			dust.Rate = if tier == 1 then 1 elseif tier == 2 then 4 else 9
+		end
+		for p, rank in details do
+			p.Parent = if rank < threshold then model else nil
+		end
+		for _, p in model:GetChildren() do
+			p.CastShadow = p.Transparency == 0 and p.Material ~= Enum.Material.Neon and (tier == 3 or (tier == 2 and p.Size.Magnitude > 12))
+		end
+	end
+	apply()
+	script.Parent:GetAttributeChangedSignal("Environment"):Connect(apply)
 end
 
 local function swap(index)

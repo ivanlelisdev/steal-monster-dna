@@ -152,8 +152,9 @@ function Arrival.start(zone, ground, started, model)
 			for _, spray in vents do spray:Emit(4) end
 			burst = true
 			halo:Emit(1)
-			sparks:Emit(56)
-			dust:Emit(10)
+			local tier = script.Parent:GetAttribute("Graphics") or 3
+			sparks:Emit(14 * 2^(tier-1))
+			dust:Emit(3*tier+1)
 			local sound = Instance.new("Sound")
 			sound.SoundId = if zone == 5 then "rbxasset://sounds/impact_water.mp3" else "rbxasset://sounds/impact_explosion_03.mp3"
 			sound.PlaybackSpeed = ({ 0.78, 0.92, 1.12, 0.72, 0.65 })[zone]

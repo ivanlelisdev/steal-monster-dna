@@ -204,12 +204,14 @@ local function make(skin, variant)
 		end
 	end
 	local detailed, last, pulse = false, -math.huge, -1
-	local function amplify(t,near)
-		if near ~= detailed then
+	local previousTier
+	local function amplify(t,near,tier)
+		if near ~= detailed or tier ~= previousTier then
 			if near and #accents == 0 then detail() end
 			detailed = near
 			for _,item in accents do
-				item.Enabled = near
+				item.Enabled = near and (tier == 3 or item:IsA("Trail"))
+				if item:IsA("Trail") then item.Lifetime = if tier == 3 then .28 else .13 end
 				if not near and (item:IsA("ParticleEmitter") or item:IsA("Trail")) then item:Clear() end
 			end
 			last = -math.huge
@@ -217,7 +219,7 @@ local function make(skin, variant)
 		if not near or t-last < 1/40 then return end
 		last = t
 		local cycle = t%3.04
-		if cycle < pulse then
+		if tier == 3 and cycle < pulse then
 			for _,item in accents do
 				if item:IsA("ParticleEmitter") then item:Emit(7) end
 			end
@@ -231,6 +233,7 @@ local function make(skin, variant)
 			tip.Position = root.Position + Vector3.new(sign*(if wing then 1.12-.14*j else .61),.81-.33*j,if wing then .79 else 1.13)*extent
 			ribbon.Width0 = radius*(.087+.055*hit+.024*beat)
 		end
+		if tier < 3 then return end
 		for i,s in shards do
 			local top,mid,bottom,upper,lower = table.unpack(s)
 			local u = (t*(if fire then .42 elseif dark then .23 else .32)+i*.618)%1
@@ -250,14 +253,25 @@ local function make(skin, variant)
 		end
 	end
 	local enabled = true
-	return function(t, visible, close)
-		amplify(t,visible and close ~= false)
-		if enabled ~= visible then
+	local rates = {}
+	for _,item in effects do
+		if item:IsA("ParticleEmitter") then rates[item] = item.Rate end
+	end
+	return function(t, visible, close, tier)
+		amplify(t,visible and close ~= false and tier > 1,tier)
+		if enabled ~= visible or previousTier ~= tier then
+			previousTier = tier
 			enabled = visible
-			for _,item in effects do item.Enabled = visible end
+			for i,item in effects do
+				item.Enabled = visible and (tier == 3 or (tier == 2 and item ~= light) or i == 1)
+				if rates[item] then
+					item.Rate = rates[item] * (if tier == 1 then .25 elseif tier == 2 then .6 else 1)
+					if not item.Enabled then item:Clear() end
+				end
+			end
 		end
 		if not visible then return end
-		local flash = electric and math.sin(t*14+math.sin(t*7))>.91
+		local flash = tier > 1 and electric and math.sin(t*14+math.sin(t*7))>.91
 		if electric then
 			local tick = math.floor(t*14)
 			for i,a in bolts do
@@ -284,12 +298,12 @@ local function make(skin, variant)
 	end
 end
 
-return function(skin, mutation, time, visible, close)
+return function(skin, mutation, time, visible, close, tier)
 	local update = active[skin]
 	if not update and visible then
 		update = make(skin,variants[mutation])
 		active[skin] = update
 		skin.Destroying:Once(function() active[skin] = nil end)
 	end
-	if update then update(time,visible,close) end
+	if update then update(time,visible,close,tier or 3) end
 end

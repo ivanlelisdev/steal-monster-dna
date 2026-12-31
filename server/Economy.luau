@@ -318,6 +318,11 @@ local function consume(d, cmd, keys, send)
 	end
 end
 function E.action(d, cmd, arg, now, send)
+	if cmd == "Graphics" or cmd == "Environment" then
+		if arg ~= 1 and arg ~= 2 and arg ~= 3 then return "Invalid quality" end
+		d[cmd] = arg
+		return
+	end
 	if cmd == "starter" or cmd == "skipStarter" then
 		if d.rookie ~= 1 or (arg ~= 1 and arg ~= 3 and arg ~= 4) then return "Choose a starter" end
 		d.starter = arg

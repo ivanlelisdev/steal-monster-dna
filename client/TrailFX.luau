@@ -162,6 +162,10 @@ return function(root, id, height)
 		end
 	end
 	local last, moved, flash = nil, -1, -1
+	local tier = script.Parent:GetAttribute("Graphics") or 3
+	for _, emitter in particles do
+		emitter.Rate *= if tier == 1 then .2 elseif tier == 2 then .55 else 1
+	end
 	local running = false
 	local prevTime, speed = nil, 0
 	local function step(pos, now)
@@ -206,7 +210,7 @@ return function(root, id, height)
 				end
 			end
 		end
-		light.Brightness = active and 2.1 + 0.23 * math.sin(now * 18) or 0
+		light.Brightness = tier == 3 and active and 2.1 + 0.23 * math.sin(now * 18) or 0
 		if not active then
 			return
 		end

@@ -206,10 +206,13 @@ local biomes = {
 	[4] = { FogColor = rgb(172, 92, 110), OutdoorAmbient = rgb(163, 112, 136), ExposureCompensation = -0.27 },
 	[5] = { FogColor = rgb(139, 207, 156), OutdoorAmbient = rgb(113, 156, 146), ExposureCompensation = -0.24 },
 }
+local function graphics()
+	return script.Parent:GetAttribute("Graphics") or 3
+end
 local function lightZone(z)
 	local bloom = lighting:FindFirstChild("Highlights")
 	if bloom then
-		bloom.Enabled = settings.Effects
+		bloom.Enabled = settings.Effects and graphics() > 1
 	end
 	K.tween(lighting, settings.Effects and biomes[z] or daylight, 0.8)
 end
@@ -669,6 +672,23 @@ open = function(name)
 			timer(item(data.event ~= "" and data.event or "Next event", "Server event"), data.eventEnd)
 			tabs({ "Leaders", "Daily", "Index" }, jump)
 		elseif name == "Settings" then
+			for _, key in {"Graphics", "Environment"} do
+				local f = row(nil, 66)
+				label(f, key .. " Quality", 6, 5, 225, 56, 21)
+				for i, tier in {"Low", "Medium", "High"} do
+					local selectedTier = script.Parent:GetAttribute(key) == i
+					button(f, tier, 234 + (i-1)*111, 10, 102, 46, selectedTier and K.green or K.violet, function()
+						if selectedTier then return end
+						script.Parent:SetAttribute(key, i)
+						if key == "Graphics" then
+							lightZone(previousZone)
+							blur.Size = settings.Effects and (i-1)*6 or 0
+						end
+						remote:FireServer(key, i)
+						open(name)
+					end)
+				end
+			end
 			for _, key in ipairs({ "Music", "Sound", "Shake", "Effects" }) do
 				item(
 					key,
@@ -683,7 +703,7 @@ open = function(name)
 							if settings.Music then track:Resume() else track:Pause() end
 						elseif key == "Effects" then
 							lightZone(previousZone)
-							blur.Size = settings.Effects and 12 or 0
+							blur.Size = settings.Effects and (graphics()-1)*6 or 0
 						end
 						open(name)
 					end
@@ -980,7 +1000,7 @@ local function queueClone(pet, fresh, candidates)
 		if sidebar.frame.Visible then sidebar.close() end
 		window.Visible = false
 		active = "CloneReveal"
-		if settings.Effects then K.tween(blur, {Size = 10}) end
+		if settings.Effects then K.tween(blur, {Size = (graphics()-1)*5}) end
 		local layer = box(hud, 0, 0, 0, 0, K.ink)
 		layer.Size = UDim2.fromScale(1, 1)
 		layer.BackgroundTransparency = .38
@@ -1015,6 +1035,10 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 		speed.Text = "SPEED  " .. num(C.speed(a))
 		slow.Text = a.slow and "Slow ON" or "Slow"
 		if not old then
+			for _, key in {"Graphics", "Environment"} do
+				script.Parent:SetAttribute(key, a[key] or 3)
+			end
+			lightZone(previousZone)
 			screen:SetAttribute("Ready", true)
 		end
 		if old and sidebar.frame.Visible and (dirty or old.credits ~= a.credits or old.rate ~= a.rate or old.slots ~= a.slots

@@ -9,6 +9,9 @@ local function clear(player)
 	end
 end
 Players.PlayerRemoving:Connect(clear)
+script.Parent:GetAttributeChangedSignal("Graphics"):Connect(function()
+	for player in active do clear(player) end
+end)
 while game:GetService("RunService").PreRender:Wait() do
 	local camera = workspace.CurrentCamera
 	for _, player in Players:GetPlayers() do

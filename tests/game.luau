@@ -19,6 +19,12 @@ local function reject(cmd, arg)
 	assert(serde.encode("json", d) == before, cmd .. " modified state")
 end
 do
+	doIt("Environment", 1)
+	doIt("Graphics", 2)
+	reject("Environment", 0)
+	reject("Graphics", 1.5)
+	local restored = E.load(d, now)
+	assert(restored.Environment == 1 and restored.Graphics == 2)
 	local old = E.load({ money = 100, luckLevel = 5 }, now)
 	assert(old.money == 29433 and old.luckLevel == nil)
 	assert(E.load(old, now).money == old.money)

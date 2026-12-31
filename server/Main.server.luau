@@ -247,7 +247,7 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 		dismount(p, true)
 		return
 	end
-	if p.guardian then
+	if p.guardian and cmd ~= "Graphics" and cmd ~= "Environment" then
 		return
 	end
 	if cmd == "studioBoost" then

@@ -33,8 +33,9 @@ local function pop(parent, color)
 	game:GetService("TweenService")
 		:Create(rays, TweenInfo.new(24, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 })
 		:Play()
-	for i = 1, 32 do
-		local a = i * math.pi / 16
+	local count = 2 ^ ((script.Parent:GetAttribute("Graphics") or 3) + 2)
+	for i = 1, count do
+		local a = i * math.pi * 2 / count
 		local x, y = math.cos(a), math.sin(a)
 		local p = box(
 			parent,

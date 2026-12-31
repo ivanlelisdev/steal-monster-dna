@@ -68,7 +68,7 @@ game:GetService("RunService").PreRender:Connect(function(dt)
 		local skin = model:FindFirstChild("Sculpt")
 		local finish = skin and skin:GetAttribute("Finish")
 		if finish then
-			mutationFX(skin, finish, t + model:GetAttribute("Phase"), visible, distanceToPen < 48)
+			mutationFX(skin, finish, t + model:GetAttribute("Phase"), visible, distanceToPen < 48, script.Parent:GetAttribute("Graphics"))
 		end
 		if not visible then
 			continue
