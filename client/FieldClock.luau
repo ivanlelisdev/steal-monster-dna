@@ -36,31 +36,34 @@ return function(hud, remote)
 	local phase = K.label(panel,"",6,3,84,36,20,K.gold)
 	local timer = K.label(panel,"",92,3,84,36,24)
 	local bar = K.box(panel,7,39,168,3,K.gold)
-	local board = K.box(hud,0,0,270,68,K.panel,3)
-	board.Name = "DawnCountdown"
-	board.AnchorPoint = Vector2.new(.5,.5)
-	board.Visible = false
-	board.UIStroke.Color = K.blue
-	K.label(board,"BIOMES CLOSED",8,3,254,27,21,K.blue)
-	local countdown = K.label(board,"",8,30,254,34,25)
+	-- The plaza faces the +Z side of the gate. Keep the lettering on its plane.
+	local surface = K.new("SurfaceGui",game.Players.LocalPlayer.PlayerGui,{
+		Name="DawnCountdown", Face=Enum.NormalId.Back, ResetOnSpawn=false,
+		SizingMode=Enum.SurfaceGuiSizingMode.FixedSize, CanvasSize=Vector2.new(1400,600),
+		LightInfluence=0, Brightness=1.4, Enabled=false,
+	})
+	local function bind(part)
+		if part.Name=="GrasslandsGate" then surface.Adornee=part end
+	end
+	workspace.ChildAdded:Connect(bind)
+	surface.Adornee=workspace:FindFirstChild("GrasslandsGate")
+	local gold = Color3.fromRGB(255,211,99)
+	local heading = K.label(surface,"OPENS IN",590,450,220,31,27,gold)
+	local countdown = K.label(surface,"",495,479,410,105,100)
+	heading.UIStroke.Thickness = 3
+	countdown.UIStroke.Thickness = 5
+	for _,x in {480,780} do
+		K.box(surface,x,464,140,4,gold)
+	end
 	local daytime = lighting.ClockTime
 	local previous
-	game:GetService("RunService").PreRender:Connect(function()
-		if not previous then return end
-		local camera = workspace.CurrentCamera
-		if not camera then return end
-		local point, visible = camera:WorldToScreenPoint(Vector3.new(0,6,1))
-		board.Visible = visible and point.Z < 65
-		if board.Visible then
-			board.Position = UDim2.fromScale(point.X/hud.AbsoluteSize.X,point.Y/hud.AbsoluteSize.Y)
-		end
-	end)
 	local function update()
 		local closed, _, left = cycle.phase(workspace:GetServerTimeNow())
 		local clock = string.format("%02d:%02d",math.floor(left/60),left%60)
 		if previous ~= closed then
 			previous = closed
-			board.Visible = false
+			surface.Enabled = closed
+			script.Parent:SetAttribute("Night",closed)
 			phase.Text = closed and "NIGHT" or "DAY"
 			phase.TextColor3 = closed and K.blue or K.gold
 			K.tween(lighting,{ClockTime=closed and 0 or daytime},.8)
@@ -69,7 +72,7 @@ return function(hud, remote)
 		timer.TextColor3 = if not closed and left<=30 then Color3.fromRGB(255,116,74) else Color3.new(1,1,1)
 		bar.BackgroundColor3 = phase.TextColor3
 		bar.Size = UDim2.fromOffset(168*left/(closed and cycle.night or cycle.day),3)
-		countdown.Text = "Opens in "..clock
+		countdown.Text = clock
 		task.delay(.2, update)
 	end
 	update()

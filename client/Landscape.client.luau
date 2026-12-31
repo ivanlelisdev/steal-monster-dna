@@ -36,7 +36,7 @@ local function build(model, index)
 		end
 	end)
 	assert(not failed, "Biome assets unavailable")
-	local details = {}
+	local details, lamps = {}, {}
 	for i, batch in batches do
 		local data, offset, instances = table.unpack(batch)
 		local part = templates[i]:Clone()
@@ -56,6 +56,13 @@ local function build(model, index)
 				* CFrame.new(origin * scale)
 				* facing
 			p.Parent = model
+			if index == 1 and data[1] == "Glow" then
+				local lamp = Instance.new("PointLight")
+				lamp.Color = Color3.fromRGB(255,175,69)
+				lamp.Range, lamp.Brightness, lamp.Enabled = 21, 3.6, false
+				lamp.Parent = p
+				table.insert(lamps,lamp)
+			end
 			local group = decoration(index, i, j)
 			if group then details[p] = (group*7 + index) % 10 end
 		end
@@ -84,7 +91,47 @@ local function build(model, index)
 		dust.Parent = bank
 		table.insert(motes, dust)
 	end
+	local swarms = {}
+	local function fireflies(pos, size)
+		local field = Instance.new("Part")
+		field.Name = "Fireflies"
+		field.Anchored, field.CanCollide, field.CanTouch, field.CanQuery = true,false,false,false
+		field.Transparency, field.Position, field.Size = 1,pos,size
+		field.Parent = model
+		local glow = Instance.new("ParticleEmitter")
+		glow.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		glow.Color = ColorSequence.new(Color3.fromRGB(255,246,133),Color3.fromRGB(255,168,47))
+		glow.LightEmission, glow.LightInfluence = 1,0
+		glow.Speed, glow.Lifetime = NumberRange.new(.4,1.4), NumberRange.new(3,6)
+		glow.SpreadAngle = Vector2.new(75,75)
+		glow.Size = NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.24,.69,.18),
+			NumberSequenceKeypoint.new(.48,.14),NumberSequenceKeypoint.new(.72,.56,.14),NumberSequenceKeypoint.new(1,0)})
+		glow.Enabled = false
+		glow.Parent = field
+		table.insert(swarms,glow)
+	end
+	for _,side in {-1,1} do
+		fireflies(Vector3.new(side*50,4,-(index-.5)*layout.span),Vector3.new(36,6,layout.span))
+		if index == 1 then
+			for _,z in {20,57,96,138} do
+				fireflies(Vector3.new(side*78,3.5,z),Vector3.new(150,5,30))
+			end
+		end
+	end
+	local function nightLights()
+		local night = script.Parent:GetAttribute("Night") == true
+		local tier = script.Parent:GetAttribute("Environment") or 3
+		for _,lamp in lamps do lamp.Enabled = night and tier > 1 end
+		for _,glow in swarms do
+			glow.Rate = if tier == 1 then 2 elseif tier == 2 then 7 else 14
+			if night and not glow.Enabled then glow:Emit(glow.Rate*2) end
+			glow.Enabled = night
+			if not night then glow:Clear() end
+		end
+	end
+	script.Parent:GetAttributeChangedSignal("Night"):Connect(nightLights)
 	local function apply()
+		nightLights()
 		local tier = script.Parent:GetAttribute("Environment") or 3
 		local threshold = if tier == 1 then 4 elseif tier == 2 then 7 else 10
 		for _, dust in motes do
