@@ -1,5 +1,5 @@
--- The authoritative Island retains all physics and prompts. Only replace visuals
--- once a complete zone has been built. Keep native scenery on allocation failure.
+-- The island ships with the new low-detail landscape and gameplay collision.
+-- Stream detailed meshes over that baseline without ever loading the retired map.
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local packed = require(shared:WaitForChild("PackedMesh"))
 local library = shared:WaitForChild("Landscape")
@@ -17,7 +17,7 @@ island:GetAttributeChangedSignal("MeshPressure"):Connect(function()
 		release(i)
 	end
 end)
-local floorColors = { "83BD32", "F3BA62", "B6DCF5", "543442", "503958" }
+
 local function build(model, index, sources)
 	for _, batch in require(library:WaitForChild("Zone" .. index)) do
 		if time() < resumeAt then
@@ -66,47 +66,22 @@ local function swap(index)
 		warn("Landscape fallback", index, err)
 		return
 	end
-	local originals = {}
-	local function cover(group, market)
-		for _, p in group:GetDescendants() do
-			if not p:IsA("BasePart") then
-				continue
-			end
-			local pos = p.Position
-			local floor = p.CanCollide and p.Size.X >= layout.width and pos.Y < 0
-			if market and not floor then
-				-- Retain laboratory edges, station platforms and approach markers.
-				if math.abs(pos.X) > 175 or (pos.Z > 6 and pos.Z < 29) or pos.Z > 49 then
-					continue
-				end
-			end
-			originals[p] = { p.LocalTransparencyModifier, p.CastShadow, p.Color }
-			if floor then
-				p.Color = Color3.fromHex(floorColors[index])
-			else
-				p.LocalTransparencyModifier = 1
-				p.CastShadow = false
+	local zone = island:WaitForChild("Zone" .. index)
+	local function showBase(visible)
+		for _, p in zone:GetChildren() do
+			if p.Name:sub(1, 5) == "Vista" then
+				p.LocalTransparencyModifier = if visible then 0 else 1
+				p.CastShadow = visible
 			end
 		end
-	end
-	local zone = island:WaitForChild("Zone" .. index)
-	cover(zone, false)
-	if index == 1 then
-		cover(island:WaitForChild("Market"), true)
 	end
 	model.Parent = island
+	showBase(false)
 	installed[index] = function()
-		for p, state in originals do
-			if p.Parent then
-				p.LocalTransparencyModifier = state[1]
-				p.CastShadow = state[2]
-				p.Color = state[3]
-			end
-		end
+		showBase(true)
 		dispose()
 	end
 end
-
 while task.wait(0.4) do
 	local camera = workspace.CurrentCamera
 	if not camera then

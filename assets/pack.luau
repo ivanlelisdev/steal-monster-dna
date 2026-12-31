@@ -50,6 +50,7 @@ for _, key in keys do
 		part.Parent = model
 	end
 end
+require("./landscape")(island)
 local clearance = require("./faceClearance")
 print(clearance(island, true), "overlapping face axes adjusted")
 local output = rb.serializeModel({ island })

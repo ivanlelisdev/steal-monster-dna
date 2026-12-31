@@ -16,3 +16,21 @@ for i in layout.centers do
 	assert(triangles > 0 and triangles < 15000, "Landscape exceeds tested per-zone mesh budget")
 	print(i, triangles)
 end
+
+-- A failed mesh build must never reveal the previous island, even before LocalScripts run.
+local rb = require("@lune/roblox")
+local island = rb.deserializeModel(require("@lune/fs").readFile("assets/Island.rbxm"))[1]
+for i in layout.centers do
+	local scenery = 0
+	for _, p in island["Zone" .. i]:GetChildren() do
+		if p.CanCollide then
+			if p.CFrame.Position.Y >= 0 then
+				assert(p.Transparency == 1, p.Name)
+			end
+		else
+			assert(p.Name:match("^Vista") and not p.CanQuery and not p.CanTouch, p.Name)
+			scenery += 1
+		end
+	end
+	assert(scenery > 0)
+end
