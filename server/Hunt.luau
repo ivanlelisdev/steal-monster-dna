@@ -4,6 +4,7 @@ local Layout = require(Shared.Layout)
 local Models = require(Shared.Models)
 local E = require(script.Parent.Economy)
 local Hunt = {}
+local Cycle = require(Shared.FieldCycle)
 local catchRadius = 6
 local function place(g, pos, dir)
 	g.pos = pos
@@ -36,20 +37,33 @@ local function rollRank()
 	end
 	return 6
 end
-local function populate(node, rank)
-	local part = node.part
-	rank = rank or rollRank()
-	local kind = part:GetAttribute("Kind")
-	repeat node.seed = rng:NextNumber() until node.seed < 1
-	part:SetAttribute("Rarity", C.specimenRarity(node.zone + rank - 1))
-	part:SetAttribute("Title", titles[kind][rng:NextInteger(1, 3)])
-	part:SetAttribute("Available", true)
+function Hunt.stock(p, day)
+	local field = p.data.field
+	if not field or field.day ~= day then
+		field = {day = day, ranks = {}, names = {}, seed = rng:NextInteger(1, 1000000000)}
+		for zone in Layout.centers do
+			local ranks = {1, 2, 3, 4, 5, 6}
+			for i = 1, Cycle.slots do
+				local rank = if rng:NextInteger(1, Cycle.slots + 1 - i) <= #ranks
+					then table.remove(ranks, rng:NextInteger(1, #ranks)) else rollRank()
+				table.insert(field.ranks, C.specimenRarity(zone + rank - 1))
+				table.insert(field.names, rng:NextInteger(1, 3))
+			end
+		end
+		p.data.field = field
+		p.dirty = true
+		p.stockSent = false
+	end
+	if p.ready and not p.stockSent then
+		p.send("stock", field.ranks, field.names, titles)
+		p.stockSent = true
+	end
+	return field
 end
 
 function Hunt.build()
 	for zone in Layout.centers do
-		local ranks = {1, 2, 3, 4, 5, 6}
-		for i = 1, 20 do
+		for i = 1, Cycle.slots do
 			local row = math.floor((i - 1) / 4)
 			local col = (i - 1) % 4
 			local part = Instance.new("Part")
@@ -63,14 +77,9 @@ function Hunt.build()
 			part.Position = Vector3.new(x, 2.5, -(zone - 1) * Layout.span - depth)
 			part:SetAttribute("Zone", zone)
 			part:SetAttribute("Kind", (i + zone) % 3 + 1)
-			local node = {part = part, zone = zone}
-			specimens[part] = node
-			-- Scatter one of each base rank among the weighted spawns.
-			local rank
-			if rng:NextInteger(1, 21 - i) <= #ranks then
-				rank = table.remove(ranks, rng:NextInteger(1, #ranks))
-			end
-			populate(node, rank)
+			local slot = (zone - 1) * Cycle.slots + i
+			part:SetAttribute("Slot", slot)
+			specimens[part] = {part = part, zone = zone, slot = slot}
 			part:AddTag("Specimen")
 			part.Parent = workspace
 		end
@@ -114,7 +123,7 @@ function Hunt.clear(p)
 	end
 	p.guardian = nil
 	if g.node then
-		g.node.part:SetAttribute("Collecting", false)
+		if g.node.owner then g.node.part:SetAttribute("Collecting", false) end
 	else
 		g.model:Destroy()
 		if p.personal then p.personal:SetAttribute("Available", true) end
@@ -130,26 +139,32 @@ function Hunt.start(p, root, now, part)
 	local node = specimens[part]
 	if node and node.owner and node.owner ~= p then return end
 	if p.data.rookie and p.data.rookie > 0 and (p.data.rookie ~= 6 or part ~= p.personal) then return end
-	if p.guardian or not node or not part:GetAttribute("Available") or Layout.zone(root.Position) ~= node.zone
+	local closed, day = Cycle.phase(now)
+	if closed or p.guardian or not node or Layout.zone(root.Position) ~= node.zone
 		or (root.Position - part.Position).Magnitude > C.range + 1 then return end
-	if part:GetAttribute("Collecting") then
-		p.send("toast", "Someone is collecting this sample")
+	if node.slot then
+		local field = Hunt.stock(p, day)
+		local rank = field.ranks[node.slot]
+		if not rank or rank == 0 then return end
+		node = {part = part, zone = node.zone, slot = node.slot, rank = rank,
+			seed = Random.new(field.seed + node.slot):NextNumber()}
+	elseif not part:GetAttribute("Available") or part:GetAttribute("Collecting") then
 		return
 	end
 	if #p.data.dna >= C.maxDNA then
 		p.send("toast", "Clone some DNA first")
 		return
 	end
-	part:SetAttribute("Collecting", true)
+	if node.owner then part:SetAttribute("Collecting", true) end
 	p.guardian = {zone = node.zone, node = node, started = now}
-	p.send("extract", part, now, node.seed)
+	p.send("extract", part, now, node.seed, node.rank or part:GetAttribute("Rarity"))
 end
 
 local function chase(p, root, now, elapsed)
 	local node = p.guardian.node
 	local part = node.part
 	local g = guardian(node.zone)
-	g.rarity = part:GetAttribute("Rarity")
+	g.rarity = node.rank or part:GetAttribute("Rarity")
 	g.luck = C.sampleLuck(elapsed, node.seed, g.zone, g.rarity)
 	g.intensity = math.min(200, elapsed * 200 / C.siphonTime)
 	g.released = now
@@ -171,14 +186,12 @@ local function chase(p, root, now, elapsed)
 	place(g, ground + forward * 16, -forward)
 	g.model:SetAttribute("SpawnTime", now)
 	show(g)
-	part:SetAttribute("Available", false)
 	if node.owner then
+		part:SetAttribute("Available", false)
 		part:SetAttribute("Collecting", false)
 	else
-		task.delay(12, function()
-			part:SetAttribute("Collecting", false)
-			populate(node)
-		end)
+		p.data.field.ranks[node.slot] = 0
+		p.send("depleted", node.slot)
 	end
 	if p.data.tutorial == 1 or p.data.tutorial == 2 then
 		p.data.tutorial = 3
@@ -274,6 +287,7 @@ function Hunt.step(p, root, now, dt)
 	if not g then
 		return
 	end
+	if Cycle.phase(now) then Hunt.clear(p) return end
 	local section = Layout.zone(root.Position)
 	local zone = g.zone
 	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)

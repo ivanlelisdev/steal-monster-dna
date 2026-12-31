@@ -6,6 +6,7 @@ local C = require(Rep.Shared.Config)
 local Layout = require(Rep.Shared.Layout)
 local World = require(script.Parent.World)
 local Hunt = require(script.Parent.Hunt)
+local Cycle = require(Rep.Shared.FieldCycle)
 local Profiles = require(script.Parent.Profiles)
 local E = require(script.Parent.Economy)
 local sessions, plots, waiting = {}, {}, {}
@@ -62,7 +63,10 @@ local function sync(p)
 	stats.Speed.Value = C.speed(d)
 	stats.Rebirths.Value = d.rebirths
 	if p.ready then
+		local _, day = Cycle.phase(workspace:GetServerTimeNow())
+		Hunt.stock(p, day)
 		local public = table.clone(d)
+		public.field = nil
 		public.receipts, public.podSeed, public.variants = nil, nil, nil
 		p.send("state", public)
 		if p.offline and p.offline > 0 then
@@ -220,6 +224,20 @@ World.build(function(player, menu, tier)
 	end
 end)
 Hunt.build()
+local gate = Instance.new("Part")
+gate.Name = "GrasslandsGate"
+gate.Size = Vector3.new(Layout.width, 60, 1)
+gate.Position = Vector3.new(0, 29, -0.5)
+gate.Anchored, gate.CanTouch, gate.CastShadow = true, false, false
+gate.Material = Enum.Material.Neon
+gate.Color = Color3.fromRGB(32, 105, 224)
+local function setGate(closed)
+	gate.CanCollide, gate.CanQuery = closed, closed
+	gate.Transparency = if closed then 0.62 else 1
+	gate:SetAttribute("Closed", closed)
+end
+setGate(Cycle.phase(workspace:GetServerTimeNow()))
+gate.Parent = workspace
 Action.OnServerEvent:Connect(function(player, cmd, arg)
 	local p = sessions[player]
 	if not p then
@@ -234,6 +252,7 @@ Action.OnServerEvent:Connect(function(player, cmd, arg)
 	p.tokens -= 1
 	if cmd == "ready" then
 		p.ready = true
+		p.stockSent = false
 		p.dirty = true
 		return
 	end
@@ -318,7 +337,12 @@ local function step(player, p, dt, now, tickDue)
 		local delta = (pos - (p.lastPos or pos)) * Vector3.new(1, 0, 1)
 		p.budget = math.min(12 + speed * 0.35, (p.budget or 10) + dt * speed * 1.22) - delta.Magnitude
 		p.lastPos = pos
-		if z < 0 or pos.Y < -12 or pos.Y > 50 or (p.budget < 0 and not p.stunned) then
+		if gate.CanCollide and (z > 0 or p.guardian) then
+			local carrying = p.guardian and not p.guardian.node
+			Hunt.clear(p)
+			move(p, World.spawn(player))
+			p.send("toast", carrying and "Nightfall! Carried DNA lost" or "Nightfall! Returned to base")
+		elseif z < 0 or pos.Y < -12 or pos.Y > 50 or (p.budget < 0 and not p.stunned) then
 			Hunt.clear(p)
 			move(p, World.spawn(player))
 		else
@@ -411,8 +435,12 @@ local last = workspace:GetServerTimeNow()
 local second = math.floor(last)
 game:GetService("RunService").Heartbeat:Connect(function()
 	local now = workspace:GetServerTimeNow()
-	local due = now-last >= .08
+	local closed, day = Cycle.phase(now)
+	local changed = gate.CanCollide ~= closed
+	if changed then setGate(closed) end
+	local due = changed or now-last >= .08
 	for player, p in sessions do
+		if changed and closed then Hunt.stock(p, day) end
 		-- Wake the normal validated step early on belt contact, without duplicating income ticks.
 		if due or (not p.training and not p.waitingForExit and not p.guardian and not p.stunned and World.training(player)) then
 			local elapsed = now - (p.lastStep or last)

@@ -22,16 +22,17 @@ for zone = 1, 5 do
 		local root =
 			{ Position = part.Position - dir * (index == 9 and 0 or 9), CFrame = CFrame.lookAlong(Vector3.zero, dir) }
 		local p = { data = E.defaults(), send = function() end }
-		local now = workspace:GetServerTimeNow()
+		local now = 8 -- fixed daytime, independent of the live clock
 		H.start(p, root, now - 4, part)
 		assert(p.guardian.node and #tags:GetTagged("Guardian") == 0)
 		H.step(p, root, now, 0.05)
 		local start = p.guardian.pos
-		assert((start - part.Position + Vector3.yAxis * 2.5 - dir * 11).Magnitude < 0.01)
+		assert((start - part.Position + Vector3.yAxis * 2.5 - dir * 16).Magnitude < 0.01)
 		H.step(p, root, now + 1.2, 0.05)
-		assert(p.guardian.pos == start)
+		local approach = p.guardian.pos
+		assert((approach-root.Position).Magnitude < (start-root.Position).Magnitude)
 		H.step(p, root, now + 1.3, 0.01)
-		assert(p.guardian.pos ~= start)
+		assert(p.guardian.pos ~= approach)
 		root.Position = Vector3.zAxis
 		H.step(p, root, now + 1.4, 0.05)
 		assert(#p.data.dna == 1 and not p.guardian and #tags:GetTagged("Guardian") == 0)

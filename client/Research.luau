@@ -306,7 +306,9 @@ return function(hud,send,preview,dna,index,panel,play)
 			display(5,"Train for Grasslands",C.num(C.speed(d)).." / 5K speed  •  "..(training and "Training…" or "Step on the treadmill."),
 				nil,if training then nil else player:GetAttribute("LabBelt"),"Train")
 		elseif d.rookie==6 then
-			if chasing then
+			if require(game.ReplicatedStorage.Shared.FieldCycle).phase(workspace:GetServerTimeNow()) then
+				display(6,"Biomes closed","Wait for daylight to collect your DNA.")
+			elseif chasing then
 				display(8,"RUN! Escape the Gorilla","Follow blue arrows past the red line!",nil,Vector3.new(math.clamp(root.Position.X,-63,63),1,4),"Safety",K.blue)
 			elseif extracting then
 				display(7,"Extracting DNA","Stay near the pod to build up Luck.")

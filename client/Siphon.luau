@@ -24,11 +24,11 @@ return function(hud, player, settings, play)
 		folder, flight, stream, node, update, final = nil,nil,nil,nil,nil,nil
 		tag.Visible = false
 	end
-	function ui.start(part, timestamp, roll)
+	function ui.start(part, timestamp, roll, rank)
 		ui.clear()
 		if not part then return end
 		node, start, seed = part, timestamp, roll
-		zone, rarity = part:GetAttribute("Zone"), part:GetAttribute("Rarity")
+		zone, rarity = part:GetAttribute("Zone"), rank or part:GetAttribute("Rarity")
 		base = C.sampleLuck(0, seed, zone, rarity)
 		previousTier, previous = C.luckTier(base), 1
 		lastHit, lastOdds, lastTime, turn = -math.huge, nil, 0, 0

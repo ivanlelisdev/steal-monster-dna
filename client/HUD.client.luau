@@ -954,7 +954,7 @@ Run.RenderStepped:Connect(function()
 	local guided = data.rookie and data.rookie > 0
 	local z = root and Layout.zone(root.Position) or 0
 	near = false
-	if z > 0 and not chasing then
+	if z > 0 and not chasing and not require(shared.FieldCycle).phase(workspace:GetServerTimeNow()) then
 		local distance = C.range
 		for _, m in game:GetService("CollectionService"):GetTagged("Specimen") do
 			local owner = m:GetAttribute("Researcher")
@@ -1101,12 +1101,14 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 	elseif cmd == "extract" then
 		if sidebar.frame.Visible then sidebar.close() end
 		extracting = a
+		if a:GetAttribute("Slot") then a:SetAttribute("Collecting",true) end
 		local zone = a:GetAttribute("Zone")
 		if zone >= 1 and zone <= 5 then
 			require(shared.Sculpt)(nil, 30 + zone)
 		end
-		siphon.start(a, b, source)
+		siphon.start(a, b, source, candidates)
 	elseif cmd == "chase" then
+		if extracting and extracting:GetAttribute("Slot") then extracting:SetAttribute("Collecting",false) end
 		chasing = a
 		startRush()
 		extracting = nil
@@ -1116,6 +1118,7 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 			close()
 		end
 	elseif cmd == "clear" then
+		if extracting and extracting:GetAttribute("Slot") then extracting:SetAttribute("Collecting",false) end
 		if chasing then
 			chaseMusic:Stop()
 			if settings.Music then music:Resume() end
@@ -1170,4 +1173,5 @@ remote.OnClientEvent:Connect(function(cmd, a, b, source, candidates)
 		end)
 	end
 end)
+require(script.Parent.FieldClock)(hud,remote)
 remote:FireServer("ready")
