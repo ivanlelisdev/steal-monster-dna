@@ -2,6 +2,11 @@
   "name": "Steal Monster DNA",
   "tree": {
     "$className": "DataModel",
+    "ReplicatedFirst": {
+      "ChaseLoading": {
+        "$path": "ChaseLoading.client.luau"
+      }
+    },
     "ReplicatedStorage": {
       "Route": {
         "$path": "skills/roblox-monster-route/scripts/Route.luau"
