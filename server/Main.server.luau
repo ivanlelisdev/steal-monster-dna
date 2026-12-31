@@ -229,11 +229,11 @@ gate.Name = "GrasslandsGate"
 gate.Size = Vector3.new(Layout.width, 60, 1)
 gate.Position = Vector3.new(0, 29, -0.5)
 gate.Anchored, gate.CanTouch, gate.CastShadow = true, false, false
-gate.Material = Enum.Material.Neon
-gate.Color = Color3.fromRGB(94, 42, 175)
+gate.Material = Enum.Material.SmoothPlastic
+gate.Color = Color3.new(1, 1, 1)
 local function setGate(closed)
 	gate.CanCollide, gate.CanQuery = closed, closed
-	gate.Transparency = if closed then 0.38 else 1
+	gate.Transparency = if closed then 0.82 else 1
 	gate:SetAttribute("Closed", closed)
 end
 setGate(Cycle.phase(workspace:GetServerTimeNow()))
