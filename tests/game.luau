@@ -80,9 +80,9 @@ for _, level in C.levels do
 	end
 end
 -- Straight sprint from each guardian's home, sampled at the server cadence.
-local function escapes(zone, percent, stat)
+local function escapes(zone, percent, stat, startDistance)
 	local speed = C.walkSpeed(stat)
-	local distance = -L.centers[zone].Z
+	local distance = startDistance or -L.centers[zone].Z
 	local gap = 16
 	local hit = C.guardianHit[zone]
 	assert(hit > 0 and hit < C.catchGrace)
@@ -104,17 +104,24 @@ assert(C.walkSpeed(1e18) < 300 and C.walkSpeed(1e18) > C.walkSpeed(1e10))
 for zone, biome in C.zones do
 	local target = biome.recommendedSpeed
 	assert(target == ({ 5e3, 100e3, 5e6, 500e6, 100e9 })[zone])
-	assert(math.abs(C.walkSpeed(target) * (if zone == 1 then .8 elseif zone == 2 then .97 else .95) - biome.peakStuds) < 1e-6)
-	assert(C.chaseSpeed(zone, 25, target, 1) > C.chaseSpeed(zone, 25, 20, 1))
+	if zone == 3 then
+		for _, percent in {25, 100, 200} do
+			assert(not escapes(zone, percent, 1.92e6, 240))
+			assert(escapes(zone, percent, target, 360))
+		end
+	else
+		assert(math.abs(C.walkSpeed(target) * (if zone == 1 then .8 elseif zone == 2 then .97 else .95) - biome.peakStuds) < 1e-6)
+		assert(C.chaseSpeed(zone, 25, target, 1) > C.chaseSpeed(zone, 25, 20, 1))
+	end
 	if zone > 1 then
 		local previous = C.zones[zone-1].recommendedSpeed
 		assert(not escapes(zone, 200, 20))
 		assert(not escapes(zone, 200, previous), biome.name)
-		assert(escapes(zone, 25, previous), biome.name)
+		assert(escapes(zone, 25, previous) == (zone ~= 3), biome.name)
 	end
 	assert(escapes(zone, 200, biome.recommendedSpeed))
 	local peak = 0
-	for t = 0, 10, 0.04 do
+	for t = C.catchGrace, 10, 0.04 do
 		peak = math.max(peak, C.chaseSpeed(zone, 200, target * 2, t))
 	end
 	assert(peak == biome.peakStuds)
