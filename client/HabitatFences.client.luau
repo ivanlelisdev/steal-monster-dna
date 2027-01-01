@@ -1,3 +1,8 @@
+if require(game.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BaseLayout")).enabled then
+	require(script.Parent.BaseEvolution)()
+	return
+end
+
 local tags = game:GetService("CollectionService")
 local library = game.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Static")
 local cache = {}

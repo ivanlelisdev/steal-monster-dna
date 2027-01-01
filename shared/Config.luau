@@ -295,6 +295,11 @@ for level = 1, 5 do
 	C.slots[level + 3] = 2 * C.indexBonus(level)
 end
 
+local base = if game then require(script.Parent.BaseLayout) else require("./BaseLayout")
+C.maxSlots = if base.enabled then base.maxSlots else 8
+if base.enabled then
+	for slots, cost in base.prices do C.slots[slots] = cost end
+end
 function C.penInfo(slots)
 	local price = C.slots[slots + 1]
 	local capacity = price and (slots .. " > " .. (slots + 1)) or tostring(slots)

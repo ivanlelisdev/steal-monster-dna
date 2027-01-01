@@ -1,6 +1,7 @@
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Layout = require(Shared.Layout)
+local Base = require(Shared.BaseLayout)
 local Models = require(Shared.Models)
 local beltContact = require(Shared.BeltContact)
 local World = {}
@@ -296,8 +297,8 @@ function World.base(player, index)
 	sign(plate, player.DisplayName .. " • DNA LAB", Enum.NormalId.Front)
 	sign(plate, player.DisplayName .. " • DNA LAB")
 	local terminal
-	terminal, lab.pen = upgradeBoard(lab, "slot", v(14, 10, -24.5), 0)
-	local _, tubes = upgradeBoard(lab, "chamber", v(31, 6.8, -10), -60)
+	terminal, lab.pen = upgradeBoard(lab, "slot", if Base.enabled then v(-14, 10, -24.5) else v(14, 10, -24.5), 0)
+	local _, tubes = upgradeBoard(lab, "chamber", if Base.enabled then v(31, 7, -9) else v(31, 6.8, -10), -60)
 	lab.tubes = tubes
 	lab.income = sign(terminal, "", Enum.NormalId.Front)
 	lab.income.TextColor3 = lime
@@ -326,6 +327,30 @@ function World.update(player, data)
 	if not lab then
 		return
 	end
+	if Base.enabled and (lab.slots ~= data.slots or lab.chambers ~= data.chambers) then
+		lab.plan = Base.layout(data.slots, data.chambers)
+		lab.fence:SetAttribute("Chambers", data.chambers)
+		if lab.bounds then lab.bounds:Destroy() end
+		lab.bounds = Instance.new("Folder")
+		lab.bounds.Name = "Boundaries"
+		local function collider(x, y, z, width, height, depth)
+			local part = block(lab.bounds, lab.pos + v(x,y,z), v(width,height,depth), ink, nil, true)
+			part.Transparency = 1
+		end
+		local p = lab.plan
+		for _,side in {-1,1} do
+			collider(side*32,1.5,(p.rear-24)/2,1,3,p.rear+24)
+			collider(side*(32+p.gate)/2,1.5,-24,32-p.gate,3,1)
+			collider(side*p.gate,3,-24,3,6,3)
+		end
+		collider(0,1.5,p.rear,64,3,1)
+		collider(20,.8,-16,5+7*data.chambers,1.6,8)
+		for j=1,3 do collider(20,j*.22,-22+j*.6,4,j*.44,.64) end
+		for _,x in p.tubes do collider(x,5,-16,5.4,8,5.4) end
+		lab.bounds.Parent = lab.model
+		for _,tank in lab.tanks do tank.folder:Destroy() end
+		table.clear(lab.tanks)
+	end
 	if lab.slots ~= data.slots then
 		lab.slots = data.slots
 		lab.pen(data.slots, Config.penInfo(data.slots))
@@ -342,23 +367,39 @@ function World.update(player, data)
 	end
 	for i = 1, data.chambers do
 		if not lab.tanks[i] then
-			local pos = lab.pos + v(25 - (i - 1) * 7, 0.5, -16)
-			local vial = prop(lab.model, pos, 46, 1.15, 0)
-			vial.Base.PrimaryPart.Transparency = 0.48
-			local sample = block(lab.model, pos + v(0, 1, 0), v(1, 1, 1), lime, glow)
-			sample:SetAttribute("Origin", pos + v(0, 2.5, 0))
-			sample:AddTag("Sample")
-			local panel = block(lab.model, pos + v(0, 6, 0), v(5.8, 1.6, 1), ink)
-			local label = sign(panel, "CLONE")
-			local pad = block(lab.model, pos + v(0, 0.3, 0), v(5, 0.5, 5), aqua, glow)
-			interact(pad, "Clone DNA", "Clone", player)
-			lab.tanks[i] = { label = label, pad = pad, sample = sample }
+			if Base.enabled then
+				local folder = Instance.new("Folder")
+				folder.Name = "Chamber"..i
+				local pos = lab.pos + v(lab.plan.tubes[i], 0, -16)
+				local panel = block(folder, pos + v(0,11.7,0), v(5.8,1.6,1), ink)
+				local pad = block(folder, pos + v(0,1,-5.5), v(4,.25,2), aqua)
+				pad.Transparency = 1
+				interact(pad,"Clone DNA","Clone",player)
+				folder.Parent = lab.model
+				lab.tanks[i] = {folder=folder, label=sign(panel,"CLONE"), pad=pad}
+			else
+				local pos = lab.pos + v(25 - (i - 1) * 7, 0.5, -16)
+				local vial = prop(lab.model, pos, 46, 1.15, 0)
+				vial.Base.PrimaryPart.Transparency = 0.48
+				local sample = block(lab.model, pos + v(0, 1, 0), v(1, 1, 1), lime, glow)
+				sample:SetAttribute("Origin", pos + v(0, 2.5, 0))
+				sample:AddTag("Sample")
+				local panel = block(lab.model, pos + v(0, 6, 0), v(5.8, 1.6, 1), ink)
+				local label = sign(panel, "CLONE")
+				local pad = block(lab.model, pos + v(0, 0.3, 0), v(5, 0.5, 5), aqua, glow)
+				interact(pad, "Clone DNA", "Clone", player)
+				lab.tanks[i] = { label = label, pad = pad, sample = sample }
+			end
 		end
 		local tank, job = lab.tanks[i], data.jobs[i]
 		local remaining = job and math.max(0, job.finish - workspace:GetServerTimeNow()) or 0
 		tank.pad.Color = job and lime or aqua
-		tank.sample.Transparency = job and 0 or 1
-		if job then
+		if Base.enabled then
+			lab.fence:SetAttribute("Job"..i, job and job.finish or nil)
+		else
+			tank.sample.Transparency = job and 0 or 1
+		end
+		if job and tank.sample then
 			tank.sample.Color = Config.zones[job.zone].color
 			tank.sample.Size = Vector3.one * (1.1 - 0.8 * math.clamp(remaining / Config.duration, 0, 1))
 		end
@@ -371,6 +412,8 @@ function World.update(player, data)
 		end
 		count += 1
 
+		local slot = lab.plan and lab.plan.homes[count]
+		local home = if slot then lab.pos + v(slot.x,.18,slot.z) else lab.pos + v(-22.5 + 15 * ((count - 1) % 4), 0.18, 18 * math.floor((count - 1) / 4))
 		local old = lab.pets[count]
 		if
 			old
@@ -379,12 +422,12 @@ function World.update(player, data)
 			and old.mutation == pet.mutation
 			and old.id == pet.id
 		then
+			if slot then old.model:SetAttribute("Home",home) end
 			continue
 		end
 		if old then
 			old.model:Destroy()
 		end
-		local home = lab.pos + v(-22.5 + 15 * ((count - 1) % 4), 0.18, 18 * math.floor((count - 1) / 4))
 		local model = prop(lab.model, home, pet.id, (1.1 + 0.18 * pet.stage) * (pet.size or 1) * (Config.mutations[pet.mutation].scale or 1), 0, pet.mutation)
 		local title = Instance.new("BillboardGui")
 		local odds = Config.oddsLabel(pet)
@@ -434,6 +477,11 @@ end
 
 function World.remove(player)
 	if labs[player] then
+		if Base.enabled then
+			local anchor = labs[player].fence
+			anchor:SetAttribute("Chambers", nil)
+			for i=1,3 do anchor:SetAttribute("Job"..i,nil) end
+		end
 		labs[player].fence:SetAttribute("Slots", 3)
 		labs[player].model:Destroy()
 		labs[player] = nil

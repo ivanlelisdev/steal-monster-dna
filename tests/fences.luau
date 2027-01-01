@@ -10,6 +10,27 @@ for _, anchor in tags:GetTagged("HabitatFence") do
 end
 assert(a and a:WaitForChild("Fence", 10))
 original = a:GetAttribute("Slots")
+if require(game.ReplicatedStorage.Shared.BaseLayout).enabled then
+	local count = a:GetAttribute("Chambers")
+	for slots = 3, 14 do
+		for tubes = 1, 3 do
+			a:SetAttribute("Slots",slots)
+			a:SetAttribute("Chambers",tubes)
+			local start = os.clock()
+			repeat task.wait() until (a.Fence:GetAttribute("Slots")==slots and a.Fence:GetAttribute("Chambers")==tubes) or os.clock()-start>15
+			assert(a.Fence:GetAttribute("Slots")==slots and a.Fence:GetAttribute("Chambers")==tubes)
+			local lenses=0
+			for _,part in a.Fence:GetChildren() do
+				assert(not part.CanCollide and not part.CanQuery)
+				if part.Name:find("_Chamber_Lens_") then lenses+=1 end
+			end
+			assert(lenses==tubes)
+		end
+	end
+	a:SetAttribute("Chambers",count)
+	a:SetAttribute("Slots",original)
+	return "36 layouts"
+end
 for i = 3, 8 do
 	a:SetAttribute("Slots", i)
 	local start = os.clock()

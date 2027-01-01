@@ -235,16 +235,16 @@ for _, zone in C.zones do
 	assert(zone.price == nil)
 end
 reject("zone")
-for i = 4, 8 do
+for i = 4, C.maxSlots do
 	local title, capacity, price = C.penInfo(d.slots)
 	assert(title == "PEN LVL " .. (i - 3) and capacity == "Capacity  " .. (i - 1) .. " > " .. i)
-	assert(price == 2 * C.indexBonus(i - 3))
+	assert(price == (if i <= 8 then 2 * C.indexBonus(i - 3) else 12e12 * 2^(i-8)))
 	local before = d.money
 	doIt("slot")
 	assert(d.slots == i and d.money == before - price)
 end
-local title, capacity, price = C.penInfo(8)
-assert(title == "PEN LVL 6" and capacity == "Capacity  8" and price == nil)
+local title, capacity, price = C.penInfo(C.maxSlots)
+assert(title == "PEN LVL " .. (C.maxSlots-2) and capacity == "Capacity  " .. C.maxSlots and price == nil)
 reject("slot")
 doIt("chamber")
 doIt("chamber")

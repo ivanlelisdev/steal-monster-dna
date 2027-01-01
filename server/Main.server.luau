@@ -83,7 +83,7 @@ local function grant(p, i)
 	end
 	d.passes[tostring(i)] = true
 	if i == 1 then
-		d.slots = math.min(8, d.slots + 1)
+		if d.slots < C.maxSlots then d.slots += 1 end
 	elseif i == 2 then
 		d.chambers = math.min(3, d.chambers + 1)
 	elseif i == 4 then
