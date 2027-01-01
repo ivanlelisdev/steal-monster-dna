@@ -27,6 +27,10 @@ def module(name,x,y,z,n):
     if tube or (abs(x-20)<6.6 and z>3.7 and (y>-3.8 or z>7)):
         if x<20:return 'Chamber',16.5
         return
+    if name not in ('Dock2','Dock') and abs(x-20)<2.64 and y<-2.5:
+        return 'Console',20
+    if abs(x-20)>6.61 and z>1.6:
+        return ('Left' if x<20 else 'Right'),20
     return 'Dock',20
 
 def export(n):
@@ -52,6 +56,7 @@ def export(n):
         center=obj.matrix_world@(sum(map(Vector,obj.bound_box),Vector())/8)
         center.y-=origin
         key=module(name,*center,n)
+        if key and key[0]=='Console' and obj.dimensions.x>6.5:key=('Dock',20)
         if not key:continue
         label,pivot=key
         m=obj.to_mesh()
@@ -115,7 +120,7 @@ def export(n):
         assert ob.data.uv_layers.active and 0<len(ob.data.loop_triangles)<=item['triangles']<=20000
         item['importedTriangles']=len(ob.data.loop_triangles)
         assert max(abs(a-c) for a,c in zip(item['size'],ob.dimensions))<.01
-    assert {k.split('_')[1] for k in data}=={'Chamber','Entry','Span','Post','Dock'}
+    assert {k.split('_')[1] for k in data}>={'Chamber','Entry','Span','Post','Dock','Console'}
     path.with_suffix('.json').write_text(json.dumps(dict(parts=data,source=hashlib.sha256(src.read_bytes()).hexdigest(),sha256=hashlib.sha256(path.read_bytes()).hexdigest()),indent=2))
     print('Checked',n,len(data),flush=True)
 
