@@ -30,9 +30,9 @@ for n = 1, 12 do
 		mesh.InitialSize = rb.Vector3.new(table.unpack(ref.initialSize))
 		local x, y, z = table.unpack(part.size)
 		mesh.Size = rb.Vector3.new(x, z, y)
-		assert((mesh.InitialSize - mesh.Size * 0.28).Magnitude < 0.01, key)
+		assert((mesh.InitialSize - mesh.Size).Magnitude < 0.01, key)
 		local a, c, d = table.unpack(part.center)
-		mesh.CFrame = rb.CFrame.new(a, d, c) * rb.CFrame.Angles(0, math.pi, 0)
+		mesh.CFrame = rb.CFrame.new(-a, d, c)
 		mesh.Anchored = true
 		mesh.CanQuery, mesh.CanTouch, mesh.CanCollide = false, false, false
 		mesh.Color = rb.Color3.new(1, 1, 1)
@@ -44,4 +44,4 @@ for n = 1, 12 do
 	end
 	level:SetAttribute("PartCount", #level:GetChildren())
 end
-fs.writeFile(root .. "BaseV04.rbxm", rb.serializeModel({ folder }))
+fs.writeFile("shared/BaseV04.rbxm", rb.serializeModel({ folder }))

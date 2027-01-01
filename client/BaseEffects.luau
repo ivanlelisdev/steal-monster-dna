@@ -77,6 +77,13 @@ end
 return function(anchor, model, p)
 	local n = p.level
 	local tint = Color3.fromHex(colors[n])
+	-- Studio's textured Neon dims the helix. Keep the palette on the casing and glass.
+	for _, part in model:GetChildren() do
+		if part.Name:find("_Chamber_Glow_") then
+			part.TextureID = ""
+			part.Color = tint
+		end
+	end
 	local origin = marker(model, "Sources")
 	origin.CFrame = anchor.CFrame
 	local actions = {}

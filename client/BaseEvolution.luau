@@ -49,7 +49,7 @@ local function assemble(anchor, plan)
 		elseif kind == "Console" then
 			place(20, -16, 0)
 		elseif kind == "Left" or kind == "Right" then
-			place(20 + (if kind == "Left" then -1 else 1) * (#plan.tubes - 2) * 3.5, -16, 0)
+			place(20 + (math.sign(source.Position.X)) * (#plan.tubes - 2) * 3.5, -16, 0)
 		elseif kind == "Dock" then
 			place(20, -16, 0, (5 + 7 * #plan.tubes) / 19)
 		else

@@ -22,6 +22,14 @@ if require(game.ReplicatedStorage.Shared.BaseLayout).enabled then
 			local lenses=0
 			for _,part in a.Fence:GetChildren() do
 				assert(not part.CanCollide and not part.CanQuery)
+				if part.Name:find("_Chamber_Glow_") then
+					assert(part.TextureID == "" and part.Material == Enum.Material.Neon)
+				end
+				if part.Name:match("_Left_") or part.Name:match("_Right_") then
+					local offset = a.CFrame:PointToObjectSpace(part.Position).X - 20
+					local source = game.ReplicatedStorage.Shared.BaseV04[string.format("L%02d", slots - 2)][part.Name]
+					assert(math.abs(math.abs(offset) - math.abs(source.Position.X) - (tubes - 2) * 3.5) < 0.01)
+				end
 				if part.Name:find("_Chamber_Lens_") then lenses+=1 end
 			end
 			assert(lenses==tubes)

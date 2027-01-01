@@ -1,7 +1,7 @@
 -- Local plot coordinates in studs. The public edge and service lane never move.
 local Base = {}
 -- Enable only with the verified BaseV04 registry in the same build.
-Base.enabled = false
+Base.enabled = true
 Base.maxSlots = 14
 Base.prices = { [9] = 24e12, [10] = 48e12, [11] = 96e12, [12] = 192e12, [13] = 384e12, [14] = 768e12 }
 
