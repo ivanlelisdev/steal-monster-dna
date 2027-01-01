@@ -17,6 +17,7 @@ if require(game.ReplicatedStorage.Shared.BaseLayout).enabled then
 			a:SetAttribute("Slots",slots)
 			a:SetAttribute("Chambers",tubes)
 			local start = os.clock()
+			assert(a:FindFirstChild("Fence"), "upgrade removed the active base")
 			repeat task.wait() until (a.Fence:GetAttribute("Slots")==slots and a.Fence:GetAttribute("Chambers")==tubes) or os.clock()-start>15
 			assert(a.Fence:GetAttribute("Slots")==slots and a.Fence:GetAttribute("Chambers")==tubes)
 			local lenses=0
@@ -35,6 +36,8 @@ if require(game.ReplicatedStorage.Shared.BaseLayout).enabled then
 			assert(lenses==tubes)
 		end
 	end
+	task.wait(.3)
+	assert(not a:FindFirstChild("RetiringFence"))
 	a:SetAttribute("Chambers",count)
 	a:SetAttribute("Slots",original)
 	return "36 layouts"

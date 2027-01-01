@@ -5,17 +5,35 @@ local tags = game:GetService("CollectionService")
 local fx = require(script.Parent.BaseEffects)
 local registry = storage:WaitForChild("BaseV04")
 local active = {}
+local loading = {}
 
-local function assemble(anchor, plan)
-	local template = assert(registry:FindFirstChild(string.format("L%02d", plan.level)))
-	assert(#template:GetChildren() == template:GetAttribute("PartCount"))
-	local failed = false
-	content:PreloadAsync(template:GetChildren(), function(_, status)
-		if status ~= Enum.AssetFetchStatus.Success then
-			failed = true
-		end
+local function preload(level)
+	local template = registry:WaitForChild(string.format("L%02d", level), 10)
+	assert(template, "Missing base tier")
+	if loading[level] then
+		assert(loading[level].Event:Wait(), "Base asset unavailable")
+		return template
+	end
+	local signal = Instance.new("BindableEvent")
+	loading[level] = signal
+	local ok = pcall(function()
+		assert(#template:GetChildren() == template:GetAttribute("PartCount"))
+		local failed = false
+		content:PreloadAsync(template:GetChildren(), function(_, status)
+			if status ~= Enum.AssetFetchStatus.Success then
+				failed = true
+			end
+		end)
+		assert(not failed, "Base asset unavailable")
 	end)
-	assert(not failed, "Base asset unavailable")
+	loading[level] = nil
+	signal:Fire(ok)
+	assert(ok, "Base asset unavailable")
+	return template
+end
+
+local function assemble(anchor, plan, ready)
+	local template = ready or preload(plan.level)
 	local model = Instance.new("Model")
 	model.Name = "Fence"
 	model:SetAttribute("Slots", plan.level + 2)
@@ -79,6 +97,20 @@ local function watch(anchor)
 	end
 	local a = { links = {}, token = 0 }
 	active[anchor] = a
+	local function warmNext()
+		local slots = anchor:GetAttribute("Slots") or 3
+		a.ready = nil
+		if anchor:GetAttribute("OwnerId") == game.Players.LocalPlayer.UserId and slots < Base.maxSlots then
+			local token = a.token
+			task.defer(function()
+				local ok, template = pcall(preload, slots - 1)
+				if ok and a.token == token and anchor:GetAttribute("OwnerId") == game.Players.LocalPlayer.UserId then
+					a.ready = template
+				end
+			end)
+		end
+	end
+	table.insert(a.links, anchor:GetAttributeChangedSignal("OwnerId"):Connect(warmNext))
 	local function refresh()
 		a.token += 1
 		local token = a.token
@@ -90,7 +122,8 @@ local function watch(anchor)
 				return
 			end
 			local plan = Base.layout(anchor:GetAttribute("Slots") or 3, anchor:GetAttribute("Chambers") or 1)
-			local ok, model = pcall(assemble, anchor, plan)
+			local ready = a.ready and a.ready.Name == string.format("L%02d", plan.level) and a.ready
+			local ok, model = pcall(assemble, anchor, plan, ready)
 			if not ok then
 				if current() then
 					warn(model)
@@ -113,8 +146,11 @@ local function watch(anchor)
 			a.update = fx(anchor, model, plan)
 			model.Parent = anchor
 			if old then
-				old:Destroy()
+				old.Name = "RetiringFence"
+				-- Give the renderer time to submit the new meshes before retiring the old batch.
+				game:GetService("Debris"):AddItem(old, 0.12)
 			end
+			warmNext()
 		end)
 	end
 	for _, key in { "Slots", "Chambers" } do

@@ -293,6 +293,7 @@ function World.base(player, index)
 	local lab = { model = model, player = player, pos = pos, belt = pos + v(-21, 0, -17), pets = {}, tanks = {} }
 	labs[player] = lab
 	lab.fence = fences[index]
+	lab.fence:SetAttribute("OwnerId", player.UserId)
 	local plate = block(model, pos + v(0, 12.8, -24), v(18, 2.8, 0.8), ink)
 	sign(plate, player.DisplayName .. " • DNA LAB", Enum.NormalId.Front)
 	sign(plate, player.DisplayName .. " • DNA LAB")
@@ -479,6 +480,7 @@ function World.remove(player)
 	if labs[player] then
 		if Base.enabled then
 			local anchor = labs[player].fence
+			anchor:SetAttribute("OwnerId", nil)
 			anchor:SetAttribute("Chambers", nil)
 			for i=1,3 do anchor:SetAttribute("Job"..i,nil) end
 		end
