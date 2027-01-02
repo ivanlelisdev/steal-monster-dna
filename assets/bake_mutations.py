@@ -1,9 +1,10 @@
 """Run with Lune on PATH after static_export.py, then register uploaded PNG hashes."""
-import hashlib, json, subprocess, tempfile
+import hashlib, json, subprocess, tempfile, sys
 from pathlib import Path
 from PIL import Image
 
-root = Path(__file__).resolve().parent / 'StaticExports'
+assets = Path(__file__).resolve().parent
+root = Path(sys.argv[1]) if len(sys.argv)>1 else assets / 'StaticExports'
 parts = json.loads((root/'manifest.json').read_text())
 maps = {}
 for key, part in parts.items():
@@ -26,7 +27,7 @@ with tempfile.TemporaryDirectory() as tmp:
         im = Image.open(root/f'Portrait{page}.png').convert('RGBA')
         x,y = cell%5*192,cell//5*192
         (path/('P'+i)).write_bytes(im.crop((x,y,x+192,y+192)).tobytes())
-    subprocess.run(['lune','run',str(root.parent/'bake_mutations.luau'),tmp],check=True)
+    subprocess.run(['lune','run',str(assets/'bake_mutations.luau'),tmp],check=True)
     def save(name,im):
         target = out/(name+'.png')
         im.save(target,compress_level=2)

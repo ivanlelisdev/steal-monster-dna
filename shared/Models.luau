@@ -689,7 +689,9 @@ function Models.animate(model, pose, t, origin, walkWeight)
 	local weight = walkWeight or (pose == "idle" and 0 or 1)
 	local wave = math.sin(t * step) * weight
 	local id = model:GetAttribute("DNA")
-	if skin and id == 7 and skin:FindFirstChild("Jaw") then
+	if skin and id == 10 and skin:FindFirstChild("FanLeft") then
+		return require(script.Parent.EmberwingPose)(skin, base, scale, pose, t, step, weight)
+	elseif skin and id == 7 and skin:FindFirstChild("Jaw") then
 		return dunePup(skin, base, scale, pose, t, step, weight)
 	elseif skin and id == 8 and skin:FindFirstChild("ClawLeft") then
 		return sandpinch(skin, base, scale, pose, t, step, weight)
