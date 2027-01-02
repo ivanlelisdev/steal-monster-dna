@@ -1,5 +1,11 @@
 # Roblox game development in Steal Monster DNA
 
+## Security and script execution
+
+- Prefer Blender MCP for Blender work and direct file patches for source edits. Run reviewed scripts by file path in a verified environment. Avoid embedding scripts in PowerShell commands, encoded payloads, and temporary dependency installs without user approval.
+- On a Defender alert or suspected security block, stop the affected work, report the exact command or file and investigate before resuming. Never retry in fragments or switch launchers to bypass a block. Do not assume a false positive. Resume only after the block is resolved and the user agrees.
+- Never disable security protections, add exclusions, allow flagged items or restore quarantined files to finish a task.
+
 ## Standing design references
 
 For every Steal Monster DNA development task, including brainstorming, planning, Blender art, implementation, balancing and review, check both project-root PDFs before making design decisions. Read the relevant pages and inspect applicable visual references. Recheck the result against both before finishing.
