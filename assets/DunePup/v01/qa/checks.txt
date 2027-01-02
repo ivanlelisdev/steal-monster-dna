@@ -1,0 +1,1 @@
+Blender 4.3.0 | Dune Pup 7 | XYZ metres [0.721143364906311, 0.7755677700042725, 0.7076815962791443] | 24 bones | 14044 triangles | GLB hierarchy, UVs, material, bounds and animation checked. Paw contact sampled 48-72.
