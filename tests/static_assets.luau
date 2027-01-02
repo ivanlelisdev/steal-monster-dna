@@ -16,5 +16,8 @@ for _,group in lib:GetChildren() do
 	end
 end
 for i=1,44 do assert(lib["Pet"..i].Head) end
-assert(count==474)
+assert(count==478 and lib.Pet8:GetAttribute("PartCount")==13)
+for _, name in {"Body","Head","Tail","Left","Right","ArmLeft","ArmRight","RearLeft","RearRight","ClawLeft","ClawRight","PincerLeft","PincerRight"} do
+	assert(lib.Pet8[name].TextureID == lib:GetAttribute("Sandpinch"))
+end
 print(count,"static mesh templates passed")

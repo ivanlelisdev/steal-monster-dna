@@ -112,6 +112,13 @@ names=dict(re.findall(r'\[(\d+)\] = "(\w+)"',Path("shared/Sculpt.luau").read_tex
 lib=Library()
 for f in sorted(root.glob("[0-9]*.txt"),key=lambda f:int(f.stem)):
     key=f.stem
+    if key=="8":
+        registry.update(json.loads((out/"Sandpinch/parts.json").read_text()))
+        image8=Image.open(out/"Sandpinch/Pet8.png")
+        pages["Portrait0"].paste(image8,(384,192))
+        pages["Portrait0"].save(out/"Portrait0.png")
+        Image.open(out/"Sandpinch/Sandpinch.png").save(out/"Sandpinch.png")
+        continue
     raw=f.read_text()
     parts=json.loads(inflate(raw[2:]) if raw.startswith("Z:") else raw)
     atlas=names.get(key,"Swatches")

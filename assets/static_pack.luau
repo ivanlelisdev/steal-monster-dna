@@ -34,7 +34,7 @@ for line in fs.readFile(path.."import.jsonl"):gmatch("[^\r\n]+") do
 		part.Anchored = true
 		part.CanTouch,part.CanQuery,part.CanCollide = false,false,false
 		part.Color = rb.Color3.new(1,1,1)
-		part.Material = if atlas == "Swatches" then rb.Enum.Material.SmoothPlastic else rb.Enum.Material.Slate
+		part.Material = if atlas == "Swatches" or atlas == "Sandpinch" then rb.Enum.Material.SmoothPlastic else rb.Enum.Material.Slate
 		part.DoubleSided = true
 		part.Parent = folder
 		entries[key]=nil

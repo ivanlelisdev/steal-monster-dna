@@ -3,6 +3,7 @@ local NightParts = require(script.Parent:WaitForChild("NightParts"))
 local Config = require(script.Parent:WaitForChild("Config"))
 local Looks = require(script.Parent.MutationLook)
 local Models = {}
+local sandpinch = require(script.Parent:WaitForChild("SandpinchPose"))
 local sculpt = game:GetService("RunService"):IsClient() and require(script.Parent:WaitForChild("Sculpt"))
 local gorillaJaw = sculpt and require(script.Parent:WaitForChild("GorillaJaw"))
 
@@ -687,7 +688,9 @@ function Models.animate(model, pose, t, origin, walkWeight)
 	local weight = walkWeight or (pose == "idle" and 0 or 1)
 	local wave = math.sin(t * step) * weight
 	local id = model:GetAttribute("DNA")
-	if skin and id == 2 then
+	if skin and id == 8 and skin:FindFirstChild("ClawLeft") then
+		return sandpinch(skin, base, scale, pose, t, step, weight)
+	elseif skin and id == 2 then
 		return mossKong(skin, base, scale, pose, t, step, weight)
 	elseif skin and id == 3 then
 		return clovercap(skin, base, scale, pose, t, step, weight)

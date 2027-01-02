@@ -23,9 +23,9 @@ for i = 1, 44 do
 		for part, pivot in stopped do
 			assert(part:GetPivot():FuzzyEq(pivot, 0.001), "Idle snap: " .. i .. " " .. part.Name)
 		end
-		if i == 20 then
+		if i == 20 or i == 8 then
 			for _, side in {"Left", "Right"} do
-				local arm, tip = skin["Arm"..side], skin["Pincer"..side]
+				local arm, tip = skin[(if i == 8 then "Claw" else "Arm")..side], skin["Pincer"..side]
 				local hinge = arm:GetPivot():PointToObjectSpace(tip:GetPivot().Position)
 				for frame = 1, 60 do
 					M.animate(m, "run", frame / 30)

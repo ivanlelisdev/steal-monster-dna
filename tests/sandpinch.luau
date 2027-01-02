@@ -1,6 +1,6 @@
 local rb = require("@lune/roblox")
 local CF, V = rb.CFrame, rb.Vector3
-local pose = require("../assets/Sandpinch/v01/Pose")
+local pose = require("../shared/SandpinchPose")
 local parts = require("@lune/serde").decode("json", require("@lune/fs").readFile("assets/StaticExports/Sandpinch/parts.json"))
 local skin = {}
 for _, p in parts do

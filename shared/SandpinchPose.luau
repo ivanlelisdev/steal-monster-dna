@@ -1,4 +1,4 @@
--- Rigid Pet8 pieces. Every frame starts at the imported joint, including after a scale change.
+-- Start from the imported joint on every frame, including after a scale change.
 local CF = if game then CFrame else require("@lune/roblox").CFrame
 local function rest(part, scale)
 	return CF.new(part:GetAttribute("Rest").Position * scale)
