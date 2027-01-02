@@ -112,12 +112,13 @@ names=dict(re.findall(r'\[(\d+)\] = "(\w+)"',Path("shared/Sculpt.luau").read_tex
 lib=Library()
 for f in sorted(root.glob("[0-9]*.txt"),key=lambda f:int(f.stem)):
     key=f.stem
-    if key=="8":
-        registry.update(json.loads((out/"Sandpinch/parts.json").read_text()))
-        image8=Image.open(out/"Sandpinch/Pet8.png")
-        pages["Portrait0"].paste(image8,(384,192))
+    if key in ("7","8"):
+        name = names[key]
+        registry.update(json.loads((out/name/"parts.json").read_text()))
+        portrait=Image.open(out/name/f"Pet{key}.png")
+        pages["Portrait0"].paste(portrait,((int(key)-6)*192,192))
         pages["Portrait0"].save(out/"Portrait0.png")
-        Image.open(out/"Sandpinch/Sandpinch.png").save(out/"Sandpinch.png")
+        Image.open(out/name/(name+".png")).save(out/(name+".png"))
         continue
     raw=f.read_text()
     parts=json.loads(inflate(raw[2:]) if raw.startswith("Z:") else raw)

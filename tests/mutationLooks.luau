@@ -10,7 +10,7 @@ for _,variant in config.mutations do
 		assert(paint(Color3.fromRGB(40,55,121)) ~= Color3.fromRGB(40,55,121))
 	end
 end
-for _,id in {4,3,1} do
+for _,id in {4,3,1,7} do
 	local rigs = {}
 	for i,mutation in {1,2,2} do
 		local m = models.make(id,mutation)

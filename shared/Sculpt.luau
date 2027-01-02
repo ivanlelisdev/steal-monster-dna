@@ -22,6 +22,7 @@ atlasNames[43] = "Cryorex"
 atlasNames[28] = "NeonBat"
 atlasNames[44] = "Eclipse"
 atlasNames[8] = "Sandpinch"
+atlasNames[7] = "DunePup"
 local library = script.Parent:WaitForChild("Static")
 task.spawn(function()
 	local items = {}
