@@ -1,0 +1,3 @@
+Blender 4.3.0 | ID 8 | candidate only
+Rest XYZ meters [0.7825186848640442, 1.008349895477295, 0.7282788157463074]
+GLB reimport: 14740 triangles, 41 bones, one material. Verified UV, dimensions, weighted bone names and tripod contacts.
