@@ -23,6 +23,7 @@ atlasNames[28] = "NeonBat"
 atlasNames[44] = "Eclipse"
 atlasNames[8] = "Sandpinch"
 atlasNames[7] = "DunePup"
+atlasNames[10] = "Emberwing"
 local library = script.Parent:WaitForChild("Static")
 task.spawn(function()
 	local items = {}
@@ -99,6 +100,16 @@ local function apply(model, template)
 	if row then
 		local texture = "rbxassetid://" .. row[atlasNames[template.id] or "Swatches"]
 		for _, part in skin:GetChildren() do part.TextureID = texture end
+	end
+	if template.id == 10 and mutation == 1 and skin:FindFirstChild("FanLeft") then
+		-- The atlas keeps the mask dark on chitin and bright on the eyes and fire.
+		for _, part in {skin.Head, skin.Crest, skin.WingLeft, skin.WingRight, skin.FanLeft, skin.FanRight} do
+			local fire = Instance.new("SurfaceAppearance")
+			fire.ColorMapContent = Content.fromUri(part.TextureID)
+			fire.EmissiveMaskContent = fire.ColorMapContent
+			fire.EmissiveStrength = .62
+			fire.Parent = part
+		end
 	end
 	skin:ScaleTo(model:GetScale())
 	skin:PivotTo(model:GetPivot())

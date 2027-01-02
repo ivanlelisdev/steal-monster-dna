@@ -9,6 +9,10 @@ for i = 1, 44 do
 	local skin = m:WaitForChild("Sculpt", 2)
 	if skin then
 		assert(skin.Head:IsA("MeshPart"))
+		if i == 10 then
+			assert(#skin:GetChildren()==28 and skin.Head.SurfaceAppearance.EmissiveStrength>0)
+			assert(skin.WingLeft.SurfaceAppearance and skin.FanRight.SurfaceAppearance)
+		end
 		for _,part in skin:GetChildren() do
 			if (i==31 or i==36) and part.Name=="Mouth" then continue end
 			assert(part.MeshId:match("^rbxassetid://%d+$") and part.TextureID:match("^rbxassetid://%d+$"), i)

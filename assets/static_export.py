@@ -112,7 +112,7 @@ names=dict(re.findall(r'\[(\d+)\] = "(\w+)"',Path("shared/Sculpt.luau").read_tex
 lib=Library()
 for f in sorted(root.glob("[0-9]*.txt"),key=lambda f:int(f.stem)):
     key=f.stem
-    if key in ("7","8"):
+    if key in ("7","8","10"):
         name = names[key]
         registry.update(json.loads((out/name/"parts.json").read_text()))
         portrait=Image.open(out/name/f"Pet{key}.png")

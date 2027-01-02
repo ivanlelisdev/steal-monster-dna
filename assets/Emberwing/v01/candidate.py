@@ -28,5 +28,5 @@ dest=out/'Variants'
 dest.mkdir(exist_ok=True)
 for k in missing:
     shutil.copyfile(staging/'Variants'/(k+'.png'),dest/(k+'.png'))
-(out/'missing.json').write_text(json.dumps(missing,indent=2))
+(staging/'missing.json').write_text(json.dumps(missing,indent=2))
 print(len(missing),'changed mutation images')

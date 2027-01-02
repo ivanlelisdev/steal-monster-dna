@@ -16,7 +16,11 @@ for _,group in lib:GetChildren() do
 	end
 end
 for i=1,44 do assert(lib["Pet"..i].Head) end
-assert(count==481 and lib.Pet8:GetAttribute("PartCount")==13)
+assert(count==499 and lib.Pet8:GetAttribute("PartCount")==13)
+assert(lib.Pet10:GetAttribute("PartCount")==28)
+for _,p in lib.Pet10:GetChildren() do
+	assert(p.TextureID==lib:GetAttribute("Emberwing"))
+end
 assert(lib.Pet7:GetAttribute("PartCount")==10)
 for _, name in {"Body","Head","Tail","Jaw","EarLeft","EarRight","Left","Right","RearLeft","RearRight"} do
 	assert(lib.Pet7[name].TextureID == lib:GetAttribute("DunePup"))
