@@ -1,0 +1,1 @@
+Blender 4.3.0 | Cactuskip 9 | XYZ metres [0.5659638047218323, 0.7503761053085327, 0.541524350643158] | 24 bones | 15768 triangles | GLB hierarchy, UVs, material, bounds and animation checked. Ground clearance sampled 1-81.
